@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+.expo/
+dist/
+web-build/
+*.log
+.DS_Store

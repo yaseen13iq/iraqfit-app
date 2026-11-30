@@ -1,0 +1,27 @@
+{
+  // خادم تطبيق عراق فيت — يُرفع على حساب Cloudflare الخاص بالتطبيق
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "iraqfit-app-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "iraqfit-app-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "iraqfit-app-media" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "UserHub" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["UserHub"] }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": { "COACH_NAME": "عراق محمد" }
+}

@@ -1,0 +1,900 @@
+// خادم تطبيق «عراق فيت» — Cloudflare Worker
+// الربط: D1 باسم DB ، و R2 باسم MEDIA ، و Durable Object باسم HUB
+// الأسرار: COACH_PASSWORD (دخول المدرب)، واختيارياً EXPO_ACCESS_TOKEN و REALTIME_APP_ID و REALTIME_APP_TOKEN
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import {
+  COACH_ID, DAY, now, newId, newCode, newToken, sha256, safeEqual, getSetting, setSetting,
+  signMedia, verifyMedia, rateLimit, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts
+} from './lib.js';
+import { hubPush, isOnline, sendPush, notifyMessage } from './notify.js';
+import { runCron, audienceIds, sendBroadcast } from './cron.js';
+export { UserHub } from './hub.js';
+
+const app = new Hono();
+const VERSION = '1.0.0';
+const SESSION_DAYS = 365;
+const INVITE_DAYS = 7;
+const MAX_UPLOAD = 50 * 1024 * 1024;
+const MEDIA_TYPES = {
+  'image/jpeg': 'image', 'image/png': 'image', 'image/webp': 'image', 'image/heic': 'image',
+  'video/mp4': 'video', 'video/quicktime': 'video',
+  'audio/mp4': 'audio', 'audio/m4a': 'audio', 'audio/x-m4a': 'audio', 'audio/aac': 'audio', 'audio/mpeg': 'audio', 'audio/webm': 'audio', 'audio/ogg': 'audio', 'audio/wav': 'audio',
+  'application/pdf': 'file'
+};
+const DEFAULT_SETTINGS = {
+  lockMode: 'readonly', // بعد انتهاء الاشتراك: readonly = يقرأ فقط ، lock = تُقفل المحادثة
+  workHours: { enabled: false, from: 16 * 60, to: 22 * 60, message: 'أهلاً بك، المدرب يرد من الساعة ٤ إلى ١٠ مساءً، وسيرد على رسالتك بأقرب وقت.' }
+};
+
+app.use('*', cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 }));
+
+const err = (c, status, code, message) => c.json({ error: code, message }, status);
+const origin = (c) => new URL(c.req.url).origin;
+
+app.get('/', (c) => c.json({ name: 'iraqfit-app-api', version: VERSION, ok: true }));
+app.get('/health', async (c) => {
+  const r = await c.env.DB.prepare('SELECT count(*) AS n FROM users').first().catch(() => null);
+  return c.json({ ok: !!r, users: r ? r.n : null, version: VERSION });
+});
+
+// ---------- الجلسات ----------
+async function createSession(env, userId, device) {
+  const token = newToken();
+  const t = now();
+  await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, device, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(await sha256(token), userId, clip(device, 80) || null, t, t + SESSION_DAYS * DAY).run();
+  return token;
+}
+async function userFromToken(env, token) {
+  if (!token || token.length < 20) return null;
+  const row = await env.DB.prepare(
+    `SELECT u.*, s.expires_at AS session_expires FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ? AND u.deleted_at IS NULL`
+  ).bind(await sha256(token), now()).first();
+  return row || null;
+}
+const auth = (role) => async (c, next) => {
+  const h = c.req.header('authorization') || '';
+  const user = await userFromToken(c.env, h.startsWith('Bearer ') ? h.slice(7) : '');
+  if (!user) return err(c, 401, 'unauthorized', 'سجّل الدخول من جديد');
+  if (role && user.role !== role) return err(c, 403, 'forbidden', 'ليس لديك صلاحية');
+  c.set('user', user);
+  await next();
+};
+
+async function ipKey(c, prefix) {
+  return `${prefix}:${(await sha256('iqf:' + (c.req.header('cf-connecting-ip') || 'local'))).slice(0, 16)}`;
+}
+
+// دخول المدرب بكلمة السر المحفوظة كسر بالخادم
+app.post('/auth/coach', async (c) => {
+  if (!c.env.COACH_PASSWORD) return err(c, 500, 'not_configured', 'كلمة سر المدرب غير مضافة للخادم');
+  if (!(await rateLimit(c.env, await ipKey(c, 'coach-login'), 10, 3600000))) return err(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر ساعة');
+  const b = await c.req.json().catch(() => ({}));
+  if (!safeEqual(b.password || '', c.env.COACH_PASSWORD)) return err(c, 401, 'wrong_password', 'كلمة السر غير صحيحة');
+  await c.env.DB.prepare(`INSERT OR IGNORE INTO users (id, role, name, created_at) VALUES (?, 'coach', ?, ?)`).bind(COACH_ID, clip(c.env.COACH_NAME, 60) || 'عراق محمد', now()).run();
+  const token = await createSession(c.env, COACH_ID, b.device);
+  return c.json({ token, user: await publicUser(c.env, COACH_ID) });
+});
+
+// دخول المشترك بكود الدعوة أو كود الدخول الجديد
+app.post('/auth/redeem', async (c) => {
+  if (!(await rateLimit(c.env, await ipKey(c, 'redeem'), 20, 3600000))) return err(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر ساعة');
+  const b = await c.req.json().catch(() => ({}));
+  const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 4) return err(c, 400, 'bad_code', 'اكتب الكود كاملاً');
+  const inv = await c.env.DB.prepare(
+    `SELECT i.*, u.deleted_at FROM invites i JOIN users u ON u.id = i.user_id WHERE i.code = ?`
+  ).bind(code).first();
+  if (!inv || inv.deleted_at) return err(c, 404, 'invalid_code', 'الكود غير صحيح، تأكد منه أو اطلب كوداً جديداً من المدرب');
+  if (inv.used_at) return err(c, 410, 'used_code', 'هذا الكود مستخدم من قبل، اطلب كوداً جديداً من المدرب');
+  if (inv.expires_at < now()) return err(c, 410, 'expired_code', 'انتهت صلاحية الكود، اطلب كوداً جديداً من المدرب');
+  const r = await c.env.DB.prepare('UPDATE invites SET used_at = ? WHERE code = ? AND used_at IS NULL').bind(now(), code).run();
+  if (!r.meta.changes) return err(c, 410, 'used_code', 'هذا الكود مستخدم من قبل');
+  const token = await createSession(c.env, inv.user_id, b.device);
+  return c.json({ token, user: await publicUser(c.env, inv.user_id) });
+});
+
+app.post('/auth/logout', auth(), async (c) => {
+  const h = c.req.header('authorization') || '';
+  await c.env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(h.slice(7))).run();
+  const b = await c.req.json().catch(() => ({}));
+  if (b.pushToken) await c.env.DB.prepare('DELETE FROM push_tokens WHERE token = ?').bind(String(b.pushToken)).run();
+  return c.json({ ok: true });
+});
+
+// ---------- بيانات المستخدم ----------
+async function latestSub(env, userId) {
+  const { results } = await env.DB.prepare('SELECT * FROM subscriptions WHERE user_id = ?').bind(userId).all();
+  return pickSub(results);
+}
+async function subsByUser(env) {
+  const { results } = await env.DB.prepare('SELECT * FROM subscriptions').all();
+  const map = new Map();
+  for (const s of results) { if (!map.has(s.user_id)) map.set(s.user_id, []); map.get(s.user_id).push(s); }
+  return map;
+}
+function subOut(sub) {
+  if (!sub) return null;
+  const st = subStatus(sub);
+  return { id: sub.id, plan: sub.plan, planLabel: (PLANS[sub.plan] || {}).label || sub.plan, startsAt: sub.starts_at, endsAt: sub.ends_at, pausedAt: sub.paused_at, state: st.state, daysLeft: st.daysLeft };
+}
+async function publicUser(env, id) {
+  const u = await env.DB.prepare('SELECT id, role, name, instagram, created_at FROM users WHERE id = ?').bind(id).first();
+  if (!u) return null;
+  const out = { id: u.id, role: u.role, name: u.name, instagram: u.instagram, createdAt: u.created_at };
+  if (u.role === 'member') out.subscription = subOut(await latestSub(env, id));
+  return out;
+}
+
+app.get('/me', auth(), async (c) => {
+  const u = c.get('user');
+  const me = await publicUser(c.env, u.id);
+  if (u.role === 'member') {
+    const conv = await c.env.DB.prepare('SELECT * FROM conversations WHERE member_id = ?').bind(u.id).first();
+    const unread = await c.env.DB.prepare('SELECT count(*) AS n FROM messages WHERE member_id = ? AND sender_id != ? AND created_at > ? AND deleted_at IS NULL')
+      .bind(u.id, u.id, conv ? conv.member_read_at : 0).first();
+    const coach = await c.env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(COACH_ID).first();
+    me.coach = { name: coach ? coach.name : 'المدرب', online: await isOnline(c.env, COACH_ID) };
+    me.unread = unread.n;
+    me.lastMessage = conv && conv.last_message_at ? { at: conv.last_message_at, preview: conv.last_preview, fromCoach: conv.last_sender === COACH_ID } : null;
+    me.pinned = conv && conv.pinned_message_id ? await messageById(c, conv.pinned_message_id) : null;
+    me.settings = { lockMode: (await getSetting(c.env, 'app', DEFAULT_SETTINGS)).lockMode };
+  }
+  return c.json(me);
+});
+
+app.post('/push-token', auth(), async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const token = clip(b.token, 200);
+  if (!/^(Expo|Exponent)PushToken\[.+\]$/.test(token)) return err(c, 400, 'bad_token', 'رمز إشعارات غير صالح');
+  await c.env.DB.prepare('INSERT INTO push_tokens (token, user_id, platform, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET user_id = excluded.user_id, platform = excluded.platform, updated_at = excluded.updated_at')
+    .bind(token, c.get('user').id, clip(b.platform, 20), now()).run();
+  return c.json({ ok: true });
+});
+
+// حذف الحساب نهائياً (المشترك)
+app.delete('/me', auth('member'), async (c) => {
+  const id = c.get('user').id;
+  await deleteMember(c.env, id);
+  return c.json({ ok: true });
+});
+async function deleteMember(env, id) {
+  const { results } = await env.DB.prepare('SELECT key FROM media WHERE member_id = ?').bind(id).all();
+  for (let i = 0; i < results.length; i += 500) await env.MEDIA.delete(results.slice(i, i + 500).map((r) => r.key));
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM messages WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM media WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM conversations WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM push_tokens WHERE user_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM invites WHERE user_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM calls WHERE member_id = ?').bind(id),
+    env.DB.prepare(`UPDATE users SET name = 'حساب محذوف', instagram = NULL, phone = NULL, city = NULL, age = NULL, goal = NULL, note = '', tags = '[]', start_weight = NULL, deleted_at = ? WHERE id = ?`).bind(now(), id)
+  ]);
+}
+
+// ---------- الرسائل ----------
+async function msgOut(c, m) {
+  if (!m) return null;
+  const out = { id: m.id, memberId: m.member_id, senderId: m.sender_id, fromCoach: m.sender_id === COACH_ID, kind: m.kind, body: m.body, replyTo: m.reply_to, createdAt: m.created_at, broadcast: !!m.broadcast_id };
+  if (m.media_key) {
+    out.mediaUrl = await signMedia(c.env, origin(c), m.media_key);
+    try { out.media = JSON.parse(m.media_meta || '{}'); } catch { out.media = {}; }
+  }
+  if (m.deleted_at) { out.body = ''; out.deleted = true; delete out.mediaUrl; }
+  return out;
+}
+async function messageById(c, id) {
+  const m = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(id).first();
+  return msgOut(c, m);
+}
+
+async function listMessages(c, memberId) {
+  const before = Number(c.req.query('before')) || now() + 1;
+  const after = Number(c.req.query('after')) || 0;
+  const limit = Math.min(100, Math.max(1, Number(c.req.query('limit')) || 50));
+  const { results } = after
+    ? await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT ?').bind(memberId, after, limit).all()
+    : await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?').bind(memberId, before, limit).all();
+  const rows = after ? results : results.reverse();
+  const conv = await c.env.DB.prepare('SELECT coach_read_at, member_read_at, pinned_message_id FROM conversations WHERE member_id = ?').bind(memberId).first();
+  return {
+    messages: await Promise.all(rows.map((m) => msgOut(c, m))),
+    coachReadAt: conv ? conv.coach_read_at : 0,
+    memberReadAt: conv ? conv.member_read_at : 0,
+    pinnedId: conv ? conv.pinned_message_id : null,
+    hasMore: !after && results.length === limit
+  };
+}
+
+async function canMemberWrite(env, memberId) {
+  const st = subStatus(await latestSub(env, memberId)).state;
+  return st === 'active';
+}
+
+async function createMessage(c, memberId, sender, b, extra = {}) {
+  const kind = ['text', 'image', 'video', 'audio', 'file'].includes(b.kind) ? b.kind : 'text';
+  const body = clip(b.body, 4000);
+  let mediaKey = null, meta = null;
+  if (kind !== 'text') {
+    mediaKey = String(b.mediaKey || '');
+    const media = await c.env.DB.prepare('SELECT * FROM media WHERE key = ?').bind(mediaKey).first();
+    if (!media || media.member_id !== memberId) return { error: [400, 'bad_media', 'الملف غير موجود، ارفعه من جديد'] };
+    meta = JSON.stringify({ type: media.content_type, size: media.size, name: media.name, duration: Number(b.duration) || undefined, width: Number(b.width) || undefined, height: Number(b.height) || undefined });
+  } else if (!body) return { error: [400, 'empty', 'الرسالة فارغة'] };
+  let replyTo = null;
+  if (b.replyTo) {
+    const r = await c.env.DB.prepare('SELECT id FROM messages WHERE id = ? AND member_id = ?').bind(String(b.replyTo), memberId).first();
+    replyTo = r ? r.id : null;
+  }
+  const t = extra.at || now();
+  const m = { id: newId(), member_id: memberId, sender_id: sender, kind, body, media_key: mediaKey, media_meta: meta, reply_to: replyTo, broadcast_id: extra.broadcastId || null, created_at: t, deleted_at: null };
+  const pv = preview(kind, body);
+  await c.env.DB.batch([
+    c.env.DB.prepare('INSERT INTO messages (id, member_id, sender_id, kind, body, media_key, media_meta, reply_to, broadcast_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(m.id, memberId, sender, kind, body, mediaKey, meta, replyTo, m.broadcast_id, t),
+    c.env.DB.prepare(`INSERT INTO conversations (member_id, last_message_at, last_preview, last_sender) VALUES (?, ?, ?, ?)
+      ON CONFLICT(member_id) DO UPDATE SET last_message_at = excluded.last_message_at, last_preview = excluded.last_preview, last_sender = excluded.last_sender`).bind(memberId, t, pv, sender),
+    sender === COACH_ID
+      ? c.env.DB.prepare('UPDATE conversations SET coach_read_at = ? WHERE member_id = ?').bind(t, memberId)
+      : c.env.DB.prepare('UPDATE conversations SET member_read_at = ? WHERE member_id = ?').bind(t, memberId)
+  ]);
+  const out = await msgOut(c, m);
+  out._preview = pv;
+  return { message: out };
+}
+
+async function afterMemberMessage(c, member) {
+  // رد تلقائي خارج ساعات العمل، مرة كل ٦ ساعات كحد أقصى
+  const s = await getSetting(c.env, 'app', DEFAULT_SETTINGS);
+  const wh = s.workHours || DEFAULT_SETTINGS.workHours;
+  if (!wh.enabled) return;
+  const { hour, minute } = baghdadParts();
+  const m = hour * 60 + minute;
+  const inside = wh.from <= wh.to ? m >= wh.from && m < wh.to : m >= wh.from || m < wh.to;
+  if (inside) return;
+  const recent = await c.env.DB.prepare(`SELECT id FROM messages WHERE member_id = ? AND sender_id = ? AND body = ? AND created_at > ?`).bind(member.id, COACH_ID, wh.message, now() - 6 * 3600000).first();
+  if (recent) return;
+  const r = await createMessage(c, member.id, COACH_ID, { kind: 'text', body: wh.message }, { at: now() + 1 });
+  if (r.message) await hubPush(c.env, member.id, { type: 'message', message: r.message });
+}
+
+app.get('/messages', auth('member'), async (c) => {
+  const u = c.get('user');
+  const s = await getSetting(c.env, 'app', DEFAULT_SETTINGS);
+  if (s.lockMode === 'lock' && (await subStatus(await latestSub(c.env, u.id))).state !== 'active') return err(c, 403, 'subscription_ended', 'انتهى اشتراكك');
+  return c.json(await listMessages(c, u.id));
+});
+
+app.post('/messages', auth('member'), async (c) => {
+  const u = c.get('user');
+  if (!(await canMemberWrite(c.env, u.id))) return err(c, 403, 'subscription_ended', 'انتهى اشتراكك');
+  if (!(await rateLimit(c.env, `msg:${u.id}`, 120, 3600000))) return err(c, 429, 'rate_limited', 'أرسلت رسائل كثيرة، انتظر قليلاً');
+  const r = await createMessage(c, u.id, u.id, await c.req.json().catch(() => ({})));
+  if (r.error) return err(c, ...r.error);
+  c.executionCtx.waitUntil(notifyMessage(c.env, r.message, u.name).then(() => afterMemberMessage(c, u)));
+  delete r.message._preview;
+  return c.json(r.message, 201);
+});
+
+app.post('/messages/read', auth('member'), async (c) => {
+  const u = c.get('user');
+  const t = now();
+  await c.env.DB.prepare('INSERT INTO conversations (member_id, member_read_at) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET member_read_at = excluded.member_read_at').bind(u.id, t).run();
+  c.executionCtx.waitUntil(hubPush(c.env, COACH_ID, { type: 'read', memberId: u.id, by: 'member', at: t }));
+  return c.json({ ok: true, at: t });
+});
+
+// ملفاتي: كل الملفات والصور في المحادثة
+app.get('/files', auth('member'), async (c) => c.json(await listFiles(c, c.get('user').id)));
+async function listFiles(c, memberId) {
+  const kind = c.req.query('kind');
+  const kinds = kind === 'image' ? ['image'] : kind === 'file' ? ['file'] : kind === 'video' ? ['video'] : ['image', 'file', 'video'];
+  const { results } = await c.env.DB.prepare(`SELECT * FROM messages WHERE member_id = ? AND kind IN (${kinds.map(() => '?').join(',')}) AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
+    .bind(memberId, ...kinds).all();
+  const conv = await c.env.DB.prepare('SELECT pinned_message_id FROM conversations WHERE member_id = ?').bind(memberId).first();
+  return { pinnedId: conv ? conv.pinned_message_id : null, items: await Promise.all(results.map((m) => msgOut(c, m))) };
+}
+
+// ---------- الملفات ----------
+async function handleUpload(c, memberId, uploaderId) {
+  const ct = (c.req.header('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!MEDIA_TYPES[ct]) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
+  const len = Number(c.req.header('content-length') || 0);
+  if (len > MAX_UPLOAD) return err(c, 413, 'too_large', 'الملف أكبر من ٥٠ ميغا');
+  if (!(await rateLimit(c.env, `up:${uploaderId}`, 200, 3600000))) return err(c, 429, 'rate_limited', 'رفعت ملفات كثيرة، انتظر قليلاً');
+  const key = `m/${memberId}/${newId()}`;
+  const name = clip(decodeURIComponent(c.req.header('x-filename') || ''), 120) || null;
+  const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
+  if (!obj || obj.size > MAX_UPLOAD || obj.size === 0) {
+    await c.env.MEDIA.delete(key);
+    return err(c, 413, 'too_large', 'الملف فارغ أو أكبر من ٥٠ ميغا');
+  }
+  await c.env.DB.prepare('INSERT INTO media (key, member_id, uploader_id, content_type, size, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(key, memberId, uploaderId, ct, obj.size, name, now()).run();
+  return c.json({ key, kind: MEDIA_TYPES[ct], size: obj.size, url: await signMedia(c.env, origin(c), key) }, 201);
+}
+app.post('/media', auth('member'), async (c) => {
+  const u = c.get('user');
+  if (!(await canMemberWrite(c.env, u.id))) return err(c, 403, 'subscription_ended', 'انتهى اشتراكك');
+  return handleUpload(c, u.id, u.id);
+});
+
+app.get('/media/*', async (c) => {
+  const key = c.req.path.slice('/media/'.length);
+  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^r\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
+  if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) return err(c, 403, 'expired_link', 'الرابط منتهي');
+  const range = c.req.header('range');
+  let opts = {};
+  if (range) {
+    const m = range.match(/bytes=(\d+)-(\d*)/);
+    if (m) opts.range = m[2] ? { offset: Number(m[1]), length: Number(m[2]) - Number(m[1]) + 1 } : { offset: Number(m[1]) };
+  }
+  const obj = await c.env.MEDIA.get(key, opts);
+  if (!obj) return err(c, 404, 'not_found', 'الملف محذوف');
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('etag', obj.httpEtag);
+  headers.set('accept-ranges', 'bytes');
+  headers.set('cache-control', 'private, max-age=604800');
+  headers.set('x-content-type-options', 'nosniff');
+  if (range && obj.range) {
+    const start = obj.range.offset || 0;
+    const end = start + (obj.range.length || obj.size - start) - 1;
+    headers.set('content-range', `bytes ${start}-${end}/${obj.size}`);
+    headers.set('content-length', String(end - start + 1));
+    return new Response(obj.body, { status: 206, headers });
+  }
+  headers.set('content-length', String(obj.size));
+  return new Response(obj.body, { headers });
+});
+
+// ---------- الاتصال اللحظي ----------
+app.get('/ws', async (c) => {
+  if (c.req.header('upgrade') !== 'websocket') return err(c, 426, 'upgrade_required', 'WebSocket فقط');
+  const user = await userFromToken(c.env, c.req.query('token'));
+  if (!user) return err(c, 401, 'unauthorized', 'سجّل الدخول من جديد');
+  const stub = c.env.HUB.get(c.env.HUB.idFromName(user.id));
+  const headers = new Headers(c.req.raw.headers);
+  headers.set('x-user-id', user.id);
+  headers.set('x-role', user.role);
+  return stub.fetch(new Request(c.req.url, { headers }));
+});
+
+// ---------- المكالمات ----------
+const RING_MS = 45000;
+function callOut(call) {
+  const status = call.status === 'ringing' && now() - call.created_at > RING_MS ? 'missed' : call.status;
+  return { id: call.id, memberId: call.member_id, kind: call.kind, status, createdAt: call.created_at, answeredAt: call.answered_at, endedAt: call.ended_at };
+}
+async function getCall(c, id) {
+  const call = await c.env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(id).first();
+  const u = c.get('user');
+  if (!call || (u.role === 'member' && call.member_id !== u.id)) return null;
+  return call;
+}
+app.get('/calls/:id', auth(), async (c) => {
+  const call = await getCall(c, c.req.param('id'));
+  return call ? c.json(callOut(call)) : err(c, 404, 'not_found', 'المكالمة غير موجودة');
+});
+app.post('/calls/:id/:action{answer|decline|end}', auth(), async (c) => {
+  const call = await getCall(c, c.req.param('id'));
+  if (!call) return err(c, 404, 'not_found', 'المكالمة غير موجودة');
+  const action = c.req.param('action');
+  const t = now();
+  const cur = callOut(call).status;
+  if (action === 'answer') {
+    if (c.get('user').role !== 'member' || cur !== 'ringing') return err(c, 409, 'bad_state', 'المكالمة لم تعد متاحة');
+    await c.env.DB.prepare(`UPDATE calls SET status = 'answered', answered_at = ? WHERE id = ?`).bind(t, call.id).run();
+  } else if (action === 'decline') {
+    if (cur !== 'ringing') return err(c, 409, 'bad_state', 'المكالمة لم تعد متاحة');
+    await c.env.DB.prepare(`UPDATE calls SET status = 'declined', ended_at = ? WHERE id = ?`).bind(t, call.id).run();
+  } else {
+    if (['ended', 'declined'].includes(cur)) return c.json(callOut(call));
+    const status = cur === 'answered' ? 'ended' : cur === 'missed' ? 'missed' : 'cancelled';
+    await c.env.DB.prepare('UPDATE calls SET status = ?, ended_at = ? WHERE id = ?').bind(status, t, call.id).run();
+    const dur = call.answered_at ? Math.round((t - call.answered_at) / 1000) : 0;
+    const body = status === 'ended' ? `مكالمة ${call.kind === 'video' ? 'فيديو' : 'صوتية'} · ${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}` : `مكالمة ${call.kind === 'video' ? 'فيديو' : 'صوتية'} فائتة`;
+    await c.env.DB.batch([
+      c.env.DB.prepare(`INSERT INTO messages (id, member_id, sender_id, kind, body, media_meta, created_at) VALUES (?, ?, ?, 'call', ?, ?, ?)`).bind(newId(), call.member_id, COACH_ID, body, JSON.stringify({ callId: call.id, status, duration: dur }), t),
+      c.env.DB.prepare(`INSERT INTO conversations (member_id, last_message_at, last_preview, last_sender) VALUES (?, ?, ?, ?) ON CONFLICT(member_id) DO UPDATE SET last_message_at = excluded.last_message_at, last_preview = excluded.last_preview, last_sender = excluded.last_sender`).bind(call.member_id, t, body, COACH_ID)
+    ]);
+  }
+  const updated = callOut(await c.env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(call.id).first());
+  const ev = { type: 'call.update', call: updated };
+  c.executionCtx.waitUntil(Promise.all([hubPush(c.env, call.member_id, ev), hubPush(c.env, COACH_ID, ev)]));
+  return c.json(updated);
+});
+
+// تبادل معلومات الصوت والصورة عبر Cloudflare Realtime (يشتغل بعد إضافة REALTIME_APP_ID و REALTIME_APP_TOKEN)
+app.all('/calls/:id/rtc/*', auth(), async (c) => {
+  if (!c.env.REALTIME_APP_ID || !c.env.REALTIME_APP_TOKEN) return err(c, 501, 'calls_not_configured', 'المكالمات تحتاج تفعيل Cloudflare Realtime');
+  const call = await getCall(c, c.req.param('id'));
+  if (!call || !['ringing', 'answered'].includes(callOut(call).status)) return err(c, 409, 'bad_state', 'المكالمة غير فعّالة');
+  const rest = c.req.path.split('/rtc/')[1] || '';
+  if (!/^sessions\/(new|[A-Za-z0-9_-]+\/(tracks\/new|renegotiate|tracks\/close))$/.test(rest)) return err(c, 400, 'bad_path', 'طلب غير صالح');
+  const res = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${c.env.REALTIME_APP_ID}/${rest}`, {
+    method: c.req.method,
+    headers: { authorization: `Bearer ${c.env.REALTIME_APP_TOKEN}`, 'content-type': 'application/json' },
+    body: ['GET', 'HEAD'].includes(c.req.method) ? undefined : await c.req.text()
+  });
+  return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json' } });
+});
+// كل طرف يرسل أسماء مساراته حتى الطرف الثاني يسحبها
+app.post('/calls/:id/signal', auth(), async (c) => {
+  const call = await getCall(c, c.req.param('id'));
+  if (!call) return err(c, 404, 'not_found', 'المكالمة غير موجودة');
+  const b = await c.req.json().catch(() => ({}));
+  const u = c.get('user');
+  const target = u.role === 'member' ? COACH_ID : call.member_id;
+  await hubPush(c.env, target, { type: 'call.signal', callId: call.id, from: u.role, data: b });
+  return c.json({ ok: true });
+});
+
+// ---------- المدرب ----------
+const coach = new Hono();
+coach.use('*', auth('coach'));
+
+async function memberOr404(c) {
+  const m = await c.env.DB.prepare(`SELECT * FROM users WHERE id = ? AND role = 'member' AND deleted_at IS NULL`).bind(c.req.param('id')).first();
+  return m;
+}
+
+coach.get('/inbox', async (c) => {
+  const t = now();
+  const { results } = await c.env.DB.prepare(
+    `SELECT u.id, u.name, u.tags, u.instagram, u.created_at,
+       c.last_message_at, c.last_preview, c.last_sender, c.coach_read_at,
+       (SELECT count(*) FROM messages m WHERE m.member_id = u.id AND m.sender_id = u.id AND m.created_at > COALESCE(c.coach_read_at, 0) AND m.deleted_at IS NULL) AS unread,
+       (SELECT max(created_at) FROM messages m2 WHERE m2.member_id = u.id AND m2.sender_id = u.id) AS last_member_at
+     FROM users u
+     LEFT JOIN conversations c ON c.member_id = u.id
+     WHERE u.role = 'member' AND u.deleted_at IS NULL`
+  ).all();
+  const subs = await subsByUser(c.env);
+  const items = results.map((r) => {
+    const sub = pickSub(subs.get(r.id), t);
+    const st = subStatus(sub, t);
+    const flags = [];
+    if (st.state === 'active' && st.daysLeft <= 7) flags.push({ type: 'expiring', days: st.daysLeft });
+    if (st.state === 'expired') flags.push({ type: 'expired' });
+    const silent = r.last_member_at ? Math.floor((t - r.last_member_at) / DAY) : null;
+    if (st.state === 'active' && silent !== null && silent >= 3) flags.push({ type: 'silent', days: silent });
+    return {
+      id: r.id, name: r.name, tags: parseTags(r.tags), instagram: r.instagram,
+      lastMessageAt: r.last_message_at, preview: r.last_preview, lastFromCoach: r.last_sender === COACH_ID,
+      unread: r.unread, needsReply: r.unread > 0 && r.last_sender !== COACH_ID,
+      isNew: t - r.created_at < 7 * DAY,
+      subscription: sub ? { plan: sub.plan, planLabel: (PLANS[sub.plan] || {}).label || sub.plan, endsAt: sub.ends_at, state: st.state, daysLeft: st.daysLeft } : null,
+      flags
+    };
+  });
+  items.sort((a, b) => (b.needsReply - a.needsReply) || ((b.lastMessageAt || 0) - (a.lastMessageAt || 0)));
+  const counts = {
+    all: items.length,
+    needsReply: items.filter((i) => i.needsReply).length,
+    new: items.filter((i) => i.isNew).length,
+    expiring: items.filter((i) => i.flags.some((f) => f.type === 'expiring')).length,
+    expired: items.filter((i) => i.flags.some((f) => f.type === 'expired')).length
+  };
+  const f = c.req.query('filter');
+  const filtered = f === 'needsReply' ? items.filter((i) => i.needsReply)
+    : f === 'new' ? items.filter((i) => i.isNew)
+    : f === 'expiring' ? items.filter((i) => i.flags.some((x) => x.type === 'expiring'))
+    : f === 'expired' ? items.filter((i) => i.flags.some((x) => x.type === 'expired'))
+    : items;
+  return c.json({ counts, items: filtered });
+});
+
+function memberInput(b) {
+  const out = {};
+  if (b.name !== undefined) out.name = clip(b.name, 60);
+  if (b.instagram !== undefined) out.instagram = clip(String(b.instagram).replace(/^@/, ''), 30) || null;
+  if (b.phone !== undefined) out.phone = clip(b.phone, 20) || null;
+  if (b.city !== undefined) out.city = clip(b.city, 40) || null;
+  if (b.age !== undefined) out.age = Number(b.age) > 0 && Number(b.age) < 100 ? Math.round(Number(b.age)) : null;
+  if (b.goal !== undefined) out.goal = clip(b.goal, 120) || null;
+  if (b.note !== undefined) out.note = clip(b.note, 3000);
+  if (b.startWeight !== undefined) out.start_weight = Number(b.startWeight) > 20 && Number(b.startWeight) < 400 ? Number(b.startWeight) : null;
+  if (b.tags !== undefined) out.tags = JSON.stringify(cleanTags(b.tags));
+  return out;
+}
+function subRange(b, fromTs) {
+  const plan = PLANS[b.plan] ? b.plan : null;
+  if (!plan) return null;
+  const starts = Number(b.startsAt) || fromTs || now();
+  const ends = Number(b.endsAt) || starts + PLANS[plan].days * DAY;
+  if (ends <= starts) return null;
+  return { plan, starts, ends };
+}
+async function newInvite(env, userId) {
+  for (let i = 0; i < 5; i++) {
+    const code = newCode(6);
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO invites (code, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').bind(code, userId, now() + INVITE_DAYS * DAY, now()).run();
+    if (r.meta.changes) return { code, expiresAt: now() + INVITE_DAYS * DAY };
+  }
+  throw new Error('invite');
+}
+async function addMember(env, b) {
+  const fields = memberInput(b);
+  if (!fields.name) return { error: [400, 'name_required', 'اكتب اسم المشترك'] };
+  const range = subRange(b);
+  if (!range) return { error: [400, 'plan_required', 'اختر الباقة'] };
+  const id = newId();
+  const t = now();
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO users (id, role, name, instagram, phone, city, age, goal, note, start_weight, tags, created_at) VALUES (?, 'member', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(id, fields.name, fields.instagram ?? null, fields.phone ?? null, fields.city ?? null, fields.age ?? null, fields.goal ?? null, fields.note ?? '', fields.start_weight ?? null, fields.tags ?? '[]', t),
+    env.DB.prepare('INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId(), id, range.plan, range.starts, range.ends, t),
+    env.DB.prepare('INSERT INTO conversations (member_id) VALUES (?)').bind(id)
+  ]);
+  const invite = await newInvite(env, id);
+  return { id, invite };
+}
+
+coach.post('/members', async (c) => {
+  const r = await addMember(c.env, await c.req.json().catch(() => ({})));
+  if (r.error) return err(c, ...r.error);
+  return c.json({ member: await memberDetail(c, r.id), invite: r.invite }, 201);
+});
+
+// إضافة دفعة وحدة من المشتركين الحاليين (للنقل من مواقع التواصل)
+coach.post('/members/import', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const list = Array.isArray(b.members) ? b.members.slice(0, 300) : [];
+  const out = [];
+  for (const m of list) {
+    const r = await addMember(c.env, m);
+    out.push(r.error ? { name: m && m.name, error: r.error[2] } : { id: r.id, name: clip(m.name, 60), code: r.invite.code });
+  }
+  return c.json({ results: out });
+});
+
+async function memberDetail(c, id) {
+  const m = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+  if (!m) return null;
+  const subs = (await c.env.DB.prepare('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY ends_at DESC LIMIT 10').bind(id).all()).results;
+  const counts = await c.env.DB.prepare(`SELECT
+      (SELECT count(*) FROM messages WHERE member_id = ? AND sender_id = ?) AS fromMember,
+      (SELECT count(*) FROM messages WHERE member_id = ? AND kind = 'image') AS photos,
+      (SELECT count(*) FROM calls WHERE member_id = ? AND status = 'ended') AS calls,
+      (SELECT max(created_at) FROM sessions WHERE user_id = ?) AS lastLogin`).bind(id, id, id, id, id).first();
+  const invite = await c.env.DB.prepare('SELECT code, expires_at, used_at FROM invites WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').bind(id).first();
+  return {
+    id: m.id, name: m.name, instagram: m.instagram, phone: m.phone, city: m.city, age: m.age, goal: m.goal,
+    note: m.note, tags: parseTags(m.tags), startWeight: m.start_weight, createdAt: m.created_at,
+    subscription: subOut(await latestSub(c.env, id)), history: subs.map(subOut),
+    stats: counts,
+    joined: !!(counts && counts.lastLogin),
+    online: await isOnline(c.env, id),
+    lastInvite: invite ? { code: invite.code, expiresAt: invite.expires_at, used: !!invite.used_at } : null
+  };
+}
+
+coach.get('/members/:id', async (c) => {
+  const m = await memberOr404(c);
+  return m ? c.json(await memberDetail(c, m.id)) : err(c, 404, 'not_found', 'المشترك غير موجود');
+});
+
+coach.patch('/members/:id', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const f = memberInput(await c.req.json().catch(() => ({})));
+  if (f.name === '') delete f.name;
+  const keys = Object.keys(f);
+  if (keys.length) await c.env.DB.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => f[k]), m.id).run();
+  return c.json(await memberDetail(c, m.id));
+});
+
+coach.delete('/members/:id', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  await deleteMember(c.env, m.id);
+  return c.json({ ok: true });
+});
+
+// كود دخول جديد (للمشترك الجديد، أو اللي غيّر موبايله)
+coach.post('/members/:id/invite', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  await c.env.DB.prepare('UPDATE invites SET expires_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), m.id).run();
+  return c.json(await newInvite(c.env, m.id), 201);
+});
+
+// تجديد أو تمديد الاشتراك
+coach.post('/members/:id/subscription', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const b = await c.req.json().catch(() => ({}));
+  const cur = await latestSub(c.env, m.id);
+  const st = subStatus(cur).state;
+  if (b.action === 'pause') {
+    if (st !== 'active') return err(c, 409, 'bad_state', 'الاشتراك غير فعّال');
+    await c.env.DB.prepare('UPDATE subscriptions SET paused_at = ? WHERE id = ?').bind(now(), cur.id).run();
+  } else if (b.action === 'resume') {
+    if (st !== 'paused') return err(c, 409, 'bad_state', 'الاشتراك غير موقوف');
+    const extra = now() - cur.paused_at;
+    await c.env.DB.prepare('UPDATE subscriptions SET paused_at = NULL, ends_at = ends_at + ? WHERE id = ?').bind(extra, cur.id).run();
+  } else if (b.action === 'extend') {
+    const days = Math.round(Number(b.days));
+    if (!(days >= 1 && days <= 400) || !cur) return err(c, 400, 'bad_days', 'عدد الأيام غير صحيح');
+    await c.env.DB.prepare('UPDATE subscriptions SET ends_at = ends_at + ? WHERE id = ?').bind(days * DAY, cur.id).run();
+  } else {
+    // تجديد: يبدأ بعد نهاية الاشتراك الحالي إذا بعده فعّال
+    const from = cur && st === 'active' ? cur.ends_at : now();
+    const range = subRange(b, from);
+    if (!range) return err(c, 400, 'plan_required', 'اختر الباقة');
+    await c.env.DB.prepare('INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId(), m.id, range.plan, range.starts, range.ends, now()).run();
+  }
+  const detail = await memberDetail(c, m.id);
+  c.executionCtx.waitUntil(hubPush(c.env, m.id, { type: 'subscription', subscription: detail.subscription }));
+  return c.json(detail);
+});
+
+coach.get('/members/:id/payments', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM payments WHERE user_id = ? ORDER BY paid_at DESC').bind(c.req.param('id')).all();
+  return c.json({ items: results.map((p) => ({ id: p.id, amount: p.amount, currency: p.currency, method: p.method, note: p.note, paidAt: p.paid_at })) });
+});
+coach.post('/members/:id/payments', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const b = await c.req.json().catch(() => ({}));
+  const amount = Math.round(Number(b.amount));
+  if (!(amount > 0)) return err(c, 400, 'bad_amount', 'المبلغ غير صحيح');
+  const id = newId();
+  await c.env.DB.prepare('INSERT INTO payments (id, user_id, amount, currency, method, note, paid_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, m.id, amount, ['IQD', 'USD'].includes(b.currency) ? b.currency : 'IQD', clip(b.method, 40) || null, clip(b.note, 200) || null, Number(b.paidAt) || now(), now()).run();
+  return c.json({ id }, 201);
+});
+
+coach.get('/members/:id/messages', async (c) => {
+  const m = await memberOr404(c);
+  return m ? c.json(await listMessages(c, m.id)) : err(c, 404, 'not_found', 'المشترك غير موجود');
+});
+coach.post('/members/:id/messages', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const r = await createMessage(c, m.id, COACH_ID, await c.req.json().catch(() => ({})));
+  if (r.error) return err(c, ...r.error);
+  c.executionCtx.waitUntil(notifyMessage(c.env, r.message, m.name));
+  delete r.message._preview;
+  return c.json(r.message, 201);
+});
+coach.post('/members/:id/read', async (c) => {
+  const t = now();
+  await c.env.DB.prepare('INSERT INTO conversations (member_id, coach_read_at) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET coach_read_at = excluded.coach_read_at').bind(c.req.param('id'), t).run();
+  c.executionCtx.waitUntil(hubPush(c.env, c.req.param('id'), { type: 'read', by: 'coach', at: t }));
+  return c.json({ ok: true, at: t });
+});
+coach.post('/members/:id/media', async (c) => {
+  const m = await memberOr404(c);
+  return m ? handleUpload(c, m.id, COACH_ID) : err(c, 404, 'not_found', 'المشترك غير موجود');
+});
+coach.get('/members/:id/files', async (c) => {
+  const m = await memberOr404(c);
+  return m ? c.json(await listFiles(c, m.id)) : err(c, 404, 'not_found', 'المشترك غير موجود');
+});
+coach.post('/members/:id/pin', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  let id = null;
+  if (b.messageId) {
+    const msg = await c.env.DB.prepare('SELECT id FROM messages WHERE id = ? AND member_id = ?').bind(String(b.messageId), c.req.param('id')).first();
+    if (!msg) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
+    id = msg.id;
+  }
+  await c.env.DB.prepare('UPDATE conversations SET pinned_message_id = ? WHERE member_id = ?').bind(id, c.req.param('id')).run();
+  const pinned = id ? await messageById(c, id) : null;
+  c.executionCtx.waitUntil(hubPush(c.env, c.req.param('id'), { type: 'pin', message: pinned }));
+  return c.json({ ok: true, pinned });
+});
+coach.delete('/messages/:mid', async (c) => {
+  const msg = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(c.req.param('mid')).first();
+  if (!msg || msg.sender_id !== COACH_ID) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
+  await c.env.DB.prepare('UPDATE messages SET deleted_at = ?, body = \'\' WHERE id = ?').bind(now(), msg.id).run();
+  c.executionCtx.waitUntil(hubPush(c.env, msg.member_id, { type: 'message.deleted', id: msg.id }));
+  return c.json({ ok: true });
+});
+
+coach.post('/members/:id/calls', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const b = await c.req.json().catch(() => ({}));
+  const kind = b.kind === 'audio' ? 'audio' : 'video';
+  const call = { id: newId(), member_id: m.id, caller_id: COACH_ID, kind, status: 'ringing', created_at: now(), answered_at: null, ended_at: null };
+  await c.env.DB.prepare('INSERT INTO calls (id, member_id, caller_id, kind, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(call.id, m.id, COACH_ID, kind, 'ringing', call.created_at).run();
+  const out = callOut(call);
+  c.executionCtx.waitUntil(Promise.all([
+    hubPush(c.env, m.id, { type: 'call.incoming', call: out }),
+    sendPush(c.env, [m.id], { title: 'المدرب يتصل بك', body: kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد', data: { type: 'call', callId: call.id, kind }, channelId: 'calls', sound: 'default', ttl: 45 })
+  ]));
+  return c.json(out, 201);
+});
+
+// الردود الجاهزة
+coach.get('/replies', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM saved_replies ORDER BY position, created_at').all();
+  return c.json({ items: await Promise.all(results.map(async (r) => ({ id: r.id, kind: r.kind, label: r.label, body: r.body, mediaUrl: r.media_key ? await signMedia(c.env, origin(c), r.media_key) : null, mediaKey: r.media_key }))) });
+});
+coach.post('/replies', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const kind = b.kind === 'audio' ? 'audio' : 'text';
+  const label = clip(b.label || b.body, 40);
+  if (!label || (kind === 'text' && !clip(b.body, 2000))) return err(c, 400, 'empty', 'اكتب الرد');
+  let key = null;
+  if (kind === 'audio') {
+    key = String(b.mediaKey || '');
+    if (!/^r\/[a-z0-9]+$/.test(key)) return err(c, 400, 'bad_media', 'ارفع البصمة أولاً');
+  }
+  const id = newId();
+  await c.env.DB.prepare('INSERT INTO saved_replies (id, kind, label, body, media_key, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, kind, label, clip(b.body, 2000), key, Number(b.position) || 0, now()).run();
+  return c.json({ id }, 201);
+});
+coach.delete('/replies/:rid', async (c) => {
+  const r = await c.env.DB.prepare('SELECT media_key FROM saved_replies WHERE id = ?').bind(c.req.param('rid')).first();
+  if (r && r.media_key) await c.env.MEDIA.delete(r.media_key);
+  await c.env.DB.prepare('DELETE FROM saved_replies WHERE id = ?').bind(c.req.param('rid')).run();
+  return c.json({ ok: true });
+});
+// بصمة محفوظة: ترفع مرة، وعند الإرسال تنسخ لمحادثة المشترك
+coach.post('/replies/media', async (c) => {
+  const ct = (c.req.header('content-type') || '').split(';')[0].trim();
+  if (MEDIA_TYPES[ct] !== 'audio') return err(c, 415, 'bad_type', 'البصمة لازم تكون ملف صوتي');
+  const key = `r/${newId()}`;
+  const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
+  if (!obj || obj.size > MAX_UPLOAD) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير'); }
+  return c.json({ key }, 201);
+});
+coach.post('/members/:id/replies/:rid', async (c) => {
+  const m = await memberOr404(c);
+  const r = await c.env.DB.prepare('SELECT * FROM saved_replies WHERE id = ?').bind(c.req.param('rid')).first();
+  if (!m || !r) return err(c, 404, 'not_found', 'غير موجود');
+  let body = { kind: 'text', body: r.body };
+  if (r.kind === 'audio') {
+    const src = await c.env.MEDIA.get(r.media_key);
+    if (!src) return err(c, 404, 'not_found', 'البصمة محذوفة');
+    const key = `m/${m.id}/${newId()}`;
+    const ct = (src.httpMetadata && src.httpMetadata.contentType) || 'audio/mp4';
+    const obj = await c.env.MEDIA.put(key, src.body, { httpMetadata: { contentType: ct } });
+    await c.env.DB.prepare('INSERT INTO media (key, member_id, uploader_id, content_type, size, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(key, m.id, COACH_ID, ct, obj.size, r.label, now()).run();
+    body = { kind: 'audio', mediaKey: key, body: '' };
+  }
+  const res = await createMessage(c, m.id, COACH_ID, body);
+  if (res.error) return err(c, ...res.error);
+  c.executionCtx.waitUntil(notifyMessage(c.env, res.message, m.name));
+  delete res.message._preview;
+  return c.json(res.message, 201);
+});
+
+// الرسائل الجماعية والمجدولة
+function broadcastOut(b) {
+  let audience = {};
+  try { audience = JSON.parse(b.audience); } catch {}
+  return { id: b.id, audience, kind: b.kind, body: b.body, repeat: b.repeat_weekday !== null ? { weekday: b.repeat_weekday, minute: b.repeat_minute } : null, nextAt: b.next_at, remindAfterHours: b.remind_after_hours, active: !!b.active, lastSentAt: b.last_sent_at, createdAt: b.created_at };
+}
+coach.get('/broadcasts', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM broadcasts ORDER BY created_at DESC LIMIT 100').all();
+  return c.json({ items: results.map(broadcastOut) });
+});
+coach.post('/broadcasts/preview', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const ids = await audienceIds(c.env, normAudience(b.audience));
+  return c.json({ count: ids.length });
+});
+function normAudience(a) {
+  a = a || {};
+  const type = ['all', 'tags', 'expiring', 'members'].includes(a.type) ? a.type : 'all';
+  return { type, tags: cleanTags(a.tags), members: Array.isArray(a.members) ? a.members.map(String).slice(0, 500) : [] };
+}
+coach.post('/broadcasts', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const audience = normAudience(b.audience);
+  const kind = ['text', 'image', 'audio', 'file', 'video'].includes(b.kind) ? b.kind : 'text';
+  const body = clip(b.body, 4000);
+  if (kind === 'text' && !body) return err(c, 400, 'empty', 'اكتب الرسالة');
+  let mediaKey = null;
+  if (kind !== 'text') {
+    mediaKey = String(b.mediaKey || '');
+    if (!/^r\/[a-z0-9]+$/.test(mediaKey)) return err(c, 400, 'bad_media', 'ارفع الملف أولاً');
+  }
+  let repeatWeekday = null, repeatMinute = null, nextAt = Number(b.sendAt) || now();
+  if (b.repeat && Number.isInteger(b.repeat.weekday) && b.repeat.weekday >= 0 && b.repeat.weekday <= 6 && Number.isInteger(b.repeat.minute) && b.repeat.minute >= 0 && b.repeat.minute < 1440) {
+    repeatWeekday = b.repeat.weekday; repeatMinute = b.repeat.minute;
+    nextAt = nextWeekly(repeatWeekday, repeatMinute);
+  }
+  const remind = Number(b.remindAfterHours) > 0 ? Math.min(168, Math.round(Number(b.remindAfterHours))) : null;
+  const id = newId();
+  await c.env.DB.prepare(`INSERT INTO broadcasts (id, audience, kind, body, media_key, repeat_weekday, repeat_minute, next_at, remind_after_hours, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`)
+    .bind(id, JSON.stringify(audience), kind, body, mediaKey, repeatWeekday, repeatMinute, nextAt, remind, now()).run();
+  let sent = null;
+  if (nextAt <= now() + 5000) {
+    sent = await sendBroadcast(c.env, origin(c), await c.env.DB.prepare('SELECT * FROM broadcasts WHERE id = ?').bind(id).first());
+  }
+  return c.json({ broadcast: broadcastOut(await c.env.DB.prepare('SELECT * FROM broadcasts WHERE id = ?').bind(id).first()), sent }, 201);
+});
+coach.post('/broadcasts/media', async (c) => {
+  const ct = (c.req.header('content-type') || '').split(';')[0].trim();
+  if (!MEDIA_TYPES[ct]) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
+  const key = `r/${newId()}`;
+  const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
+  if (!obj || obj.size > MAX_UPLOAD) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير'); }
+  return c.json({ key }, 201);
+});
+coach.delete('/broadcasts/:bid', async (c) => {
+  await c.env.DB.prepare('UPDATE broadcasts SET active = 0 WHERE id = ?').bind(c.req.param('bid')).run();
+  return c.json({ ok: true });
+});
+
+// الإعدادات: ساعات العمل والرد التلقائي، وطريقة القفل بعد انتهاء الاشتراك
+coach.get('/settings', async (c) => c.json(await getSetting(c.env, 'app', DEFAULT_SETTINGS)));
+coach.put('/settings', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const cur = await getSetting(c.env, 'app', DEFAULT_SETTINGS);
+  const next = { ...DEFAULT_SETTINGS, ...cur };
+  if (['readonly', 'lock'].includes(b.lockMode)) next.lockMode = b.lockMode;
+  if (b.workHours && typeof b.workHours === 'object') {
+    const w = b.workHours;
+    next.workHours = {
+      enabled: !!w.enabled,
+      from: Number.isInteger(w.from) && w.from >= 0 && w.from < 1440 ? w.from : next.workHours.from,
+      to: Number.isInteger(w.to) && w.to >= 0 && w.to < 1440 ? w.to : next.workHours.to,
+      message: clip(w.message, 500) || next.workHours.message
+    };
+  }
+  await setSetting(c.env, 'app', next);
+  return c.json(next);
+});
+
+// الإحصائيات
+coach.get('/stats', async (c) => {
+  const t = now();
+  const since = t - 30 * DAY;
+  const { results: subs } = await c.env.DB.prepare(
+    `SELECT s.* FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE u.deleted_at IS NULL`
+  ).all();
+  const activeAt = (ts) => new Set(subs.filter((s) => s.starts_at <= ts && s.ends_at > ts && !(s.paused_at && s.paused_at <= ts)).map((s) => s.user_id)).size;
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(t);
+    const point = i === 0 ? t : Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i + 1, 1) - 1;
+    months.push({ at: point, active: activeAt(point) });
+  }
+  // نسبة التجديد: من انتهى اشتراكه آخر ٩٠ يوم، كم واحد عنده اشتراك بعده
+  const ended = subs.filter((s) => s.ends_at <= t && s.ends_at > t - 90 * DAY);
+  const renewed = ended.filter((s) => subs.some((x) => x.user_id === s.user_id && x.starts_at >= s.ends_at - DAY && x.id !== s.id));
+  const msg = await c.env.DB.prepare(`SELECT count(*) AS total, sum(kind = 'audio') AS audio FROM messages WHERE created_at > ? AND kind != 'system'`).bind(since).first();
+  const calls = await c.env.DB.prepare(`SELECT count(*) AS n, sum(ended_at - answered_at) AS ms FROM calls WHERE status = 'ended' AND created_at > ?`).bind(since).first();
+  // متوسط وقت الرد: أول رد من المدرب بعد رسالة المشترك
+  const resp = await c.env.DB.prepare(
+    `WITH ordered AS (
+       SELECT member_id, sender_id, created_at, LAG(sender_id) OVER (PARTITION BY member_id ORDER BY created_at) AS prev_sender,
+              LAG(created_at) OVER (PARTITION BY member_id ORDER BY created_at) AS prev_at
+       FROM messages WHERE created_at > ? AND kind != 'system')
+     SELECT avg(created_at - prev_at) AS avg_ms, count(*) AS n FROM ordered
+     WHERE sender_id = ? AND prev_sender IS NOT NULL AND prev_sender != ?`
+  ).bind(since, COACH_ID, COACH_ID).first();
+  return c.json({
+    active: activeAt(t),
+    months,
+    renewal: { ended: ended.length, renewed: renewed.length, rate: ended.length ? Math.round((renewed.length / ended.length) * 100) : null },
+    messages: { total: msg.total || 0, audio: msg.audio || 0 },
+    calls: { count: calls.n || 0, minutes: Math.round((calls.ms || 0) / 60000) },
+    avgResponseMinutes: resp && resp.n ? Math.round(resp.avg_ms / 60000) : null
+  });
+});
+
+app.route('/coach', coach);
+
+app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));
+app.onError((e, c) => {
+  console.error(e);
+  return err(c, 500, 'server_error', 'صار خطأ بالخادم، جرّب مرة ثانية');
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runCron(env));
+  }
+};
