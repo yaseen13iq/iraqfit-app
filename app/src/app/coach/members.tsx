@@ -1,0 +1,125 @@
+// المشتركين والاشتراكات
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { T, Card, Avatar, Chip, Empty, inputStyle } from '@/components/ui';
+import { TagPill } from '@/components/TagPill';
+import { api, type InboxItem } from '@/lib/api';
+import { colors, arNum } from '@/lib/theme';
+
+type F = 'all' | 'active' | 'expiring' | 'expired' | 'paused';
+
+function subLine(i: InboxItem) {
+  const s = i.subscription;
+  if (!s) return ['بدون اشتراك', colors.muted];
+  if (s.state === 'expired') { const d = Math.max(0, Math.floor((Date.now() - s.endsAt) / 86400000)); return [d ? `انتهى قبل ${arNum(d)} يوم` : 'انتهى اليوم', colors.danger]; }
+  if (s.state === 'paused') return ['موقوف مؤقتاً', colors.warn];
+  if (s.state === 'upcoming') return ['اشتراك قادم', colors.accent];
+  if (s.daysLeft <= 7) return [s.daysLeft === 0 ? 'ينتهي اليوم' : `ينتهي بعد ${arNum(s.daysLeft)} يوم`, colors.warn];
+  return [`${s.planLabel} · باقي ${arNum(s.daysLeft)} يوم`, colors.muted];
+}
+
+export default function Members() {
+  const insets = useSafeAreaInsets();
+  const [items, setItems] = useState<InboxItem[] | null>(null);
+  const [f, setF] = useState<F>('all');
+  const [q, setQ] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => { try { setItems((await api<any>('/coach/inbox')).items); setError(null); } catch (e: any) { setError(e.message); } }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const counts = useMemo(() => {
+    const l = items || [];
+    return {
+      all: l.length,
+      active: l.filter((i) => i.subscription?.state === 'active').length,
+      expiring: l.filter((i) => i.subscription?.state === 'active' && i.subscription.daysLeft <= 7).length,
+      expired: l.filter((i) => i.subscription?.state === 'expired').length,
+      paused: l.filter((i) => i.subscription?.state === 'paused').length
+    };
+  }, [items]);
+
+  const list = useMemo(() => {
+    let l = [...(items || [])];
+    if (f === 'active') l = l.filter((i) => i.subscription?.state === 'active');
+    if (f === 'expiring') l = l.filter((i) => i.subscription?.state === 'active' && i.subscription.daysLeft <= 7);
+    if (f === 'expired') l = l.filter((i) => i.subscription?.state === 'expired');
+    if (f === 'paused') l = l.filter((i) => i.subscription?.state === 'paused');
+    const s = q.trim().toLowerCase();
+    if (s) l = l.filter((i) => i.name.toLowerCase().includes(s) || (i.instagram || '').toLowerCase().includes(s) || i.tags.some((t) => t.includes(s)));
+    // الأقرب للانتهاء أولاً
+    const key = (i: InboxItem) => (i.subscription ? (i.subscription.state === 'expired' ? 100000 + i.subscription.endsAt / 1e9 : i.subscription.endsAt / 1e9) : 1e9);
+    return f === 'all' ? l.sort((a, b) => a.name.localeCompare(b.name, 'ar')) : l.sort((a, b) => key(a) - key(b));
+  }, [items, f, q]);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
+      <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View>
+          <T w="semibold" size={13} color={colors.accent}>وضع المدرب</T>
+          <T w="bold" size={32} style={{ lineHeight: 44 }}>المشتركين</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
+          <Pressable onPress={() => router.push('/c/import')} style={{ height: 40, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.ink} />
+            <T w="semibold" size={14}>نقل جماعي</T>
+          </Pressable>
+          <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="add" size={24} color="#fff" />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18 }}>
+        {([['active', 'فعّال', colors.text], ['expiring', 'ينتهي قريباً', colors.warn], ['expired', 'منتهي', colors.danger]] as const).map(([k, l, c]) => (
+          <Pressable key={k} onPress={() => setF(f === k ? 'all' : k)} style={{ flex: 1 }}>
+            <Card style={{ padding: 14, borderWidth: 2, borderColor: f === k ? colors.ink : 'transparent' }}>
+              <T w="bold" size={28} color={c} style={{ lineHeight: 36 }}>{arNum(counts[k])}</T>
+              <T size={13} color={colors.muted}>{l}</T>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
+        <Ionicons name="search" size={18} color={colors.faint} />
+        <TextInput value={q} onChangeText={setQ} placeholder="ابحث بالاسم أو الإنستغرام أو التصنيف" placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} />
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
+        <Chip label="الكل" count={arNum(counts.all)} active={f === 'all'} onPress={() => setF('all')} />
+        <Chip label="فعّال" count={arNum(counts.active)} active={f === 'active'} onPress={() => setF('active')} />
+        <Chip label="ينتهي قريباً" count={arNum(counts.expiring)} active={f === 'expiring'} onPress={() => setF('expiring')} />
+        <Chip label="منتهي" count={arNum(counts.expired)} active={f === 'expired'} onPress={() => setF('expired')} />
+        <Chip label="موقوف" count={arNum(counts.paused)} active={f === 'paused'} onPress={() => setF('paused')} />
+      </ScrollView>
+
+      {!items ? (error ? <Empty title="ما قدرنا نحمّل المشتركين" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+        <Empty title={items.length ? 'ما في نتائج' : 'ما عندك مشتركين بعد'} body={items.length ? undefined : 'أضف مشتركينك واحد واحد، أو استخدم «نقل جماعي» لنقلهم كلهم مرة وحدة.'} />
+      ) : (
+        <Card style={{ marginHorizontal: 18, paddingVertical: 4, paddingHorizontal: 14 }}>
+          {list.map((i, idx) => {
+            const [line, color] = subLine(i);
+            return (
+              <Pressable key={i.id} onPress={() => router.push({ pathname: '/c/member/[id]', params: { id: i.id } })}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, opacity: pressed ? 0.6 : 1 })}>
+                <Avatar name={i.name} size={44} />
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <T w="semibold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>{i.name}</T>
+                    {i.tags.slice(0, 1).map((t) => <TagPill key={t} tag={t} />)}
+                  </View>
+                  <T size={13} color={color}>{line}</T>
+                </View>
+                <Ionicons name="chevron-back" size={18} color="#C4C4CC" />
+              </Pressable>
+            );
+          })}
+        </Card>
+      )}
+    </ScrollView>
+  );
+}

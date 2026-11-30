@@ -1,0 +1,103 @@
+{
+  "expo": {
+    "name": "عراق فيت",
+    "slug": "iraqfit-app",
+    "owner": "iraqfit",
+    "version": "1.0.0",
+    "scheme": "iraqfit",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.iraqfit.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "associatedDomains": [
+        "applinks:app.iraqfit.com"
+      ]
+    },
+    "android": {
+      "package": "com.iraqfit.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#111114"
+      },
+      "edgeToEdgeEnabled": true,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.iraqfit.com",
+              "pathPrefix": "/invite"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-localization",
+        {
+          "forcesRTL": true,
+          "supportedLocales": {
+            "ios": [
+              "ar"
+            ],
+            "android": [
+              "ar"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#4F46E5",
+          "defaultChannel": "messages"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يحتاج التطبيق الوصول للصور حتى ترسل صور تقدّمك للمدرب.",
+          "cameraPermission": "يحتاج التطبيق الكاميرا حتى تصوّر وترسل للمدرب."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "يحتاج التطبيق المايكروفون حتى ترسل بصمات صوتية للمدرب."
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-video",
+      "expo-web-browser",
+      "expo-status-bar",
+      "expo-image"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fba2ead0-ada2-453a-a24c-dbce17220ff8"
+      }
+    }
+  }
+}

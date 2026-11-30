@@ -1,0 +1,37 @@
+// تبويبات المشترك
+import React, { useEffect, useRef, useState } from 'react';
+import { Tabs } from 'expo-router';
+import { TabBar } from '@/components/TabBar';
+import { useSession } from '@/lib/session';
+import { realtime } from '@/lib/realtime';
+import { arNum } from '@/lib/theme';
+
+export default function MemberTabs() {
+  const { me, refresh } = useSession();
+  // الشارة = غير المقروء من الخادم + اللي وصل لحظياً، وتختفي داخل المحادثة
+  const [extra, setExtra] = useState(0);
+  const [onChat, setOnChat] = useState(false);
+  const current = useRef('index');
+  const unread = onChat ? 0 : (me?.unread || 0) + extra;
+  useEffect(() => realtime.on((ev) => {
+    if (ev.type === 'message' && ev.message.fromCoach && current.current !== 'chat') setExtra((n) => n + 1);
+    if (ev.type === 'subscription' || ev.type === 'pin') refresh();
+  }), [refresh]);
+  return (
+    <Tabs
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#F5F5F7' } }}
+      screenListeners={({ route }) => ({ focus: () => {
+        const wasChat = current.current === 'chat';
+        current.current = route.name;
+        setOnChat(route.name === 'chat');
+        setExtra(0);
+        if (wasChat && route.name !== 'chat') refresh();
+      } })}
+      tabBar={(p) => <TabBar {...p} badges={{ chat: unread ? arNum(unread) : null }} />}>
+      <Tabs.Screen name="index" options={{ title: 'الرئيسية', tabBarIconName: 'home' } as any} />
+      <Tabs.Screen name="chat" options={{ title: 'المدرب', tabBarIconName: 'chat' } as any} />
+      <Tabs.Screen name="files" options={{ title: 'ملفاتي', tabBarIconName: 'files' } as any} />
+      <Tabs.Screen name="account" options={{ title: 'حسابي', tabBarIconName: 'account' } as any} />
+    </Tabs>
+  );
+}
