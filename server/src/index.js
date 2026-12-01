@@ -322,7 +322,7 @@ async function searchMessages(c, memberId) {
 // تعديل وحذف الرسالة من صاحبها
 const EDIT_WINDOW = 48 * 3600000;
 async function editMessage(c, msg, b) {
-  if (msg.kind !== 'text' || msg.deleted_at) return err(c, 400, 'not_editable', 'تقدر تعدّل الرسائل النصية فقط');
+  if (msg.kind !== 'text' || msg.deleted_at || (msg.media_meta || '').includes('"sticker"')) return err(c, 400, 'not_editable', 'تقدر تعدّل الرسائل النصية فقط');
   if (now() - msg.created_at > EDIT_WINDOW) return err(c, 400, 'too_old', 'مرّ وقت طويل على الرسالة، ما تنعدّل');
   const body = clip(b.body, 4000);
   if (!body) return err(c, 400, 'empty', 'الرسالة فارغة');
@@ -357,11 +357,17 @@ async function canMemberWrite(env, memberId) {
   return st === 'active';
 }
 
+// ملصقات التطبيق المدمجة (المعرّف ← النص)
+const STICKERS = { great_job: 'عاشت إيدك', beast: 'وحش!', keep_going: 'استمر', workout_time: 'يلا تمرين', champion: 'بطل', proud: 'فخور بيك', drink_water: 'اشرب مي', sleep_well: 'نام زين', done_today: 'تمرين اليوم تم', good_morning: 'صباح النشاط', no_excuses: 'بلا أعذار', protein: 'بروتين!', thanks_coach: 'شكراً كابتن', tired: 'تعبت بس كملت', new_pr: 'رقم جديد!', love_it: 'حبيت' };
+
 async function createMessage(c, memberId, sender, b, extra = {}) {
   const allowed = ['text', 'image', 'video', 'audio', 'file', 'location', ...(sender === COACH_ID ? ['exercise'] : []), ...(extra.internal ? ['checkin', 'survey', 'system'] : [])];
-  const kind = allowed.includes(b.kind) ? b.kind : 'text';
-  let body = clip(b.body, 4000);
-  let mediaKey = null, meta = null;
+  // الملصق ينحفظ كرسالة نصية (نص الملصق) + معرّفه، حتى النسخ القديمة تعرضه كنص
+  const sticker = b.kind === 'sticker' ? STICKERS[String(b.body || '')] : null;
+  if (b.kind === 'sticker' && !sticker) return { error: [400, 'bad_sticker', 'الملصق غير صحيح'] };
+  const kind = sticker ? 'text' : allowed.includes(b.kind) ? b.kind : 'text';
+  let body = sticker ? sticker : clip(b.body, 4000);
+  let mediaKey = null, meta = sticker ? JSON.stringify({ sticker: String(b.body) }) : null;
   if (extra.internal && extra.meta) {
     meta = JSON.stringify(extra.meta);
   } else if (kind === 'location') {

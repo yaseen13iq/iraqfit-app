@@ -167,11 +167,11 @@ async function openChunkReader(uri: string, size: number): Promise<{ read: (offs
 export type Subscription = { id: string; plan: string; planLabel: string; startsAt: number; endsAt: number; pausedAt: number | null; state: 'active' | 'paused' | 'expired' | 'upcoming' | 'none'; daysLeft: number };
 export type Message = {
   id: string; memberId: string; senderId: string; fromCoach: boolean;
-  kind: 'text' | 'image' | 'video' | 'audio' | 'file' | 'call' | 'system' | 'location' | 'exercise' | 'survey' | 'checkin';
+  kind: 'text' | 'image' | 'video' | 'audio' | 'file' | 'call' | 'system' | 'location' | 'exercise' | 'survey' | 'checkin' | 'sticker';
   body: string; replyTo: string | null; createdAt: number; editedAt?: number | null; broadcast?: boolean; mediaUrl?: string; deleted?: boolean; reactions?: { coach?: string; member?: string };
   media?: {
     type?: string; size?: number; name?: string; duration?: number; width?: number; height?: number; status?: string; kind?: string;
-    lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
+    lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; sticker?: string; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
     weight?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; arm?: number | null; thigh?: number | null; bodyFat?: number | null; prevWeight?: number | null; note?: string;
   };
   pending?: boolean; failed?: boolean;

@@ -54,7 +54,7 @@ export default function More() {
         </View>
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Tool icon="megaphone" color="#4F46E5" bg={colors.accentSoft} title={tr('رسالة جماعية')} sub={tr('لكل المشتركين أو حسب التصنيف، مع التكرار')} onPress={() => router.push('/c/broadcast')} />
+        <Tool icon="megaphone" color={colors.accent} bg={colors.accentSoft} title={tr('رسالة جماعية')} sub={tr('لكل المشتركين أو حسب التصنيف، مع التكرار')} onPress={() => router.push('/c/broadcast')} />
         <Tool icon="clipboard" color="#9333EA" bg="#F5EBFF" title={tr('الاستبيانات')} sub={tr('رأي المشتركين ورضاهم عن المتابعة')} onPress={() => router.push('/c/surveys')} />
         <Tool icon="alarm" color="#B54708" bg={colors.warnSoft} title={tr('تذكيراتي')} sub={tr('مهام خاصة إلك عن مشتركين معيّنين')} onPress={() => router.push('/c/reminders')} />
         <Tool icon="call" color="#1F9D55" bg="#EAF7EF" title={tr('سجل المكالمات')} sub={tr('كل المكالمات ومدتها والفائتة')} onPress={() => router.push('/calls')} />

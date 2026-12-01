@@ -192,7 +192,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
                     style={{ width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' }}>
                     <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
                       backgroundColor: isDone ? colors.success : isSel ? colors.strong : 'transparent',
-                      borderWidth: planned && !isDone ? 1.5 : 0, borderColor: missed ? '#F5B4AE' : isToday ? colors.accent : '#C7C9F5' }}>
+                      borderWidth: planned && !isDone ? 1.5 : 0, borderColor: missed ? '#F5B4AE' : isToday ? colors.accent : colors.accent + '55' }}>
                       <T w={isToday || isDone ? 'bold' : 'regular'} size={14} color={isDone ? '#fff' : isSel ? colors.onStrong : isToday ? colors.accent : colors.text} style={{ lineHeight: 20 }}>{arNum(Number(d.slice(8)))}</T>
                     </View>
                     {apptDays.has(d) ? <View style={{ position: 'absolute', bottom: 2, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent }} /> : null}
@@ -201,7 +201,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
               })}
             </View>
             <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {[[colors.success, tr('تمرّن'), true], ['#C7C9F5', tr('يوم تمرين'), false], [colors.accent, tr('موعد مكالمة'), true]].map(([c, l, fill]: any) => (
+              {[[colors.success, tr('تمرّن'), true], [colors.accent + '55', tr('يوم تمرين'), false], [colors.accent, tr('موعد مكالمة'), true]].map(([c, l, fill]: any) => (
                 <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                   <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: fill ? c : 'transparent', borderWidth: fill ? 0 : 1.5, borderColor: c }} />
                   <T size={11} color={colors.muted}>{l}</T>

@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { T } from './ui';
 import { colors, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { Glass, hasLiquidGlass } from './Glass';
 
 export const ICONS: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
@@ -26,9 +27,9 @@ const FILLABLE = new Set(['home', 'chat', 'files', 'account']);
 export function TabBar({ state, descriptors, navigation, emitter, navigateToTab, badges = {} }: any) {
   useTheme();
   const insets = useSafeAreaInsets();
-  return (
-    <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>
-      {state.routes.map((route: any, i: number) => {
+  const floating = hasLiquidGlass();
+  // iOS 26: شريط زجاجي عائم بشكل كبسولة (Liquid Glass) مثل تطبيقات آبل وتيليجرام
+  const items = state.routes.map((route: any, i: number) => {
         const { options } = descriptors[route.key];
         if (options.href === null) return null;
         const focused = state.index === i;
@@ -44,7 +45,7 @@ export function TabBar({ state, descriptors, navigation, emitter, navigateToTab,
               if (navigateToTab) navigateToTab(route.key);
               else navigation?.navigate(route.name, route.params);
             }}
-            style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+            style={{ flex: 1, alignItems: 'center', gap: 2, ...(floating ? { borderRadius: 24, paddingVertical: 3, backgroundColor: focused ? colors.text + '14' : 'transparent' } : null) }}>
             <View>
               <Svg width={26} height={26} viewBox="0 0 24 24" fill={focused && FILLABLE.has(icon) ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
                 <Path d={ICONS[icon]} />
@@ -58,7 +59,12 @@ export function TabBar({ state, descriptors, navigation, emitter, navigateToTab,
             <T w={focused ? 'semibold' : 'medium'} size={11} color={color} style={{ lineHeight: 16 }}>{options.title}</T>
           </Pressable>
         );
-      })}
+      });
+  return floating ? (
+    <View style={{ backgroundColor: colors.bg, paddingHorizontal: 14, paddingTop: 6, paddingBottom: Math.max(insets.bottom - 6, 8) }}>
+      <Glass interactive style={{ flexDirection: 'row', borderRadius: 32, paddingVertical: 7, paddingHorizontal: 4 }}>{items}</Glass>
     </View>
+  ) : (
+    <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>{items}</View>
   );
 }

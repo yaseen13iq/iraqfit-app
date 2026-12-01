@@ -153,6 +153,59 @@
           "savePhotosPermission": "حتى تحفظ الصور والفيديوهات من المحادثة بألبوم صورك.",
           "isAccessMediaLocationEnabled": false
         }
+      ],
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Light",
+            "ios": "./assets/icons/light.png",
+            "android": {
+              "foregroundImage": "./assets/icons/light-fg.png",
+              "backgroundColor": "#F5F5F7"
+            }
+          },
+          {
+            "name": "Indigo",
+            "ios": "./assets/icons/indigo.png",
+            "android": {
+              "foregroundImage": "./assets/icons/indigo-fg.png",
+              "backgroundColor": "#4F46E5"
+            }
+          },
+          {
+            "name": "Emerald",
+            "ios": "./assets/icons/emerald.png",
+            "android": {
+              "foregroundImage": "./assets/icons/emerald-fg.png",
+              "backgroundColor": "#119E73"
+            }
+          },
+          {
+            "name": "Sunset",
+            "ios": "./assets/icons/sunset.png",
+            "android": {
+              "foregroundImage": "./assets/icons/sunset-fg.png",
+              "backgroundColor": "#F4505F"
+            }
+          },
+          {
+            "name": "Ocean",
+            "ios": "./assets/icons/ocean.png",
+            "android": {
+              "foregroundImage": "./assets/icons/ocean-fg.png",
+              "backgroundColor": "#2E84EE"
+            }
+          },
+          {
+            "name": "Mono",
+            "ios": "./assets/icons/mono.png",
+            "android": {
+              "foregroundImage": "./assets/icons/mono-fg.png",
+              "backgroundColor": "#000000"
+            }
+          }
+        ]
       ]
     ],
     "experiments": {

@@ -14,7 +14,7 @@ import { tr } from '@/lib/i18n';
 export function kindLabel(m: Message) {
   if (m.deleted) return tr('رسالة محذوفة');
   switch (m.kind) {
-    case 'text': return m.body;
+    case 'text': return m.media?.sticker ? tr('ملصق') + ' ' + tr(m.body) : m.body;
     case 'image': return tr('صورة');
     case 'audio': return tr('بصمة صوتية');
     case 'video': return tr('فيديو');
@@ -23,6 +23,7 @@ export function kindLabel(m: Message) {
     case 'exercise': return tr('تمرين: ') + m.body;
     case 'survey': return tr('استبيان: ') + m.body;
     case 'checkin': return tr('تسجيل قياسات: ') + m.body;
+    case 'sticker': return tr('ملصق');
     default: return m.body;
   }
 }

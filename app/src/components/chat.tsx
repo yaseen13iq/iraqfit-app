@@ -20,6 +20,9 @@ import { shareFile, videoThumb } from '@/lib/media';
 import { Composer } from './chat/Composer';
 import { VoicePlayer } from './chat/VoicePlayer';
 import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
+import { Sticker, isBigEmoji } from './chat/Stickers';
+import { ChatWallpaper } from './chat/Wallpaper';
+import { wallById } from '@/lib/wallpapers';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 
@@ -73,18 +76,23 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   m: Message; mine: boolean; quoted?: Message | null; read: boolean; receipts: boolean; highlight?: boolean;
   onLong: (m: Message) => void; onOpen: (v: ViewerItem) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void; onDouble: (m: Message) => void; onReact: (m: Message, e: string) => void;
 }) {
-  useTheme();
+  const { device } = useTheme();
+  const walled = wallById(device.wallpaper).kind !== 'none';
+  const fs = device.chatFont || 16.5;
   const lastTap = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pop = useRef(new Animated.Value(1)).current;
   if (m.kind === 'call') return <CallPill m={m} onCallBack={onCallBack} />;
   if (m.kind === 'system') return <SystemCard m={m} />;
 
-  const bg = mine ? colors.accent : colors.bubble;
+  const bg = mine ? colors.accent : walled ? colors.card : colors.bubble;
   const fg = mine ? colors.white : colors.text;
   const align = mine ? 'flex-start' : 'flex-end';
   const corner = mine ? dir.bottomStart(6) : dir.bottomEnd(6);
   const media = m.kind === 'image' || m.kind === 'video';
+  // ملصق أو رسالة إيموجي فقط: بدون فقاعة
+  const sticker = m.media?.sticker;
+  const bare = !!sticker || (m.kind === 'text' && isBigEmoji(m.body));
 
   // ضغطتين = تفاعل سريع، وضغطة وحدة تفتح الصورة/الفيديو
   const press = (open?: () => void) => {
@@ -103,9 +111,9 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   const meta = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2, direction: 'ltr' }}>
       {m.editedAt ? <T size={11} color={mine ? 'rgba(255,255,255,0.75)' : colors.faint}>{tr('معدّلة')}</T> : null}
-      <T size={11} color={media ? '#fff' : mine ? 'rgba(255,255,255,0.8)' : colors.faint}>{fmtTime(m.createdAt)}</T>
+      <T size={11} color={media || bare ? '#fff' : mine ? 'rgba(255,255,255,0.8)' : colors.faint}>{fmtTime(m.createdAt)}</T>
       {mine ? (m.pending ? <Ionicons name="time-outline" size={12} color="#E0E0FF" /> : m.failed ? null
-        : <Ionicons name={receipts && read ? 'checkmark-done' : 'checkmark'} size={15} color={receipts && read ? '#A5F3FC' : media ? '#fff' : 'rgba(255,255,255,0.85)'} />) : null}
+        : <Ionicons name={receipts && read ? 'checkmark-done' : 'checkmark'} size={15} color={receipts && read ? '#A5F3FC' : media || bare ? '#fff' : 'rgba(255,255,255,0.85)'} />) : null}
     </View>
   );
 
@@ -146,13 +154,15 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   else if (m.kind === 'exercise') content = <ExerciseCard m={m} mine={mine} />;
   else if (m.kind === 'survey') content = <SurveyCard m={m} mine={mine} />;
   else if (m.kind === 'checkin') content = <CheckinCard m={m} mine={mine} />;
-  else content = <T size={16.5} color={fg} selectable={Platform.OS === 'web'} style={{ lineHeight: 24 }}>{m.body}</T>;
+  else if (sticker) content = <Sticker id={sticker} size={150} />;
+  else if (bare) content = <T size={m.body.trim().length <= 2 ? 64 : 48} style={{ lineHeight: m.body.trim().length <= 2 ? 80 : 62 }}>{m.body.trim()}</T>;
+  else content = <T size={fs} color={fg} selectable={Platform.OS === 'web'} style={{ lineHeight: Math.round(fs * 1.45) }}>{m.body}</T>;
 
   return (
     <View style={{ alignSelf: align, maxWidth: '82%', marginVertical: m.reactions && (m.reactions.coach || m.reactions.member) ? 4 : 1.5 }}>
       <Animated.View style={{ transform: [{ scale: pop }], borderRadius: 22, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>
         <Pressable onPress={() => press(open)} onLongPress={() => !m.pending && onLong(m)} delayLongPress={280}
-          style={[{ backgroundColor: media ? 'transparent' : bg, borderRadius: 20, paddingHorizontal: media ? 0 : 12, paddingTop: media ? 0 : 7, paddingBottom: media ? 0 : 6, opacity: m.pending ? 0.75 : 1 }, media ? null : corner]}>
+          style={[{ backgroundColor: media || bare ? 'transparent' : bg, borderRadius: 20, paddingHorizontal: media || bare ? 0 : 12, paddingTop: media || bare ? 0 : 7, paddingBottom: media || bare ? 0 : 6, opacity: m.pending ? 0.75 : 1 }, media || bare ? null : corner]}>
           {quoted ? (
             <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : colors.accentSoft, borderRadius: 10, padding: 7, marginBottom: 6, marginTop: media ? 0 : 2 }}>
               <View style={{ width: 3, borderRadius: 2, backgroundColor: mine ? colors.white : colors.accent }} />
@@ -163,7 +173,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
             </View>
           ) : null}
           {content}
-          {media ? null : meta}
+          {bare ? <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', backgroundColor: 'rgba(0,0,0,0.38)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1, marginTop: 2 }}>{meta}</View> : media ? null : meta}
         </Pressable>
       </Animated.View>
       <Reactions r={m.reactions} mine={mine} onPress={(e) => onReact(m, e)} />
@@ -177,7 +187,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   );
 }
 
-function TypingDots() {
+function TypingDots({ bg }: { bg: string }) {
   useTheme();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -186,7 +196,7 @@ function TypingDots() {
     return () => loop.stop();
   }, [a]);
   return (
-    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', gap: 4, backgroundColor: colors.bubble, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 13, marginTop: 4 }} accessibilityLabel={tr('يكتب الآن')}>
+    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', gap: 4, backgroundColor: bg, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 13, marginTop: 4 }} accessibilityLabel={tr('يكتب الآن')}>
       {[0, 1, 2].map((i) => (
         <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.faint,
           opacity: a.interpolate({ inputRange: [0, 1, 2, 3], outputRange: i === 0 ? [1, 0.35, 0.35, 1] : i === 1 ? [0.35, 1, 0.35, 0.35] : [0.35, 0.35, 1, 0.35] }) }} />
@@ -240,7 +250,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   extraActions?: (m: Message, helpers: { setPinned: (id: string | null) => void; markDeleted: (id: string) => void }) => { label: string; danger?: boolean; run: () => void; icon?: any }[];
   savedReplies?: (h: { upsert: (m: Message) => void; replyTo: Message | null; clearReply: () => void }) => React.ReactNode; disabled?: boolean; disabledText?: string; pinnedLabel?: string; canSave?: boolean;
 }) {
-  useTheme();
+  const { device } = useTheme();
+  const walled = wallById(device.wallpaper).kind !== 'none';
   const chat = useChat(mode, memberId);
   const { me } = useSession();
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -292,7 +303,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   }, [chat]);
 
   const own = menu ? mineOf(menu) && !['call', 'system', 'survey', 'checkin'].includes(menu.kind) : false;
-  const editable = !!menu && own && menu.kind === 'text' && now - menu.createdAt < 48 * 3600000;
+  const editable = !!menu && own && menu.kind === 'text' && !menu.media?.sticker && now - menu.createdAt < 48 * 3600000;
   const actions: Action[] = menu ? [
     { label: tr('ردّ'), icon: 'arrow-undo-outline', run: () => { setReplyTo(menu); setTimeout(() => inputRef.current?.focus(), 150); } },
     ...(menu.kind === 'text' ? [{ label: tr('نسخ'), icon: 'copy-outline', run: () => { Clipboard.setStringAsync(menu.body); Haptics.selectionAsync().catch(() => {}); } }] : []),
@@ -319,6 +330,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           <MaterialCommunityIcons name="pin-outline" size={18} color={colors.faint} />
         </Pressable>
       ) : null}
+      <View style={{ flex: 1 }}>
+      <ChatWallpaper />
       {chat.loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>
       ) : chat.error && !chat.messages.length ? (
@@ -330,6 +343,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         <FlatList
           ref={listRef}
           data={data}
+          extraData={device}
           inverted
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 10 }}
@@ -342,7 +356,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           onScrollBeginDrag={poke}
           onTouchStart={poke}
           onScrollToIndexFailed={(info) => setTimeout(() => { try { listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5 }); } catch {} }, 250)}
-          ListHeaderComponent={chat.typing ? <TypingDots /> : undefined}
+          ListHeaderComponent={chat.typing ? <TypingDots bg={walled ? colors.card : colors.bubble} /> : undefined}
           ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? tr('ابدأ المحادثة مع المدرب. أرسل رسالة أو بصمة أو صورة.') : tr('لا توجد رسائل بعد.')}</T></View>}
           renderItem={({ item, index }) => {
             const older = data[index + 1];
@@ -352,8 +366,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
             return (
               <View style={{ marginBottom: sameAsNext ? 0 : 5 }}>
                 {newDay ? (
-                  <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: colors.bubble, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
-                    <T w="semibold" size={12} color={colors.muted}>{fmtDay(item.createdAt)}</T>
+                  <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: walled ? 'rgba(0,0,0,0.28)' : colors.bubble, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+                    <T w="semibold" size={12} color={walled ? '#fff' : colors.muted}>{fmtDay(item.createdAt)}</T>
                   </View>
                 ) : null}
                 <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt} receipts={chat.receipts} highlight={chat.highlight === item.id}
@@ -366,10 +380,11 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       )}
       {showDown || chat.detached ? (
         <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel={tr('آخر المحادثة')}
-          style={({ pressed }) => ({ position: 'absolute', bottom: 96, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
+          style={({ pressed }) => ({ position: 'absolute', bottom: 14, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
           <Ionicons name="chevron-down" size={24} color={colors.text} />
         </Pressable>
       ) : null}
+      </View>
       <Composer mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
         editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)} inputRef={inputRef}
         extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />

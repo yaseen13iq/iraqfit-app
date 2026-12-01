@@ -6,8 +6,10 @@ const KEY = 'iqf_device_prefs';
 export type DevicePrefs = {
   theme?: 'system' | 'light' | 'dark';
   lang?: 'ar' | 'ckb' | 'kmr' | 'en';
-  fontScale?: number;
-  wallpaper?: string;
+  chatFont?: number; // حجم خط الرسائل
+  appIcon?: string | null;
+  wallpaper?: string; // معرّف الخلفية أو photo
+  wallPhoto?: string;
   wallBlur?: boolean;
   wallMotion?: boolean;
   accent?: string;

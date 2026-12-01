@@ -68,7 +68,7 @@ export default function ImportMembers() {
             <T size={15} color={colors.muted}>{tr('اكتب كل مشترك بسطر. الاسم، بعدها فاصلة، بعدها كم يوم باقي له، وبعدها الإنستغرام إذا تريد.')}</T>
             <Card style={{ backgroundColor: colors.accentSoft, gap: 2 }}>
               <T w="semibold" size={13} color={colors.accent}>{tr('مثال')}</T>
-              <T size={14} color="#3730A3" style={{ fontFamily: undefined }}>{tr('علي حسين، 45، ali.h\nزينب علاء، 12\nمصطفى كريم، 80، mustafa_k')}</T>
+              <T size={14} color={colors.accent} style={{ fontFamily: undefined }}>{tr('علي حسين، 45، ali.h\nزينب علاء، 12\nمصطفى كريم، 80، mustafa_k')}</T>
             </Card>
             <TextInput value={text} onChangeText={setText} multiline placeholder={tr('الصق القائمة هنا')} placeholderTextColor={colors.faint}
               style={[inputStyle, { minHeight: 200, backgroundColor: colors.card, borderRadius: 18, padding: 14, textAlignVertical: 'top' }]} />

@@ -83,11 +83,26 @@ export const dark: Palette = {
   white: '#FFFFFF'
 };
 export const colors: Palette = { ...light };
+// ألوان التطبيق (الثيم): لون أساسي لكل وضع + خلفيته الخفيفة
+export const ACCENTS: Record<string, { name: string; light: string; dark: string; softL: string; softD: string }> = {
+  indigo: { name: 'نيلي', light: '#4F46E5', dark: '#7A72FF', softL: '#EEF0FF', softD: '#25234A' },
+  blue: { name: 'أزرق', light: '#2563EB', dark: '#4C8DFF', softL: '#E8F0FF', softD: '#13284A' },
+  teal: { name: 'فيروزي', light: '#0E9384', dark: '#2ED3B7', softL: '#E6F7F4', softD: '#0E2E2A' },
+  green: { name: 'أخضر', light: '#16A34A', dark: '#34D27B', softL: '#E8F7EE', softD: '#11301D' },
+  purple: { name: 'بنفسجي', light: '#7C3AED', dark: '#A78BFA', softL: '#F2ECFF', softD: '#2A1F4A' },
+  pink: { name: 'وردي', light: '#DB2777', dark: '#F472B6', softL: '#FDEBF4', softD: '#3D1529' },
+  orange: { name: 'برتقالي', light: '#EA580C', dark: '#FB8B4B', softL: '#FFEFE5', softD: '#3D2110' },
+  red: { name: 'أحمر', light: '#DC2626', dark: '#F87171', softL: '#FDECEC', softD: '#3B1513' }
+};
 let current: 'light' | 'dark' = 'light';
+let currentAccent = 'indigo';
 export const currentScheme = () => current;
-export function applyPalette(scheme: 'light' | 'dark') {
+export const currentAccentKey = () => currentAccent;
+export function applyPalette(scheme: 'light' | 'dark', accent = currentAccent) {
   current = scheme;
-  Object.assign(colors, scheme === 'dark' ? dark : light);
+  currentAccent = ACCENTS[accent] ? accent : 'indigo';
+  const a = ACCENTS[currentAccent];
+  Object.assign(colors, scheme === 'dark' ? dark : light, scheme === 'dark' ? { accent: a.dark, accentSoft: a.softD } : { accent: a.light, accentSoft: a.softL });
 }
 
 export const fonts = {

@@ -13,7 +13,7 @@ export function LineChart({ points, height = 170, dark, unit = '', goal }: { poi
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const padX = 14, padTop = 22, padBottom = 20;
-  const line = dark ? '#818CF8' : colors.accent;
+  const line = dark ? '#B7B2FF' : colors.accent;
   const grid = dark ? 'rgba(255,255,255,0.08)' : colors.line;
   const label = dark ? '#A1A1AA' : colors.muted;
   if (points.length === 0) return <View style={{ height }} onLayout={onLayout} />;

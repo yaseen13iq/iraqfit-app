@@ -80,7 +80,7 @@ export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: str
   }), [total, loaded, url]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fg = mine ? '#FFFFFF' : colors.accent;
-  const bg = mine ? 'rgba(255,255,255,0.38)' : 'rgba(79,70,229,0.25)';
+  const bg = mine ? 'rgba(255,255,255,0.38)' : colors.accent + '40';
   const showTime = status.playing || (status.currentTime && status.currentTime < total) ? status.currentTime : total;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 236, direction: 'ltr' }}>

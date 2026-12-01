@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
@@ -16,6 +16,7 @@ import type { Outgoing } from '@/lib/useChat';
 import { kindLabel } from '../MessageCards';
 import { ExercisePicker } from '../ExercisePicker';
 import { notice, confirm } from '@/lib/confirm';
+import { StickerSheet } from './Stickers';
 import { AttachSheet, MAX_MEDIA_MB, type PickedMedia } from './AttachSheet';
 import { Wave } from './VoicePlayer';
 import { useTheme } from '@/lib/appearance';
@@ -44,6 +45,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [attach, setAttach] = useState(false);
+  const [stickers, setStickers] = useState(false);
   const [picker, setPicker] = useState(false);
   const [locating, setLocating] = useState(false);
   const [editText, setEditText] = useState<{ id: string; text: string } | null>(null);
@@ -284,6 +286,11 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
                   placeholder={tr('رسالة')} placeholderTextColor={colors.faint} multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
                   style={[inputStyle, { flex: 1, fontSize: 17, textAlign: isRTL() ? 'right' : 'left', paddingHorizontal: 10, paddingTop: Platform.OS === 'ios' ? 9 : 7, paddingBottom: Platform.OS === 'ios' ? 9 : 7, maxHeight: 136 }]}
                   accessibilityLabel={tr('اكتب رسالة')} />
+                {!editing ? (
+                  <Pressable onPress={() => setStickers(true)} accessibilityRole="button" accessibilityLabel={tr('ملصقات')} hitSlop={6} style={{ width: 36, height: 38, alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialCommunityIcons name="sticker-emoji" size={24} color={colors.faint} />
+                  </Pressable>
+                ) : null}
               </View>
             </>
           )}
@@ -334,6 +341,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
         <ExercisePicker visible={picker} onClose={() => setPicker(false)} title={tr('إرسال تمرين')}
           onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسل'), e.message)); onCancelReply(); }} />
       ) : null}
+      <StickerSheet visible={stickers} onClose={() => setStickers(false)} onPick={(id) => { onSend({ kind: 'sticker', body: id, replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسل'), e.message)); onCancelReply(); }} />
     </View>
   );
 }
@@ -388,7 +396,7 @@ function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewD
         ) : (
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: state === 'paused' ? colors.faint : colors.danger }} />
         )}
-        <Wave bars={state === 'preview' ? bars : liveBars} progress={state === 'preview' ? progress : 1} fg={colors.accent} bg="rgba(79,70,229,0.28)" height={24} />
+        <Wave bars={state === 'preview' ? bars : liveBars} progress={state === 'preview' ? progress : 1} fg={colors.accent} bg={colors.accent + '40'} height={24} />
         <T w="semibold" size={14} color={colors.accent} style={{ minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
           {fmtDuration(state === 'preview' ? (st.playing ? st.currentTime : total) : elapsed)}
         </T>

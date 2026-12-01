@@ -104,8 +104,8 @@ export function useChat(mode: Mode, memberId: string) {
       return saved;
     }
     const temp: Message = {
-      id: tempId, memberId, senderId: mode === 'member' ? memberId : 'coach', fromCoach: mode === 'coach', kind: o.kind, body: o.body || '',
-      replyTo: o.replyTo || null, createdAt: Date.now(), mediaUrl: o.uri, media: { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height }, pending: true
+      id: tempId, memberId, senderId: mode === 'member' ? memberId : 'coach', fromCoach: mode === 'coach', kind: o.kind === 'sticker' ? 'text' : o.kind, body: o.kind === 'sticker' ? '' : o.body || '',
+      replyTo: o.replyTo || null, createdAt: Date.now(), mediaUrl: o.uri, media: o.kind === 'sticker' ? { sticker: o.body } : { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height }, pending: true
     };
     upsert(temp);
     try {

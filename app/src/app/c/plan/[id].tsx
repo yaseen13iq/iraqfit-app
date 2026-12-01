@@ -123,7 +123,7 @@ export default function PlanEditor() {
                             } />
                           ) : null;
                         })}
-                        <Pressable onPress={() => setPicker(i)} accessibilityRole="button" style={{ height: 44, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#C7C9F5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <Pressable onPress={() => setPicker(i)} accessibilityRole="button" style={{ height: 44, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.accent + '55', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                           <Ionicons name="add" size={18} color={colors.accent} />
                           <T w="semibold" size={14} color={colors.accent}>{tr('إضافة تمارين من المكتبة')}</T>
                         </Pressable>
