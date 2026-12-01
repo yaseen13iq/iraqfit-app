@@ -9,6 +9,9 @@ on:
         required: true
         default: https://REPLACE.workers.dev
 
+permissions:
+  contents: write
+
 jobs:
   ipa:
     runs-on: macos-26
@@ -65,6 +68,20 @@ jobs:
           name: iraqfit-unsigned-ipa
           path: ${{ runner.temp }}/out/iraqfit-unsigned.ipa
           retention-days: 14
+
+      - name: Publish IPA to the builds branch
+        working-directory: ${{ runner.temp }}/out
+        run: |
+          git init -q -b builds
+          git config user.name "iraqfit-ci"
+          git config user.email "ci@users.noreply.github.com"
+          cp iraqfit-unsigned.ipa ipa-tmp && rm -rf Payload && mv ipa-tmp iraqfit-unsigned.ipa
+          echo "api: $EXPO_PUBLIC_API_URL" > BUILD.txt
+          echo "commit: $GITHUB_SHA" >> BUILD.txt
+          date -u >> BUILD.txt
+          git add iraqfit-unsigned.ipa BUILD.txt
+          git commit -qm "IPA ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
 
       - name: Build log on failure
         if: failure()
