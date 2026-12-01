@@ -1,6 +1,7 @@
 // عناصر الواجهة المشتركة
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextProps, View, ViewStyle, StyleProp, TextStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { colors, fonts, radius, initial, dir } from '@/lib/theme';
 
 type W = 'regular' | 'medium' | 'semibold' | 'bold';
@@ -12,10 +13,11 @@ export function Card({ style, children, dark }: { style?: StyleProp<ViewStyle>; 
   return <View style={[{ backgroundColor: dark ? colors.ink : colors.card, borderRadius: radius.lg, padding: 16 }, style]}>{children}</View>;
 }
 
-export function Avatar({ name, size = 44, bg = '#E4E4EA', color = colors.text, online }: { name?: string; size?: number; bg?: string; color?: string; online?: boolean }) {
+export function Avatar({ name, size = 44, bg = '#E4E4EA', color = colors.text, online, uri }: { name?: string; size?: number; bg?: string; color?: string; online?: boolean; uri?: string | null }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <T w="bold" size={Math.round(size * 0.4)} color={color} style={{ lineHeight: Math.round(size * 0.55), textAlign: 'center' }}>{initial(name)}</T>
+      {uri ? <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" transition={120} recyclingKey={uri} />
+        : <T w="bold" size={Math.round(size * 0.4)} color={color} style={{ lineHeight: Math.round(size * 0.55), textAlign: 'center' }}>{initial(name)}</T>}
       {online ? <View style={{ position: 'absolute', bottom: 0, ...dir.end(0), width: size * 0.27, height: size * 0.27, borderRadius: size, backgroundColor: colors.online, borderWidth: 2, borderColor: colors.card }} /> : null}
     </View>
   );

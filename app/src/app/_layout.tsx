@@ -50,7 +50,9 @@ function Gate() {
       else if (data.type === 'message') {
         if (me.role === 'coach' && data.memberId) router.push({ pathname: '/c/chat/[id]', params: { id: data.memberId } });
         else router.push('/member/chat');
-      }
+      } else if (me.role === 'member' && data.type === 'schedule') router.push('/member/schedule');
+      else if (me.role === 'member' && data.type === 'progress') router.push('/member/progress');
+      else if (me.role === 'coach' && (data.type === 'appointment' || data.type === 'followup' || data.type === 'expiring')) router.push('/coach/followup');
     };
     Notifications.getLastNotificationResponseAsync().then((r) => r && open(r.notification.request.content.data)).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data));

@@ -1,0 +1,24 @@
+// مكتبة التمارين (للمشترك من الجدول، وللمدرب من تبويب المكتبة أيضاً)
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { LibraryView } from '@/components/LibraryView';
+import { T } from '@/components/ui';
+import { colors } from '@/lib/theme';
+
+export default function Library() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8 }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, alignSelf: 'flex-start' }}>
+          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>رجوع</T>
+        </Pressable>
+      </View>
+      <LibraryView header={<T w="bold" size={30} style={{ lineHeight: 42 }}>مكتبة التمارين</T>} />
+    </View>
+  );
+}

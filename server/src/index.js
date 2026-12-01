@@ -1,12 +1,13 @@
 // خادم تطبيق «عراق فيت» — Cloudflare Worker
 // الربط: D1 باسم DB ، و R2 باسم MEDIA ، و Durable Object باسم HUB
-// الأسرار: COACH_PASSWORD (دخول المدرب)، واختيارياً EXPO_ACCESS_TOKEN و REALTIME_APP_ID و REALTIME_APP_TOKEN
+// الأسرار: COACH_PASSWORD (دخول المدرب)، واختيارياً EXPO_ACCESS_TOKEN و TURN_KEY_ID و TURN_KEY_API_TOKEN (لمكالمات أوضح على كل الشبكات)
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import {
   COACH_ID, DAY, now, newId, newCode, newToken, sha256, safeEqual, getSetting, setSetting,
   signMedia, verifyMedia, rateLimit, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts
 } from './lib.js';
+import { registerFeatures, logEvent, runFeatureCron } from './features.js';
 import { hubPush, isOnline, sendPush, notifyMessage } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
 export { UserHub } from './hub.js';
@@ -27,6 +28,7 @@ const DEFAULT_SETTINGS = {
   workHours: { enabled: false, from: 16 * 60, to: 22 * 60, message: 'أهلاً بك، المدرب يرد من الساعة ٤ إلى ١٠ مساءً، وسيرد على رسالتك بأقرب وقت.' }
 };
 
+app.use('*', async (c, next) => { ORIGIN = origin(c); await next(); });
 app.use('*', cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 }));
 
 const err = (c, status, code, message) => c.json({ error: code, message }, status);
@@ -120,10 +122,15 @@ function subOut(sub) {
   const st = subStatus(sub);
   return { id: sub.id, plan: sub.plan, planLabel: (PLANS[sub.plan] || {}).label || sub.plan, startsAt: sub.starts_at, endsAt: sub.ends_at, pausedAt: sub.paused_at, state: st.state, daysLeft: st.daysLeft };
 }
+// روابط الصور الشخصية: بدون أصل الطلب نستخدم مسار نسبي يكمله التطبيق
+let ORIGIN = '';
+async function avatarUrl(env, key) {
+  return key ? signMedia(env, ORIGIN, key, 30 * DAY) : null;
+}
 async function publicUser(env, id) {
-  const u = await env.DB.prepare('SELECT id, role, name, instagram, created_at FROM users WHERE id = ?').bind(id).first();
+  const u = await env.DB.prepare('SELECT id, role, name, instagram, avatar_key, created_at FROM users WHERE id = ?').bind(id).first();
   if (!u) return null;
-  const out = { id: u.id, role: u.role, name: u.name, instagram: u.instagram, createdAt: u.created_at };
+  const out = { id: u.id, role: u.role, name: u.name, instagram: u.instagram, createdAt: u.created_at, avatarUrl: await avatarUrl(env, u.avatar_key) };
   if (u.role === 'member') out.subscription = subOut(await latestSub(env, id));
   return out;
 }
@@ -135,8 +142,8 @@ app.get('/me', auth(), async (c) => {
     const conv = await c.env.DB.prepare('SELECT * FROM conversations WHERE member_id = ?').bind(u.id).first();
     const unread = await c.env.DB.prepare('SELECT count(*) AS n FROM messages WHERE member_id = ? AND sender_id != ? AND created_at > ? AND deleted_at IS NULL')
       .bind(u.id, u.id, conv ? conv.member_read_at : 0).first();
-    const coach = await c.env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(COACH_ID).first();
-    me.coach = { name: coach ? coach.name : 'المدرب', online: await isOnline(c.env, COACH_ID) };
+    const coach = await c.env.DB.prepare('SELECT name, avatar_key FROM users WHERE id = ?').bind(COACH_ID).first();
+    me.coach = { name: coach ? coach.name : 'المدرب', online: await isOnline(c.env, COACH_ID), avatarUrl: await avatarUrl(c.env, coach && coach.avatar_key) };
     me.unread = unread.n;
     me.lastMessage = conv && conv.last_message_at ? { at: conv.last_message_at, preview: conv.last_preview, fromCoach: conv.last_sender === COACH_ID } : null;
     me.pinned = conv && conv.pinned_message_id ? await messageById(c, conv.pinned_message_id) : null;
@@ -171,19 +178,28 @@ async function deleteMember(env, id) {
     env.DB.prepare('DELETE FROM push_tokens WHERE user_id = ?').bind(id),
     env.DB.prepare('DELETE FROM invites WHERE user_id = ?').bind(id),
     env.DB.prepare('DELETE FROM calls WHERE member_id = ?').bind(id),
-    env.DB.prepare(`UPDATE users SET name = 'حساب محذوف', instagram = NULL, phone = NULL, city = NULL, age = NULL, goal = NULL, note = '', tags = '[]', start_weight = NULL, deleted_at = ? WHERE id = ?`).bind(now(), id)
+    env.DB.prepare('DELETE FROM appointments WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM checkins WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM workouts WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM ratings WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM survey_responses WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM reminders WHERE member_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM events WHERE member_id = ?').bind(id),
+    env.DB.prepare(`UPDATE users SET name = 'حساب محذوف', instagram = NULL, phone = NULL, city = NULL, age = NULL, goal = NULL, note = '', tags = '[]', start_weight = NULL, height = NULL, avatar_key = NULL, week_plan = '[]', deleted_at = ? WHERE id = ?`).bind(now(), id)
   ]);
 }
 
 // ---------- الرسائل ----------
 async function msgOut(c, m) {
   if (!m) return null;
-  const out = { id: m.id, memberId: m.member_id, senderId: m.sender_id, fromCoach: m.sender_id === COACH_ID, kind: m.kind, body: m.body, replyTo: m.reply_to, createdAt: m.created_at, broadcast: !!m.broadcast_id };
+  const out = { id: m.id, memberId: m.member_id, senderId: m.sender_id, fromCoach: m.sender_id === COACH_ID, kind: m.kind, body: m.body, replyTo: m.reply_to, createdAt: m.created_at, editedAt: m.edited_at || null, broadcast: !!m.broadcast_id };
+  if (m.media_meta) { try { out.media = JSON.parse(m.media_meta); } catch { out.media = {}; } }
   if (m.media_key) {
     out.mediaUrl = await signMedia(c.env, origin(c), m.media_key);
-    try { out.media = JSON.parse(m.media_meta || '{}'); } catch { out.media = {}; }
+    if (!out.media) out.media = {};
   }
-  if (m.deleted_at) { out.body = ''; out.deleted = true; delete out.mediaUrl; }
+  if (out.media && out.media.coverKey) out.media.coverUrl = await signMedia(c.env, origin(c), out.media.coverKey);
+  if (m.deleted_at) { out.body = ''; out.deleted = true; delete out.mediaUrl; delete out.media; }
   return out;
 }
 async function messageById(c, id) {
@@ -195,6 +211,18 @@ async function listMessages(c, memberId) {
   const before = Number(c.req.query('before')) || now() + 1;
   const after = Number(c.req.query('after')) || 0;
   const limit = Math.min(100, Math.max(1, Number(c.req.query('limit')) || 50));
+  const around = Number(c.req.query('around')) || 0;
+  if (around) {
+    // نافذة حول رسالة معينة (من البحث)
+    const older = (await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT 25').bind(memberId, around).all()).results.reverse();
+    const newer = (await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND created_at >= ? ORDER BY created_at ASC LIMIT 25').bind(memberId, around).all()).results;
+    const conv = await c.env.DB.prepare('SELECT coach_read_at, member_read_at, pinned_message_id FROM conversations WHERE member_id = ?').bind(memberId).first();
+    return {
+      messages: await Promise.all([...older, ...newer].map((m) => msgOut(c, m))),
+      coachReadAt: conv ? conv.coach_read_at : 0, memberReadAt: conv ? conv.member_read_at : 0, pinnedId: conv ? conv.pinned_message_id : null,
+      hasMore: older.length === 25, hasNewer: newer.length === 25
+    };
+  }
   const { results } = after
     ? await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT ?').bind(memberId, after, limit).all()
     : await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND created_at < ? ORDER BY created_at DESC LIMIT ?').bind(memberId, before, limit).all();
@@ -209,16 +237,60 @@ async function listMessages(c, memberId) {
   };
 }
 
+async function searchMessages(c, memberId) {
+  const q = clip(c.req.query('q'), 60);
+  if (q.length < 2) return { items: [] };
+  const like = '%' + q.replace(/[%_\\]/g, (x) => '\\' + x) + '%';
+  const { results } = await c.env.DB.prepare(`SELECT * FROM messages WHERE member_id = ? AND deleted_at IS NULL AND kind IN ('text', 'file', 'exercise') AND body LIKE ? ESCAPE '\\' ORDER BY created_at DESC LIMIT 50`).bind(memberId, like).all();
+  return { items: await Promise.all(results.map((m) => msgOut(c, m))) };
+}
+
+// تعديل وحذف الرسالة من صاحبها
+const EDIT_WINDOW = 48 * 3600000;
+async function editMessage(c, msg, b) {
+  if (msg.kind !== 'text' || msg.deleted_at) return err(c, 400, 'not_editable', 'تقدر تعدّل الرسائل النصية فقط');
+  if (now() - msg.created_at > EDIT_WINDOW) return err(c, 400, 'too_old', 'مرّ وقت طويل على الرسالة، ما تنعدّل');
+  const body = clip(b.body, 4000);
+  if (!body) return err(c, 400, 'empty', 'الرسالة فارغة');
+  await c.env.DB.prepare('UPDATE messages SET body = ?, edited_at = ? WHERE id = ?').bind(body, now(), msg.id).run();
+  const out = await messageById(c, msg.id);
+  const conv = await c.env.DB.prepare('SELECT last_message_at FROM conversations WHERE member_id = ?').bind(msg.member_id).first();
+  if (conv && conv.last_message_at === msg.created_at) await c.env.DB.prepare('UPDATE conversations SET last_preview = ? WHERE member_id = ?').bind(preview('text', body), msg.member_id).run();
+  c.executionCtx.waitUntil(Promise.all([hubPush(c.env, msg.member_id, { type: 'message.updated', message: out }), hubPush(c.env, COACH_ID, { type: 'message.updated', message: out })]));
+  return c.json(out);
+}
+async function removeMessage(c, msg) {
+  await c.env.DB.prepare('UPDATE messages SET deleted_at = ?, body = \'\' WHERE id = ?').bind(now(), msg.id).run();
+  const conv = await c.env.DB.prepare('SELECT last_message_at FROM conversations WHERE member_id = ?').bind(msg.member_id).first();
+  if (conv && conv.last_message_at === msg.created_at) await c.env.DB.prepare('UPDATE conversations SET last_preview = ? WHERE member_id = ?').bind('رسالة محذوفة', msg.member_id).run();
+  const ev = { type: 'message.deleted', id: msg.id, memberId: msg.member_id };
+  c.executionCtx.waitUntil(Promise.all([hubPush(c.env, msg.member_id, ev), hubPush(c.env, COACH_ID, ev)]));
+  return c.json({ ok: true });
+}
+
 async function canMemberWrite(env, memberId) {
   const st = subStatus(await latestSub(env, memberId)).state;
   return st === 'active';
 }
 
 async function createMessage(c, memberId, sender, b, extra = {}) {
-  const kind = ['text', 'image', 'video', 'audio', 'file'].includes(b.kind) ? b.kind : 'text';
-  const body = clip(b.body, 4000);
+  const allowed = ['text', 'image', 'video', 'audio', 'file', 'location', ...(sender === COACH_ID ? ['exercise'] : []), ...(extra.internal ? ['checkin', 'survey', 'system'] : [])];
+  const kind = allowed.includes(b.kind) ? b.kind : 'text';
+  let body = clip(b.body, 4000);
   let mediaKey = null, meta = null;
-  if (kind !== 'text') {
+  if (extra.internal && extra.meta) {
+    meta = JSON.stringify(extra.meta);
+  } else if (kind === 'location') {
+    const lat = Number(b.lat), lng = Number(b.lng);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return { error: [400, 'bad_location', 'الموقع غير صحيح'] };
+    meta = JSON.stringify({ lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, label: clip(b.label, 120) || undefined });
+    body = clip(b.label, 120);
+  } else if (kind === 'exercise') {
+    const ex = await c.env.DB.prepare('SELECT id, name, muscle, type, cover_key, sets FROM exercises WHERE id = ?').bind(String(b.exerciseId || '')).first();
+    if (!ex) return { error: [400, 'bad_exercise', 'التمرين غير موجود'] };
+    meta = JSON.stringify({ exerciseId: ex.id, muscle: ex.muscle, type: ex.type, sets: ex.sets, coverKey: ex.cover_key || undefined });
+    body = ex.name;
+  } else if (kind !== 'text') {
     mediaKey = String(b.mediaKey || '');
     const media = await c.env.DB.prepare('SELECT * FROM media WHERE key = ?').bind(mediaKey).first();
     if (!media || media.member_id !== memberId) return { error: [400, 'bad_media', 'الملف غير موجود، ارفعه من جديد'] };
@@ -279,6 +351,20 @@ app.post('/messages', auth('member'), async (c) => {
   return c.json(r.message, 201);
 });
 
+app.get('/messages/search', auth('member'), async (c) => c.json(await searchMessages(c, c.get('user').id)));
+app.patch('/messages/:mid', auth('member'), async (c) => {
+  const u = c.get('user');
+  const msg = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ? AND member_id = ? AND sender_id = ?').bind(c.req.param('mid'), u.id, u.id).first();
+  if (!msg) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
+  return editMessage(c, msg, await c.req.json().catch(() => ({})));
+});
+app.delete('/messages/:mid', auth('member'), async (c) => {
+  const u = c.get('user');
+  const msg = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ? AND member_id = ? AND sender_id = ?').bind(c.req.param('mid'), u.id, u.id).first();
+  if (!msg || msg.deleted_at) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
+  return removeMessage(c, msg);
+});
+
 app.post('/messages/read', auth('member'), async (c) => {
   const u = c.get('user');
   const t = now();
@@ -324,7 +410,7 @@ app.post('/media', auth('member'), async (c) => {
 
 app.get('/media/*', async (c) => {
   const key = c.req.path.slice('/media/'.length);
-  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^r\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
+  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rx]\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
   if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) return err(c, 403, 'expired_link', 'الرابط منتهي');
   const range = c.req.header('range');
   let opts = {};
@@ -364,10 +450,12 @@ app.get('/ws', async (c) => {
 });
 
 // ---------- المكالمات ----------
+// المدرب يتصل، المشترك يستقبل. الصوت والصورة مباشرة بين الجهازين (WebRTC) والخادم ينقل إشارات الربط فقط.
 const RING_MS = 45000;
 function callOut(call) {
   const status = call.status === 'ringing' && now() - call.created_at > RING_MS ? 'missed' : call.status;
-  return { id: call.id, memberId: call.member_id, kind: call.kind, status, createdAt: call.created_at, answeredAt: call.answered_at, endedAt: call.ended_at };
+  const duration = call.answered_at && call.ended_at ? Math.round((call.ended_at - call.answered_at) / 1000) : 0;
+  return { id: call.id, memberId: call.member_id, kind: call.kind, status, createdAt: call.created_at, answeredAt: call.answered_at, endedAt: call.ended_at, duration };
 }
 async function getCall(c, id) {
   const call = await c.env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(id).first();
@@ -375,6 +463,30 @@ async function getCall(c, id) {
   if (!call || (u.role === 'member' && call.member_id !== u.id)) return null;
   return call;
 }
+// إنهاء المكالمة وتسجيلها بالمحادثة (مع إشعار المكالمة الفائتة)
+export async function finishCall(env, call, status, t = now()) {
+  const r = await env.DB.prepare(`UPDATE calls SET status = ?, ended_at = ? WHERE id = ? AND status IN ('ringing', 'answered')`).bind(status, t, call.id).run();
+  if (!r.meta.changes) return false;
+  const kindLabel = call.kind === 'video' ? 'فيديو' : 'صوتية';
+  const dur = call.answered_at ? Math.round((t - call.answered_at) / 1000) : 0;
+  const missed = status === 'missed' || status === 'cancelled';
+  const body = status === 'ended' ? `مكالمة ${kindLabel} · ${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}`
+    : status === 'declined' ? `مكالمة ${kindLabel} مرفوضة` : `مكالمة ${kindLabel} فائتة`;
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO messages (id, member_id, sender_id, kind, body, media_meta, created_at) VALUES (?, ?, ?, 'call', ?, ?, ?)`).bind(newId(), call.member_id, COACH_ID, body, JSON.stringify({ callId: call.id, status: missed ? 'missed' : status, duration: dur, kind: call.kind }), t),
+    env.DB.prepare(`INSERT INTO conversations (member_id, last_message_at, last_preview, last_sender, coach_read_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(member_id) DO UPDATE SET last_message_at = excluded.last_message_at, last_preview = excluded.last_preview, last_sender = excluded.last_sender, coach_read_at = excluded.coach_read_at`).bind(call.member_id, t, body, COACH_ID, t)
+  ]);
+  const updated = callOut(await env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(call.id).first());
+  const ev = { type: 'call.update', call: updated };
+  await Promise.all([hubPush(env, call.member_id, ev), hubPush(env, COACH_ID, ev)]);
+  if (missed) await sendPush(env, [call.member_id], { title: 'مكالمة فائتة', body: `فاتتك مكالمة ${kindLabel} من المدرب`, data: { type: 'message' }, channelId: 'messages' });
+  return true;
+}
+
+app.get('/calls', auth('member'), async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM calls WHERE member_id = ? ORDER BY created_at DESC LIMIT 50').bind(c.get('user').id).all();
+  return c.json({ items: results.map(callOut) });
+});
 app.get('/calls/:id', auth(), async (c) => {
   const call = await getCall(c, c.req.param('id'));
   return call ? c.json(callOut(call)) : err(c, 404, 'not_found', 'المكالمة غير موجودة');
@@ -388,41 +500,44 @@ app.post('/calls/:id/:action{answer|decline|end}', auth(), async (c) => {
   if (action === 'answer') {
     if (c.get('user').role !== 'member' || cur !== 'ringing') return err(c, 409, 'bad_state', 'المكالمة لم تعد متاحة');
     await c.env.DB.prepare(`UPDATE calls SET status = 'answered', answered_at = ? WHERE id = ?`).bind(t, call.id).run();
-  } else if (action === 'decline') {
-    if (cur !== 'ringing') return err(c, 409, 'bad_state', 'المكالمة لم تعد متاحة');
-    await c.env.DB.prepare(`UPDATE calls SET status = 'declined', ended_at = ? WHERE id = ?`).bind(t, call.id).run();
-  } else {
-    if (['ended', 'declined'].includes(cur)) return c.json(callOut(call));
-    const status = cur === 'answered' ? 'ended' : cur === 'missed' ? 'missed' : 'cancelled';
-    await c.env.DB.prepare('UPDATE calls SET status = ?, ended_at = ? WHERE id = ?').bind(status, t, call.id).run();
-    const dur = call.answered_at ? Math.round((t - call.answered_at) / 1000) : 0;
-    const body = status === 'ended' ? `مكالمة ${call.kind === 'video' ? 'فيديو' : 'صوتية'} · ${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}` : `مكالمة ${call.kind === 'video' ? 'فيديو' : 'صوتية'} فائتة`;
-    await c.env.DB.batch([
-      c.env.DB.prepare(`INSERT INTO messages (id, member_id, sender_id, kind, body, media_meta, created_at) VALUES (?, ?, ?, 'call', ?, ?, ?)`).bind(newId(), call.member_id, COACH_ID, body, JSON.stringify({ callId: call.id, status, duration: dur }), t),
-      c.env.DB.prepare(`INSERT INTO conversations (member_id, last_message_at, last_preview, last_sender) VALUES (?, ?, ?, ?) ON CONFLICT(member_id) DO UPDATE SET last_message_at = excluded.last_message_at, last_preview = excluded.last_preview, last_sender = excluded.last_sender`).bind(call.member_id, t, body, COACH_ID)
-    ]);
+    const updated = callOut(await c.env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(call.id).first());
+    const ev = { type: 'call.update', call: updated };
+    c.executionCtx.waitUntil(Promise.all([hubPush(c.env, call.member_id, ev), hubPush(c.env, COACH_ID, ev)]));
+    return c.json(updated);
   }
-  const updated = callOut(await c.env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(call.id).first());
-  const ev = { type: 'call.update', call: updated };
-  c.executionCtx.waitUntil(Promise.all([hubPush(c.env, call.member_id, ev), hubPush(c.env, COACH_ID, ev)]));
-  return c.json(updated);
+  if (action === 'decline') {
+    if (cur !== 'ringing') return err(c, 409, 'bad_state', 'المكالمة لم تعد متاحة');
+    await finishCall(c.env, call, 'declined', t);
+  } else if (['ringing', 'answered', 'missed'].includes(cur)) {
+    // المدرب ألغى قبل الرد = فائتة عند المشترك
+    await finishCall(c.env, call, cur === 'answered' ? 'ended' : cur === 'missed' ? 'missed' : 'cancelled', t);
+  }
+  return c.json(callOut(await c.env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(call.id).first()));
 });
 
-// تبادل معلومات الصوت والصورة عبر Cloudflare Realtime (يشتغل بعد إضافة REALTIME_APP_ID و REALTIME_APP_TOKEN)
-app.all('/calls/:id/rtc/*', auth(), async (c) => {
-  if (!c.env.REALTIME_APP_ID || !c.env.REALTIME_APP_TOKEN) return err(c, 501, 'calls_not_configured', 'المكالمات تحتاج تفعيل Cloudflare Realtime');
+// خوادم الربط: STUN دائماً، و TURN من Cloudflare إذا أضفت مفاتيحه (حتى تشتغل المكالمة على كل شبكات الموبايل)
+app.get('/calls/:id/ice', auth(), async (c) => {
   const call = await getCall(c, c.req.param('id'));
-  if (!call || !['ringing', 'answered'].includes(callOut(call).status)) return err(c, 409, 'bad_state', 'المكالمة غير فعّالة');
-  const rest = c.req.path.split('/rtc/')[1] || '';
-  if (!/^sessions\/(new|[A-Za-z0-9_-]+\/(tracks\/new|renegotiate|tracks\/close))$/.test(rest)) return err(c, 400, 'bad_path', 'طلب غير صالح');
-  const res = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${c.env.REALTIME_APP_ID}/${rest}`, {
-    method: c.req.method,
-    headers: { authorization: `Bearer ${c.env.REALTIME_APP_TOKEN}`, 'content-type': 'application/json' },
-    body: ['GET', 'HEAD'].includes(c.req.method) ? undefined : await c.req.text()
-  });
-  return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json' } });
+  if (!call) return err(c, 404, 'not_found', 'المكالمة غير موجودة');
+  const fallback = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+  if (!c.env.TURN_KEY_ID || !c.env.TURN_KEY_API_TOKEN) return c.json({ iceServers: fallback, turn: false });
+  try {
+    const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${c.env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${c.env.TURN_KEY_API_TOKEN}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ttl: 4 * 3600 })
+    });
+    const data = await res.json();
+    if (!res.ok || !Array.isArray(data.iceServers)) throw new Error('turn');
+    // منفذ 53 تمنعه المتصفحات، نشيله
+    const iceServers = data.iceServers.map((s) => ({ ...s, urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53\b/.test(u)) }));
+    return c.json({ iceServers, turn: true });
+  } catch {
+    return c.json({ iceServers: fallback, turn: false });
+  }
 });
-// كل طرف يرسل أسماء مساراته حتى الطرف الثاني يسحبها
+
+// إشارات الربط بين الطرفين (offer / answer / candidate / ready / state)
 app.post('/calls/:id/signal', auth(), async (c) => {
   const call = await getCall(c, c.req.param('id'));
   if (!call) return err(c, 404, 'not_found', 'المكالمة غير موجودة');
@@ -445,7 +560,7 @@ async function memberOr404(c) {
 coach.get('/inbox', async (c) => {
   const t = now();
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.name, u.tags, u.instagram, u.created_at,
+    `SELECT u.id, u.name, u.tags, u.instagram, u.created_at, u.avatar_key,
        c.last_message_at, c.last_preview, c.last_sender, c.coach_read_at,
        (SELECT count(*) FROM messages m WHERE m.member_id = u.id AND m.sender_id = u.id AND m.created_at > COALESCE(c.coach_read_at, 0) AND m.deleted_at IS NULL) AS unread,
        (SELECT max(created_at) FROM messages m2 WHERE m2.member_id = u.id AND m2.sender_id = u.id) AS last_member_at
@@ -454,7 +569,7 @@ coach.get('/inbox', async (c) => {
      WHERE u.role = 'member' AND u.deleted_at IS NULL`
   ).all();
   const subs = await subsByUser(c.env);
-  const items = results.map((r) => {
+  const items = await Promise.all(results.map(async (r) => {
     const sub = pickSub(subs.get(r.id), t);
     const st = subStatus(sub, t);
     const flags = [];
@@ -463,14 +578,14 @@ coach.get('/inbox', async (c) => {
     const silent = r.last_member_at ? Math.floor((t - r.last_member_at) / DAY) : null;
     if (st.state === 'active' && silent !== null && silent >= 3) flags.push({ type: 'silent', days: silent });
     return {
-      id: r.id, name: r.name, tags: parseTags(r.tags), instagram: r.instagram,
+      id: r.id, name: r.name, tags: parseTags(r.tags), instagram: r.instagram, avatarUrl: await avatarUrl(c.env, r.avatar_key),
       lastMessageAt: r.last_message_at, preview: r.last_preview, lastFromCoach: r.last_sender === COACH_ID,
       unread: r.unread, needsReply: r.unread > 0 && r.last_sender !== COACH_ID,
       isNew: t - r.created_at < 7 * DAY,
       subscription: sub ? { plan: sub.plan, planLabel: (PLANS[sub.plan] || {}).label || sub.plan, endsAt: sub.ends_at, state: st.state, daysLeft: st.daysLeft } : null,
       flags
     };
-  });
+  }));
   items.sort((a, b) => (b.needsReply - a.needsReply) || ((b.lastMessageAt || 0) - (a.lastMessageAt || 0)));
   const counts = {
     all: items.length,
@@ -497,6 +612,7 @@ function memberInput(b) {
   if (b.age !== undefined) out.age = Number(b.age) > 0 && Number(b.age) < 100 ? Math.round(Number(b.age)) : null;
   if (b.goal !== undefined) out.goal = clip(b.goal, 120) || null;
   if (b.note !== undefined) out.note = clip(b.note, 3000);
+  if (b.height !== undefined) out.height = Number(b.height) > 80 && Number(b.height) < 250 ? Number(b.height) : null;
   if (b.startWeight !== undefined) out.start_weight = Number(b.startWeight) > 20 && Number(b.startWeight) < 400 ? Number(b.startWeight) : null;
   if (b.tags !== undefined) out.tags = JSON.stringify(cleanTags(b.tags));
   return out;
@@ -531,6 +647,7 @@ async function addMember(env, b) {
     env.DB.prepare('INSERT INTO conversations (member_id) VALUES (?)').bind(id)
   ]);
   const invite = await newInvite(env, id);
+  await logEvent(env, id, 'created', `أُضيف بباقة ${PLANS[range.plan].label}`);
   return { id, invite };
 }
 
@@ -562,9 +679,20 @@ async function memberDetail(c, id) {
       (SELECT count(*) FROM calls WHERE member_id = ? AND status = 'ended') AS calls,
       (SELECT max(created_at) FROM sessions WHERE user_id = ?) AS lastLogin`).bind(id, id, id, id, id).first();
   const invite = await c.env.DB.prepare('SELECT code, expires_at, used_at FROM invites WHERE user_id = ? ORDER BY created_at DESC LIMIT 1').bind(id).first();
+  const last = await c.env.DB.prepare(`SELECT
+      (SELECT max(at) FROM workouts WHERE member_id = ?) AS lastWorkout,
+      (SELECT count(*) FROM workouts WHERE member_id = ? AND at > ?) AS workouts30,
+      (SELECT weight FROM checkins WHERE member_id = ? AND weight IS NOT NULL ORDER BY at DESC LIMIT 1) AS weight,
+      (SELECT max(at) FROM checkins WHERE member_id = ?) AS lastCheckin`).bind(id, id, now() - 30 * DAY, id, id).first();
+  const rating = await c.env.DB.prepare('SELECT * FROM ratings WHERE member_id = ? ORDER BY created_at DESC LIMIT 1').bind(id).first();
+  let weekPlan = [];
+  try { weekPlan = JSON.parse(m.week_plan || '[]'); } catch {}
   return {
     id: m.id, name: m.name, instagram: m.instagram, phone: m.phone, city: m.city, age: m.age, goal: m.goal,
-    note: m.note, tags: parseTags(m.tags), startWeight: m.start_weight, createdAt: m.created_at,
+    note: m.note, tags: parseTags(m.tags), startWeight: m.start_weight, height: m.height, createdAt: m.created_at,
+    avatarUrl: await avatarUrl(c.env, m.avatar_key), weekPlan,
+    progress: { lastWorkoutAt: last.lastWorkout, workouts30: last.workouts30, weight: last.weight, lastCheckinAt: last.lastCheckin },
+    rating: rating ? { commitment: rating.commitment, results: rating.results, note: rating.note, createdAt: rating.created_at } : null,
     subscription: subOut(await latestSub(c.env, id)), history: subs.map(subOut),
     stats: counts,
     joined: !!(counts && counts.lastLogin),
@@ -584,7 +712,12 @@ coach.patch('/members/:id', async (c) => {
   const f = memberInput(await c.req.json().catch(() => ({})));
   if (f.name === '') delete f.name;
   const keys = Object.keys(f);
-  if (keys.length) await c.env.DB.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => f[k]), m.id).run();
+  if (keys.length) {
+    await c.env.DB.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => f[k]), m.id).run();
+    const LABELS = { name: 'الاسم', instagram: 'الإنستغرام', phone: 'الموبايل', city: 'المدينة', age: 'العمر', goal: 'الهدف', note: 'الملاحظات', start_weight: 'وزن البداية', height: 'الطول', tags: 'التصنيف' };
+    const changed = keys.filter((k) => String(m[k] ?? '') !== String(f[k] ?? '')).map((k) => LABELS[k] || k);
+    if (changed.length) c.executionCtx.waitUntil(logEvent(c.env, m.id, 'edited', `تعديل: ${changed.join('، ')}`));
+  }
   return c.json(await memberDetail(c, m.id));
 });
 
@@ -600,6 +733,7 @@ coach.post('/members/:id/invite', async (c) => {
   const m = await memberOr404(c);
   if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
   await c.env.DB.prepare('UPDATE invites SET expires_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), m.id).run();
+  await logEvent(c.env, m.id, 'invite', 'كود دخول جديد');
   return c.json(await newInvite(c.env, m.id), 201);
 });
 
@@ -613,20 +747,24 @@ coach.post('/members/:id/subscription', async (c) => {
   if (b.action === 'pause') {
     if (st !== 'active') return err(c, 409, 'bad_state', 'الاشتراك غير فعّال');
     await c.env.DB.prepare('UPDATE subscriptions SET paused_at = ? WHERE id = ?').bind(now(), cur.id).run();
+    await logEvent(c.env, m.id, 'subscription', 'إيقاف مؤقت للاشتراك');
   } else if (b.action === 'resume') {
     if (st !== 'paused') return err(c, 409, 'bad_state', 'الاشتراك غير موقوف');
     const extra = now() - cur.paused_at;
     await c.env.DB.prepare('UPDATE subscriptions SET paused_at = NULL, ends_at = ends_at + ? WHERE id = ?').bind(extra, cur.id).run();
+    await logEvent(c.env, m.id, 'subscription', `استئناف الاشتراك (+${Math.round(extra / DAY)} يوم)`);
   } else if (b.action === 'extend') {
     const days = Math.round(Number(b.days));
     if (!(days >= 1 && days <= 400) || !cur) return err(c, 400, 'bad_days', 'عدد الأيام غير صحيح');
     await c.env.DB.prepare('UPDATE subscriptions SET ends_at = ends_at + ? WHERE id = ?').bind(days * DAY, cur.id).run();
+    await logEvent(c.env, m.id, 'subscription', `تمديد ${days} يوم`);
   } else {
     // تجديد: يبدأ بعد نهاية الاشتراك الحالي إذا بعده فعّال
     const from = cur && st === 'active' ? cur.ends_at : now();
     const range = subRange(b, from);
     if (!range) return err(c, 400, 'plan_required', 'اختر الباقة');
     await c.env.DB.prepare('INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId(), m.id, range.plan, range.starts, range.ends, now()).run();
+    await logEvent(c.env, m.id, 'subscription', `تجديد بباقة ${PLANS[range.plan].label}`);
   }
   const detail = await memberDetail(c, m.id);
   c.executionCtx.waitUntil(hubPush(c.env, m.id, { type: 'subscription', subscription: detail.subscription }));
@@ -646,6 +784,7 @@ coach.post('/members/:id/payments', async (c) => {
   const id = newId();
   await c.env.DB.prepare('INSERT INTO payments (id, user_id, amount, currency, method, note, paid_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(id, m.id, amount, ['IQD', 'USD'].includes(b.currency) ? b.currency : 'IQD', clip(b.method, 40) || null, clip(b.note, 200) || null, Number(b.paidAt) || now(), now()).run();
+  await logEvent(c.env, m.id, 'payment', `دفعة ${amount.toLocaleString('en-US')} ${b.currency === 'USD' ? 'دولار' : 'دينار'}`);
   return c.json({ id }, 201);
 });
 
@@ -692,16 +831,27 @@ coach.post('/members/:id/pin', async (c) => {
 coach.delete('/messages/:mid', async (c) => {
   const msg = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(c.req.param('mid')).first();
   if (!msg || msg.sender_id !== COACH_ID) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
-  await c.env.DB.prepare('UPDATE messages SET deleted_at = ?, body = \'\' WHERE id = ?').bind(now(), msg.id).run();
-  c.executionCtx.waitUntil(hubPush(c.env, msg.member_id, { type: 'message.deleted', id: msg.id }));
-  return c.json({ ok: true });
+  return removeMessage(c, msg);
 });
+coach.patch('/messages/:mid', async (c) => {
+  const msg = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(c.req.param('mid')).first();
+  if (!msg || msg.sender_id !== COACH_ID) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
+  return editMessage(c, msg, await c.req.json().catch(() => ({})));
+});
+coach.get('/members/:id/search', async (c) => c.json(await searchMessages(c, c.req.param('id'))));
 
 coach.post('/members/:id/calls', async (c) => {
   const m = await memberOr404(c);
   if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
   const b = await c.req.json().catch(() => ({}));
   const kind = b.kind === 'audio' ? 'audio' : 'video';
+  // مكالمة سابقة معلّقة: ننهيها أولاً
+  const { results: open } = await c.env.DB.prepare(`SELECT * FROM calls WHERE status IN ('ringing', 'answered') AND created_at > ?`).bind(now() - 6 * 3600000).all();
+  for (const o of open) {
+    const st = callOut(o).status;
+    if (o.member_id !== m.id && st === 'answered') return err(c, 409, 'busy', 'عندك مكالمة شغّالة');
+    await finishCall(c.env, o, st === 'answered' ? 'ended' : 'missed');
+  }
   const call = { id: newId(), member_id: m.id, caller_id: COACH_ID, kind, status: 'ringing', created_at: now(), answered_at: null, ended_at: null };
   await c.env.DB.prepare('INSERT INTO calls (id, member_id, caller_id, kind, status, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(call.id, m.id, COACH_ID, kind, 'ringing', call.created_at).run();
   const out = callOut(call);
@@ -884,6 +1034,8 @@ coach.get('/stats', async (c) => {
   });
 });
 
+registerFeatures(app, coach, { auth, err, origin, msgOut, createMessage, memberOr404, latestSub, subsByUser, canMemberWrite, avatarUrl, callOut, notifyMessage, DEFAULT_SETTINGS });
+
 app.route('/coach', coach);
 
 app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));
@@ -895,6 +1047,6 @@ app.onError((e, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runCron(env));
+    ctx.waitUntil(Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut })]));
   }
 };

@@ -1,18 +1,23 @@
 // ملف المشترك عند المدرب
-import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { T, Card, Avatar, Tag, Button, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
 import { InviteCard } from '@/components/InviteCard';
 import { SubscriptionSheet } from '@/components/SubscriptionSheet';
 import { MemberForm, fieldsToBody, type MemberFields } from '@/components/MemberForm';
-import { api, type Call, type Message } from '@/lib/api';
+import { api } from '@/lib/api';
+import { startCall } from '@/lib/startCall';
+import { pickAvatar } from '@/lib/avatar';
+import { ProgressView } from '@/components/ProgressView';
+import { ScheduleView } from '@/components/ScheduleView';
+import { ReminderSheet } from '@/components/ReminderSheet';
+import { RequestCallSheet } from '@/components/RequestCallSheet';
 import { confirm, notice } from '@/lib/confirm';
-import { colors, arNum, fmtDate, dir } from '@/lib/theme';
+import { colors, arNum, fmtDate, fmtTime, fmtDuration, fmtRelative } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 
 function Action({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
@@ -27,9 +32,7 @@ function Action({ icon, label, onPress }: { icon: any; label: string; onPress: (
 export default function MemberProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const [m, setM] = useState<any>(null);
-  const [photos, setPhotos] = useState<Message[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [invite, setInvite] = useState<{ code: string; expiresAt: number } | null>(null);
   const [subOpen, setSubOpen] = useState(false);
@@ -37,20 +40,31 @@ export default function MemberProfile() {
   const [edit, setEdit] = useState<MemberFields | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [pay, setPay] = useState({ amount: '', currency: 'IQD', method: '' });
-  const [viewer, setViewer] = useState<string | null>(null);
   const now = useNow();
+  const [tab, setTab] = useState<'overview' | 'progress' | 'schedule' | 'log'>('overview');
+  const [rateOpen, setRateOpen] = useState(false);
+  const [rate, setRate] = useState({ commitment: 0, results: 0, note: '' });
+  const [events, setEvents] = useState<any[] | null>(null);
+  const [callLog, setCallLog] = useState<any[] | null>(null);
+  const [remOpen, setRemOpen] = useState(false);
+  const [apptOpen, setApptOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [d, f, p] = await Promise.all([api(`/coach/members/${id}`), api<any>(`/coach/members/${id}/files?kind=image`), api<any>(`/coach/members/${id}/payments`)]);
-      setM(d); setPhotos(f.items); setPayments(p.items);
+      const [d, p] = await Promise.all([api(`/coach/members/${id}`), api<any>(`/coach/members/${id}/payments`)]);
+      setM(d); setPayments(p.items);
     } catch (e: any) { notice('ما قدرنا نحمّل الملف', e.message); }
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  useEffect(() => {
+    if (tab !== 'log') return;
+    api<any>(`/coach/members/${id}/events`).then((r) => setEvents(r.items)).catch(() => setEvents([]));
+    api<any>(`/coach/members/${id}/call-log`).then((r) => setCallLog(r.items)).catch(() => setCallLog([]));
+  }, [tab, id]);
+
   if (!m) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}><ActivityIndicator color={colors.accent} /></View>;
   const sub = m.subscription;
-  const tile = Math.floor((Math.min(width, 600) - 36 - 32 - 16) / 3);
 
   const subAction = async (b: any) => {
     try { setM(await api(`/coach/members/${id}/subscription`, { method: 'POST', body: b })); } catch (e: any) { notice('ما تم', e.message); throw e; }
@@ -59,12 +73,7 @@ export default function MemberProfile() {
     if (m.joined && !(await confirm('كود دخول جديد', 'استخدمه إذا المشترك غيّر موبايله أو طلع من التطبيق. الكود القديم يبطل.', 'إنشاء'))) return;
     try { setInvite(await api(`/coach/members/${id}/invite`, { method: 'POST' })); } catch (e: any) { notice('ما تم', e.message); }
   };
-  const call = async (kind: 'audio' | 'video') => {
-    try {
-      const c = await api<Call>(`/coach/members/${id}/calls`, { method: 'POST', body: { kind } });
-      router.push({ pathname: '/call/[id]', params: { id: c.id, kind, name: m.name } });
-    } catch (e: any) { notice('ما صار الاتصال', e.message); }
-  };
+  const call = (kind: 'audio' | 'video') => startCall(String(id), m.name, kind);
   const remove = async () => {
     if (!(await confirm(`حذف ${m.name}`, 'تنحذف المحادثة وكل الصور والملفات نهائياً.', 'حذف نهائي', true))) return;
     try { await api(`/coach/members/${id}`, { method: 'DELETE' }); router.replace('/coach'); } catch (e: any) { notice('ما انحذف', e.message); }
@@ -78,6 +87,66 @@ export default function MemberProfile() {
     } catch (e: any) { notice('ما انحفظ', e.message); }
   };
   const meta = [m.age ? `${arNum(m.age)} سنة` : null, m.city, m.instagram ? '@' + m.instagram : null].filter(Boolean).join(' · ');
+  const headerBlock = (
+    <View style={{ gap: 14 }}>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Pressable onPress={async () => { if (await pickAvatar(`/coach/members/${id}/avatar`)) load(); }} accessibilityRole="button" accessibilityLabel="تغيير صورة المشترك">
+            <Avatar name={m.name} uri={m.avatarUrl} size={88} online={m.online} />
+          </Pressable>
+          <T w="bold" size={24}>{m.name}</T>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>{m.tags.map((t: string) => <TagPill key={t} tag={t} />)}</View>
+          {meta ? <T size={14} color={colors.muted}>{meta}</T> : null}
+          {m.goal ? <T size={14} color="#3F3F46" style={{ textAlign: 'center' }}>الهدف: {m.goal}</T> : null}
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Action icon="chatbubble" label="رسالة" onPress={() => router.push({ pathname: '/c/chat/[id]', params: { id: String(id), name: m.name } })} />
+          <Action icon="call" label="اتصال" onPress={() => call('audio')} />
+          <Action icon="videocam" label="فيديو" onPress={() => call('video')} />
+        </View>
+
+        <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 14, padding: 4 }}>
+          {([['overview', 'الملف'], ['progress', 'التقدّم'], ['schedule', 'الجدول'], ['log', 'السجل']] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}
+              style={{ flex: 1, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === k ? colors.card : 'transparent' }}>
+              <T w="semibold" size={14} color={tab === k ? colors.text : colors.muted}>{l}</T>
+            </Pressable>
+          ))}
+        </View>
+    </View>
+  );
+  const logBody = (
+    <>
+      <Card style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+          <T w="semibold" size={16}>المكالمات</T>
+          <T size={13} color={colors.muted}>{arNum(m.stats?.calls || 0)} مكتملة</T>
+        </View>
+        {!callLog ? <ActivityIndicator color={colors.accent} /> : callLog.length ? callLog.slice(0, 20).map((k: any, i: number) => {
+          const missed = ['missed', 'cancelled', 'declined'].includes(k.status);
+          return (
+            <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+              <Ionicons name={k.kind === 'video' ? 'videocam' : 'call'} size={18} color={missed ? colors.danger : colors.success} />
+              <T size={14} style={{ flex: 1 }} color={missed ? colors.danger : colors.text}>{k.kind === 'video' ? 'فيديو' : 'صوتية'} · {missed ? (k.status === 'declined' ? 'مرفوضة' : 'فائتة') : fmtDuration(k.duration)}</T>
+              <T size={12} color={colors.faint}>{fmtRelative(k.createdAt)}</T>
+            </View>
+          );
+        }) : <T size={14} color={colors.muted}>ما في مكالمات بعد.</T>}
+      </Card>
+      <Card style={{ gap: 2 }}>
+        <T w="semibold" size={16} style={{ marginBottom: 4 }}>سجل التغييرات</T>
+        {!events ? <ActivityIndicator color={colors.accent} /> : events.length ? events.map((e: any, i: number) => (
+          <View key={e.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: e.type === 'subscription' || e.type === 'payment' ? colors.success : e.type === 'rating' ? '#F5A524' : colors.accent }} />
+            <View style={{ flex: 1 }}>
+              <T size={14}>{e.detail}</T>
+              <T size={12} color={colors.faint}>{fmtDate(e.createdAt, true)} · {fmtTime(e.createdAt)}</T>
+            </View>
+          </View>
+        )) : <T size={14} color={colors.muted}>ما في تغييرات مسجّلة.</T>}
+      </Card>
+    </>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -90,19 +159,67 @@ export default function MemberProfile() {
           <T w="semibold" size={16} color={colors.accent}>تعديل</T>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 40, gap: 14 }}>
-        <View style={{ alignItems: 'center', gap: 6 }}>
-          <Avatar name={m.name} size={84} online={m.online} />
-          <T w="bold" size={24}>{m.name}</T>
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>{m.tags.map((t: string) => <TagPill key={t} tag={t} />)}</View>
-          {meta ? <T size={14} color={colors.muted}>{meta}</T> : null}
-          {m.goal ? <T size={14} color="#3F3F46" style={{ textAlign: 'center' }}>الهدف: {m.goal}</T> : null}
+      {tab === 'progress' ? <ProgressView coach memberId={String(id)} header={headerBlock} /> : tab === 'schedule' ? <ScheduleView coach memberId={String(id)} header={headerBlock} /> : (
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 40, gap: 14 }}>
+          {headerBlock}
+          {tab === 'overview' ? (
+            <>
+        {/* التواصل */}
+        {m.phone || m.instagram ? (
+          <Card style={{ gap: 2, paddingVertical: 6 }}>
+            {m.phone ? (
+              <Pressable onPress={() => Linking.openURL(`https://wa.me/${String(m.phone).replace(/^0/, '964').replace(/\D/g, '')}`).catch(() => {})} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
+                <Ionicons name="logo-whatsapp" size={22} color="#25D366" />
+                <T size={15} style={{ flex: 1, writingDirection: 'ltr', textAlign: 'right' }}>{m.phone}</T>
+                <T size={13} color={colors.accent}>واتساب</T>
+              </Pressable>
+            ) : null}
+            {m.instagram ? (
+              <Pressable onPress={() => Linking.openURL(`https://instagram.com/${m.instagram}`).catch(() => {})} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: m.phone ? 1 : 0, borderTopColor: colors.line }}>
+                <Ionicons name="logo-instagram" size={22} color="#C13584" />
+                <T size={15} style={{ flex: 1 }}>@{m.instagram}</T>
+                <T size={13} color={colors.accent}>فتح</T>
+              </Pressable>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {/* التزامه هذا الشهر */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Card style={{ flex: 1, gap: 2 }}>
+            <T size={12} color={colors.muted}>تمارين آخر ٣٠ يوم</T>
+            <T w="bold" size={24}>{arNum(m.progress?.workouts30 || 0)}</T>
+            <T size={11} color={colors.faint}>{m.progress?.lastWorkoutAt ? 'آخر تمرين ' + fmtRelative(m.progress.lastWorkoutAt) : 'ما سجّل تمرين'}</T>
+          </Card>
+          <Card style={{ flex: 1, gap: 2 }}>
+            <T size={12} color={colors.muted}>الوزن الحالي</T>
+            <T w="bold" size={24}>{m.progress?.weight ? arNum(String(m.progress.weight)).replace('.', '٫') : '—'}</T>
+            <T size={11} color={colors.faint}>{m.progress?.lastCheckinAt ? fmtRelative(m.progress.lastCheckinAt) : m.startWeight ? 'البداية ' + arNum(m.startWeight) : 'ما سجّل'}</T>
+          </Card>
         </View>
 
+        {/* التقييم */}
+        <Card style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <T w="semibold" size={16}>تقييمك للمشترك</T>
+            <Pressable onPress={() => { setRate({ commitment: m.rating?.commitment || 0, results: m.rating?.results || 0, note: '' }); setRateOpen(true); }} hitSlop={8} accessibilityRole="button"><T w="semibold" size={14} color={colors.accent}>{m.rating ? 'تقييم جديد' : 'قيّم'}</T></Pressable>
+          </View>
+          {m.rating ? (
+            <>
+              {([['الالتزام', m.rating.commitment], ['النتائج', m.rating.results]] as const).map(([l, v]) => (
+                <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <T size={14} style={{ width: 64 }}>{l}</T>
+                  <View style={{ flexDirection: 'row', gap: 3 }}>{[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name="star" size={18} color={n <= v ? '#F5A524' : '#E4E4EA'} />)}</View>
+                </View>
+              ))}
+              <T size={12} color={colors.muted}>{fmtRelative(m.rating.createdAt)}{m.rating.note ? ' · ' + m.rating.note : ''}</T>
+            </>
+          ) : <T size={14} color={colors.muted}>قيّم التزامه ونتائجه كل فترة حتى تتابع تطوّره. ما يشوفه المشترك.</T>}
+        </Card>
+
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Action icon="chatbubble" label="رسالة" onPress={() => router.push({ pathname: '/c/chat/[id]', params: { id: String(id), name: m.name } })} />
-          <Action icon="call" label="اتصال" onPress={() => call('audio')} />
-          <Action icon="videocam" label="فيديو" onPress={() => call('video')} />
+          <Button title="موعد مكالمة" kind="light" style={{ flex: 1 }} icon={<Ionicons name="calendar" size={18} color={colors.ink} />} onPress={() => setApptOpen(true)} />
+          <Button title="تذكير" kind="light" style={{ flex: 1 }} icon={<Ionicons name="alarm" size={18} color={colors.ink} />} onPress={() => setRemOpen(true)} />
         </View>
 
         {/* الاشتراك */}
@@ -122,7 +239,17 @@ export default function MemberProfile() {
               </Pressable>
             ) : null}
           </View>
-          {m.history?.length > 1 ? <T size={12} color="#71717A">عدد الاشتراكات: {arNum(m.history.length)}</T> : null}
+          {m.history?.length > 1 ? (
+            <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.inkLine, paddingTop: 10 }}>
+              <T size={12} color="#71717A">الاشتراكات السابقة</T>
+              {m.history.slice(0, 6).map((h: any) => (
+                <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <T size={13} color="#D4D4D8">{h.planLabel}</T>
+                  <T size={12} color="#A1A1AA">{fmtDate(h.startsAt)} ← {fmtDate(h.endsAt, true)}</T>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </Card>
 
         {/* ملاحظات خاصة */}
@@ -146,25 +273,6 @@ export default function MemberProfile() {
           ) : (
             <T size={15} color={colors.noteText}>{m.note || 'ما في ملاحظات. المشترك ما يشوف هذي الملاحظات.'}</T>
           )}
-        </Card>
-
-        {/* صور التقدّم */}
-        <Card style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T w="semibold" size={16}>صور التقدّم</T>
-            <T size={13} color={colors.muted}>{arNum(photos.length)} صورة</T>
-          </View>
-          {photos.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {photos.slice(0, 9).map((p) => (
-                <Pressable key={p.id} onPress={() => p.mediaUrl && setViewer(p.mediaUrl)}>
-                  <Image source={{ uri: p.mediaUrl }} style={{ width: tile, height: tile * 1.25, borderRadius: 12, backgroundColor: '#E4E4EA' }} contentFit="cover" />
-                  <View style={{ position: 'absolute', bottom: 5, ...dir.start(5), backgroundColor: 'rgba(17,17,20,0.6)', borderRadius: 7, paddingHorizontal: 5 }}><T size={10} color="#fff">{fmtDate(p.createdAt)}</T></View>
-                </Pressable>
-              ))}
-            </View>
-          ) : <T size={14} color={colors.muted}>ما أرسل صور بعد.</T>}
-          {m.startWeight ? <T size={14} color="#3F3F46">الوزن عند البداية: {arNum(m.startWeight)} كغم</T> : null}
         </Card>
 
         {/* الدخول للتطبيق */}
@@ -198,7 +306,10 @@ export default function MemberProfile() {
           <T size={13} color={colors.muted}>أضيف {fmtDate(m.createdAt, true)} · رسائله {arNum(m.stats?.fromMember || 0)} · مكالمات {arNum(m.stats?.calls || 0)}</T>
         </Card>
         <Button title="حذف المشترك نهائياً" kind="danger" onPress={remove} />
-      </ScrollView>
+            </>
+          ) : logBody}
+        </ScrollView>
+      )}
 
       <SubscriptionSheet visible={subOpen} onClose={() => setSubOpen(false)} active={sub?.state === 'active'} onSubmit={subAction} />
 
@@ -235,14 +346,32 @@ export default function MemberProfile() {
         </Pressable>
       </Modal>
 
-      <Modal visible={!!viewer} animationType="fade" onRequestClose={() => setViewer(null)}>
-        <View style={{ flex: 1, backgroundColor: '#000' }}>
-          {viewer ? <Image source={{ uri: viewer }} style={{ flex: 1 }} contentFit="contain" /> : null}
-          <Pressable onPress={() => setViewer(null)} accessibilityLabel="إغلاق" style={{ position: 'absolute', top: 54, ...dir.end(16), width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="close" size={26} color="#fff" />
+      <Modal visible={rateOpen} transparent animationType="fade" onRequestClose={() => setRateOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 20 }} onPress={() => setRateOpen(false)}>
+          <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20, gap: 14 }}>
+            <T w="bold" size={19}>تقييم {m.name.split(' ')[0]}</T>
+            {([['commitment', 'الالتزام (تمرين، أكل، تواصل)'], ['results', 'النتائج']] as const).map(([k, l]) => (
+              <View key={k} style={{ gap: 6 }}>
+                <T size={14} color={colors.muted}>{l}</T>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Pressable key={n} onPress={() => setRate((r) => ({ ...r, [k]: n }))} accessibilityRole="radio" accessibilityState={{ selected: rate[k] === n }} accessibilityLabel={`${n} من ٥`} hitSlop={4}>
+                      <Ionicons name="star" size={32} color={n <= rate[k] ? '#F5A524' : '#E4E4EA'} />
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ))}
+            <TextInput value={rate.note} onChangeText={(v) => setRate((r) => ({ ...r, note: v }))} placeholder="ملاحظة (اختياري)" placeholderTextColor={colors.faint} maxLength={400}
+              style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
+            <Button title="حفظ التقييم" disabled={!rate.commitment || !rate.results} onPress={async () => {
+              try { await api(`/coach/members/${id}/ratings`, { method: 'POST', body: rate }); setRateOpen(false); load(); } catch (e: any) { notice('ما انحفظ', e.message); }
+            }} />
           </Pressable>
-        </View>
+        </Pressable>
       </Modal>
+      <ReminderSheet visible={remOpen} onClose={() => setRemOpen(false)} onSaved={() => notice('انحفظ التذكير')} memberId={String(id)} memberName={m.name} />
+      <RequestCallSheet visible={apptOpen} onClose={() => setApptOpen(false)} coachMemberId={String(id)} />
     </View>
   );
 }

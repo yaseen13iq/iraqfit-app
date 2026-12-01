@@ -1,6 +1,9 @@
 // حسابي
 import React, { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { pickAvatar } from '@/lib/avatar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import Constants from 'expo-constants';
@@ -14,7 +17,7 @@ import { colors, fmtDate, arNum } from '@/lib/theme';
 const SITE = 'https://app.iraqfit.com';
 
 export default function Account() {
-  const { me, logout } = useSession();
+  const { me, logout, refresh } = useSession();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   if (!me) return null;
@@ -36,7 +39,12 @@ export default function Account() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}>
       <LargeTitle title="حسابي" />
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
-        <Avatar name={me.name} size={72} />
+        <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel="تغيير الصورة الشخصية">
+          <Avatar name={me.name} uri={me.avatarUrl} size={80} />
+          <View style={{ position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card }}>
+            <Ionicons name="camera" size={14} color="#fff" />
+          </View>
+        </Pressable>
         <T w="bold" size={20}>{me.name}</T>
         <T size={13} color={colors.muted}>مشترك منذ {fmtDate(me.createdAt, true).split(' ').slice(1).join(' ')}</T>
         {me.instagram ? <T size={13} color={colors.faint}>@{me.instagram}</T> : null}
@@ -63,6 +71,11 @@ export default function Account() {
         </Card>
       ) : null}
 
+      <Card style={{ paddingVertical: 4 }}>
+        <SettingsRow icon="folder-open" color="#0E7C66" label="ملفاتي" onPress={() => router.push('/member/files')} />
+        <SettingsRow icon="play-circle" color="#9333EA" label="مكتبة التمارين" onPress={() => router.push('/library')} />
+        <SettingsRow icon="call" color={colors.success} label="سجل المكالمات" onPress={() => router.push('/calls')} last />
+      </Card>
       <Card style={{ paddingVertical: 4 }}>
         <SettingsRow icon="notifications" color="#FF3B30" label="الإشعارات" value="إعدادات الجهاز" onPress={() => Linking.openSettings().catch(() => {})} />
         <SettingsRow icon="shield-checkmark" color="#2563EB" label="سياسة الخصوصية" onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />

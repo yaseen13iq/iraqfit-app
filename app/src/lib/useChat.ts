@@ -4,7 +4,7 @@ import { api, uploadFile, type Message } from './api';
 import { realtime } from './realtime';
 
 type Mode = 'member' | 'coach';
-export type Outgoing = { kind: Message['kind']; body?: string; uri?: string; contentType?: string; name?: string; duration?: number; width?: number; height?: number; replyTo?: string | null };
+export type Outgoing = { kind: Message['kind']; body?: string; uri?: string; contentType?: string; name?: string; duration?: number; width?: number; height?: number; replyTo?: string | null; lat?: number; lng?: number; label?: string; exerciseId?: string };
 
 export function useChat(mode: Mode, memberId: string) {
   const base = mode === 'member' ? '' : `/coach/members/${memberId}`;
@@ -20,6 +20,9 @@ export function useChat(mode: Mode, memberId: string) {
   const [peerReadAt, setPeerReadAt] = useState(0);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  // عند فتح رسالة من البحث: نعرض نافذة حولها ونحدد الرسالة
+  const [detached, setDetached] = useState(false);
+  const [highlight, setHighlight] = useState<string | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSent = useRef(0);
 
@@ -41,6 +44,7 @@ export function useChat(mode: Mode, memberId: string) {
       setHasMore(r.hasMore);
       setPeerReadAt(mode === 'member' ? r.coachReadAt : r.memberReadAt);
       setPinnedId(r.pinnedId);
+      setDetached(false);
       markRead();
     } catch (e: any) {
       setError(e.message);
@@ -73,7 +77,9 @@ export function useChat(mode: Mode, memberId: string) {
     } else if (ev.type === 'pin') {
       if (mode === 'member') setPinnedId(ev.message ? ev.message.id : null);
     } else if (ev.type === 'message.deleted') {
-      setMessages((prev) => prev.map((m) => (m.id === ev.id ? { ...m, deleted: true, body: '', mediaUrl: undefined } : m)));
+      setMessages((prev) => prev.map((m) => (m.id === ev.id ? { ...m, deleted: true, body: '', mediaUrl: undefined, media: undefined } : m)));
+    } else if (ev.type === 'message.updated' && ev.message.memberId === memberId) {
+      setMessages((prev) => prev.map((m) => (m.id === ev.message.id ? ev.message : m)));
     }
   }), [memberId, mode, upsert, markRead]);
 
@@ -89,6 +95,11 @@ export function useChat(mode: Mode, memberId: string) {
 
   const send = useCallback(async (o: Outgoing) => {
     const tempId = 'tmp-' + Date.now() + Math.random().toString(36).slice(2, 6);
+    if (o.kind === 'location' || o.kind === 'exercise') {
+      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, lat: o.lat, lng: o.lng, label: o.label, exerciseId: o.exerciseId, replyTo: o.replyTo } });
+      upsert(saved);
+      return saved;
+    }
     const temp: Message = {
       id: tempId, memberId, senderId: mode === 'member' ? memberId : 'coach', fromCoach: mode === 'coach', kind: o.kind, body: o.body || '',
       replyTo: o.replyTo || null, createdAt: Date.now(), mediaUrl: o.uri, media: { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height }, pending: true
@@ -114,9 +125,32 @@ export function useChat(mode: Mode, memberId: string) {
     await send({ kind: m.kind, body: m.body, uri: m.mediaUrl, contentType: m.media?.type, name: m.media?.name, duration: m.media?.duration, replyTo: m.replyTo });
   }, [send]);
 
+  const editPath = (id: string) => (mode === 'member' ? `/messages/${id}` : `/coach/messages/${id}`);
+  const edit = useCallback(async (id: string, body: string) => {
+    const m = await api<Message>(editPath(id), { method: 'PATCH', body: { body } });
+    upsert(m);
+    return m;
+  }, [mode, upsert]); // eslint-disable-line react-hooks/exhaustive-deps
+  const remove = useCallback(async (id: string) => {
+    await api(editPath(id), { method: 'DELETE' });
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted: true, body: '', mediaUrl: undefined, media: undefined } : m)));
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const search = useCallback(async (q: string) => {
+    const r = await api<{ items: Message[] }>(`${mode === 'member' ? '/messages/search' : `${base}/search`}?q=${encodeURIComponent(q)}`);
+    return r.items;
+  }, [mode, base]);
+  const jumpTo = useCallback(async (m: Message) => {
+    const r = await api<any>(`${listPath}?around=${m.createdAt}`);
+    setMessages(r.messages);
+    setHasMore(r.hasMore);
+    setDetached(!!r.hasNewer);
+    setHighlight(m.id);
+    setTimeout(() => setHighlight(null), 2500);
+  }, [listPath]);
+
   const markDeleted = useCallback((id: string) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted: true, body: '', mediaUrl: undefined } : m)));
   }, []);
 
-  return { markDeleted, messages, loading, error, hasMore, loadOlder, reload: load, send, retry, typing, notifyTyping, peerReadAt, pinnedId, setPinnedId, upsert };
+  return { edit, remove, search, jumpTo, detached, highlight, markDeleted, messages, loading, error, hasMore, loadOlder, reload: load, send, retry, typing, notifyTyping, peerReadAt, pinnedId, setPinnedId, upsert };
 }

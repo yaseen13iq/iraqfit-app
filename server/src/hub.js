@@ -33,6 +33,14 @@ export class UserHub extends DurableObject {
     try { msg = JSON.parse(typeof message === 'string' ? message : new TextDecoder().decode(message)); } catch { return; }
     const me = ws.deserializeAttachment() || {};
     if (msg.type === 'ping') { ws.send(JSON.stringify({ type: 'pong', at: Date.now() })); return; }
+    if (msg.type === 'call.signal' && msg.callId && msg.data) {
+      // إشارات المكالمة عبر نفس الاتصال (أسرع من طلب HTTP)
+      const target = me.role === 'member' ? COACH_ID : String(msg.memberId || '');
+      if (!target || target === me.userId) return;
+      const stub = this.env.HUB.get(this.env.HUB.idFromName(target));
+      await stub.push({ type: 'call.signal', callId: String(msg.callId), from: me.role, data: msg.data });
+      return;
+    }
     if (msg.type === 'typing') {
       // المشترك يكتب للمدرب، والمدرب يكتب لمشترك محدد
       const target = me.role === 'member' ? COACH_ID : String(msg.memberId || '');

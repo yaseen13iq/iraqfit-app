@@ -1,28 +1,30 @@
-// شاشة المكالمة: واردة للمشترك، صادرة للمدرب
+// شاشة المكالمة: صوت وصورة، كتم، كاميرا، قلب الكاميرا، السماعة
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Avatar } from '@/components/ui';
+import { VideoStream } from '@/components/VideoStream';
 import { api, type Call } from '@/lib/api';
 import { realtime } from '@/lib/realtime';
 import { useSession } from '@/lib/session';
-import { colors, fmtDuration } from '@/lib/theme';
+import { CallSession, type CallState } from '@/lib/rtc/session';
+import { audio } from '@/lib/rtc/webrtc';
+import { colors, fmtDuration, dir } from '@/lib/theme';
 
-const LABEL: Record<string, string> = {
-  ringing: 'يرن…', answered: 'متصل', ended: 'انتهت المكالمة', declined: 'تم الرفض', missed: 'لم يتم الرد', cancelled: 'أُلغيت المكالمة'
-};
+const ENDED: Record<string, string> = { ended: 'انتهت المكالمة', declined: 'المكالمة مرفوضة', missed: 'ما أحد رد', cancelled: 'أُلغيت المكالمة' };
 
-function RoundBtn({ icon, bg, label, onPress }: { icon: any; bg: string; label: string; onPress: () => void }) {
+function Ctl({ icon, label, on = true, danger, onPress, big }: { icon: any; label: string; on?: boolean; danger?: boolean; onPress: () => void; big?: boolean }) {
+  const size = big ? 72 : 58;
   return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-        style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-        <Ionicons name={icon} size={32} color="#fff" />
+    <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}
+        style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1,
+          backgroundColor: danger ? colors.danger : on ? 'rgba(255,255,255,0.16)' : '#fff' })}>
+        <Ionicons name={icon} size={big ? 32 : 26} color={danger || on ? '#fff' : colors.ink} />
       </Pressable>
-      <T size={13} color="#A1A1AA">{label}</T>
+      <T size={12} color="#D4D4D8" numberOfLines={1}>{label}</T>
     </View>
   );
 }
@@ -31,91 +33,175 @@ export default function CallScreen() {
   const { id, kind: kindParam, name } = useLocalSearchParams<{ id: string; kind?: string; name?: string }>();
   const { me } = useSession();
   const insets = useSafeAreaInsets();
+  const isCoach = me?.role === 'coach';
   const [call, setCall] = useState<Call | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [rtc, setRtc] = useState<CallState | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [error, setError] = useState<string | null>(null);
+  const [swap, setSwap] = useState(false);
+  const session = useRef<CallSession | null>(null);
+  const [sess, setSess] = useState<CallSession | null>(null);
   const callRef = useRef<Call | null>(null);
   const closing = useRef(false);
-  const isCoach = me?.role === 'coach';
-  const kind = call?.kind || (kindParam === 'audio' ? 'audio' : 'video');
+  const video = (call?.kind || kindParam) !== 'audio';
   const status = call?.status || 'ringing';
   const peer = isCoach ? String(name || 'المشترك') : me?.coach?.name || 'المدرب';
+  const peerAvatar = isCoach ? null : me?.coach?.avatarUrl;
 
   const close = useCallback((delay = 1200) => {
     if (closing.current) return;
     closing.current = true;
+    session.current?.close();
     setTimeout(() => (router.canGoBack() ? router.back() : router.replace(isCoach ? '/coach' : '/member')), delay);
   }, [isCoach]);
 
-  const update = useCallback((c: Call) => { callRef.current = c; setCall(c); }, []);
+  const ensureSession = useCallback((c: Call) => {
+    if (session.current) return session.current;
+    const s = new CallSession(c.id, isCoach ? 'caller' : 'callee', c.kind !== 'audio', isCoach ? c.memberId : me?.id || '');
+    session.current = s;
+    setSess(s);
+    s.subscribe(setRtc);
+    return s;
+  }, [isCoach, me?.id]);
+
+  const update = useCallback((c: Call) => {
+    callRef.current = c;
+    setCall(c);
+    if (c.status === 'answered') { audio.ringback(false); audio.ringtone(false); }
+    if (!['ringing', 'answered'].includes(c.status)) close(1500);
+  }, [close]);
 
   useEffect(() => {
-    api<Call>(`/calls/${id}`).then((c) => { update(c); if (!['ringing', 'answered'].includes(c.status)) close(1500); }).catch((e) => { setError(e.message); close(2000); });
-    const off = realtime.on((ev) => {
-      if (ev.type === 'call.update' && ev.call.id === id) {
-        update(ev.call);
-        if (!['ringing', 'answered'].includes(ev.call.status)) close();
+    let alive = true;
+    api<Call>(`/calls/${id}`).then(async (c) => {
+      if (!alive) return;
+      update(c);
+      if (!['ringing', 'answered'].includes(c.status)) return;
+      const s = ensureSession(c);
+      if (isCoach) {
+        // المدرب: نجهز الكاميرا والاتصال من البداية وننتظر رد المشترك
+        if (c.status === 'ringing') audio.ringback(true);
+        s.start().catch(() => {});
+      } else if (c.status === 'ringing') {
+        audio.ringtone(true);
+        if (c.kind !== 'audio') s.preview().catch(() => {});
+      } else {
+        s.start().catch(() => {});
       }
-    });
-    // كل ثانية: العدّاد، اهتزاز الرنين عند المشترك، وإنهاء الرنين بعد ٤٥ ثانية
+    }).catch((e) => { setError(e.message); close(2000); });
+    const off = realtime.on((ev) => { if (ev.type === 'call.update' && ev.call.id === id) update(ev.call); });
     const t = setInterval(() => {
       const c = callRef.current;
       setNow(Date.now());
-      if (!c || c.status !== 'ringing') return;
-      if (Date.now() - c.createdAt > 46000) {
+      if (c && c.status === 'ringing' && Date.now() - c.createdAt > 46000) {
         update({ ...c, status: 'missed' });
         if (isCoach) api(`/calls/${id}/end`, { method: 'POST' }).catch(() => {});
-        close();
-      } else if (!isCoach) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       }
     }, 1000);
-    return () => { off(); clearInterval(t); };
-  }, [id, isCoach, close, update]);
+    return () => { alive = false; off(); clearInterval(t); session.current?.close(); };
+  }, [id, isCoach, update, ensureSession, close]);
 
-  const act = async (action: 'answer' | 'decline' | 'end') => {
-    try {
-      const c = await api<Call>(`/calls/${id}/${action}`, { method: 'POST' });
-      update(c);
-      if (action !== 'answer') close(800);
-    } catch (e: any) {
-      setError(e.message);
-      if (action !== 'answer') close();
+  // إذا الاتصال انقطع نهائياً ننهي المكالمة
+  useEffect(() => {
+    if (rtc?.status === 'failed' && callRef.current?.status === 'answered') {
+      api(`/calls/${id}/end`, { method: 'POST' }).catch(() => {});
+      close(1800);
     }
+  }, [rtc?.status, id, close]);
+
+  const answer = async () => {
+    audio.ringtone(false);
+    try {
+      const c = await api<Call>(`/calls/${id}/answer`, { method: 'POST' });
+      update(c);
+      ensureSession(c).start().catch(() => {});
+    } catch (e: any) { setError(e.message); close(); }
+  };
+  const hangup = async (action: 'decline' | 'end') => {
+    audio.ringtone(false); audio.ringback(false);
+    try { update(await api<Call>(`/calls/${id}/${action}`, { method: 'POST' })); } catch { close(600); }
+    close(700);
   };
 
+  const s = sess;
+  const connected = status === 'answered' && rtc?.status === 'connected';
   const elapsed = call?.answeredAt && status === 'answered' ? (now - call.answeredAt) / 1000 : 0;
+  const statusText = error ? error
+    : rtc?.status === 'failed' && rtc.error ? rtc.error
+    : status === 'ringing' ? (isCoach ? 'يرن…' : video ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة')
+    : status === 'answered' ? (rtc?.status === 'connected' ? fmtDuration(elapsed) : rtc?.status === 'reconnecting' ? 'إعادة الاتصال…' : 'جارٍ الربط…')
+    : ENDED[status] || '';
+
+  const showRemoteVideo = !!(video && connected && rtc?.remote && rtc.peerCam);
+  const showLocalBig = !!(video && !connected && rtc?.local && rtc.cam);
+  const big = swap ? rtc?.local : rtc?.remote;
+  const small = swap ? rtc?.remote : rtc?.local;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ink, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40, alignItems: 'center' }}>
-      <T w="medium" size={14} color="#A1A1AA">{kind === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية'} · عراق فيت</T>
-      <View style={{ marginTop: 50, alignItems: 'center', gap: 16 }}>
-        <View style={{ padding: 10, borderRadius: 80, borderWidth: 2, borderColor: status === 'ringing' ? 'rgba(79,70,229,0.5)' : 'transparent' }}>
-          <Avatar name={peer} size={120} bg={colors.accent} color="#fff" />
-        </View>
-        <T w="bold" size={28} color="#fff">{peer}</T>
-        <T size={16} color={status === 'answered' ? colors.online : '#A1A1AA'}>
-          {error ? error : status === 'answered' ? fmtDuration(elapsed) : status === 'ringing' ? (isCoach ? 'يرن عند المشترك…' : 'يتصل بك…') : LABEL[status] || status}
-        </T>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.ink }}>
+      {/* الخلفية: صورة الطرف الثاني، أو كاميرتي قبل الربط */}
+      {showRemoteVideo ? <VideoStream stream={big} muted={swap} mirror={swap && rtc?.front} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} /> : null}
+      {showLocalBig ? <VideoStream stream={rtc!.local} muted mirror={rtc!.front} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.55 }} /> : null}
+      {/* صوت الطرف الثاني بالمكالمة الصوتية أو لما كاميرته مطفأة (على الويب يحتاج عنصر للتشغيل) */}
+      {connected && rtc?.remote && !showRemoteVideo ? <VideoStream stream={rtc.remote} style={{ width: 1, height: 1, opacity: 0, position: 'absolute' }} /> : null}
 
-      {status === 'answered' ? (
-        <View style={{ marginTop: 40, marginHorizontal: 30, backgroundColor: colors.inkSoft, borderRadius: 18, padding: 16 }}>
-          <T size={14} color="#D4D4D8" style={{ textAlign: 'center' }}>
-            تم الرد على المكالمة. الصوت والصورة يشتغلون بالنسخة المثبّتة من المتجر بعد تفعيل خدمة المكالمات.
-          </T>
+      <View style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+          <Ionicons name="lock-closed" size={12} color="#A1A1AA" />
+          <T size={13} color="#D4D4D8">{video ? 'مكالمة فيديو' : 'مكالمة صوتية'} · عراق فيت</T>
         </View>
-      ) : null}
 
-      <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 70 }}>
-        {!isCoach && status === 'ringing' ? (
-          <>
-            <RoundBtn icon="close" bg={colors.danger} label="رفض" onPress={() => act('decline')} />
-            <RoundBtn icon={kind === 'video' ? 'videocam' : 'call'} bg={colors.success} label="رد" onPress={() => act('answer')} />
-          </>
-        ) : ['ringing', 'answered'].includes(status) ? (
-          <RoundBtn icon="call" bg={colors.danger} label={status === 'ringing' ? 'إلغاء' : 'إنهاء'} onPress={() => act('end')} />
+        {!showRemoteVideo ? (
+          <View style={{ marginTop: 56, alignItems: 'center', gap: 14 }}>
+            <View style={{ padding: 8, borderRadius: 90, borderWidth: 2, borderColor: status === 'ringing' ? 'rgba(129,140,248,0.6)' : 'transparent' }}>
+              <Avatar name={peer} uri={peerAvatar} size={128} bg={colors.accent} color="#fff" />
+            </View>
+            <T w="bold" size={30} color="#fff">{peer}</T>
+            <T size={16} color={connected ? colors.online : '#D4D4D8'} accessibilityLiveRegion="polite">{statusText}</T>
+            {connected && video && !rtc?.peerCam ? <T size={13} color="#A1A1AA">الكاميرا مطفأة عند {isCoach ? 'المشترك' : 'المدرب'}</T> : null}
+            {connected && rtc && !rtc.peerMic ? <T size={13} color="#A1A1AA">المايك مكتوم عند {isCoach ? 'المشترك' : 'المدرب'}</T> : null}
+          </View>
+        ) : (
+          <View style={{ marginTop: 14, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>
+            <T w="semibold" size={17} color="#fff">{peer}</T>
+            <T size={13} color="#E4E4E7">{statusText}{rtc && !rtc.peerMic ? ' · المايك مكتوم' : ''}</T>
+          </View>
+        )}
+
+        {/* صورتي الصغيرة */}
+        {video && connected && small && (swap || rtc?.cam) ? (
+          <Pressable onPress={() => setSwap((v) => !v)} accessibilityRole="button" accessibilityLabel="تبديل الصورة"
+            style={{ position: 'absolute', top: insets.top + 70, ...dir.end(16), width: 108, height: 152, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' }}>
+            <VideoStream stream={small} muted={!swap} mirror={!swap && rtc?.front} style={{ flex: 1 }} />
+          </Pressable>
         ) : null}
+
+        <View style={{ marginTop: 'auto', width: '100%', paddingHorizontal: 18, gap: 22 }}>
+          {status === 'ringing' && !isCoach ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+              <Ctl icon="close" label="رفض" danger big onPress={() => hangup('decline')} />
+              <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
+                <Pressable onPress={answer} accessibilityRole="button" accessibilityLabel="رد"
+                  style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+                  <Ionicons name={video ? 'videocam' : 'call'} size={32} color="#fff" />
+                </Pressable>
+                <T size={12} color="#D4D4D8">رد</T>
+              </View>
+            </View>
+          ) : ['ringing', 'answered'].includes(status) && s ? (
+            <>
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 28, paddingVertical: 14 }}>
+                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? 'المايك' : 'مكتوم'} on={!!rtc?.mic} onPress={() => s.toggleMic()} />
+                {video ? <Ctl icon={rtc?.cam ? 'videocam' : 'videocam-off'} label={rtc?.cam ? 'الكاميرا' : 'مطفأة'} on={!!rtc?.cam} onPress={() => s.toggleCam()} /> : null}
+                {video ? <Ctl icon="camera-reverse" label="قلب" onPress={() => s.flipCamera()} /> : null}
+                <Ctl icon={rtc?.speaker ? 'volume-high' : 'volume-low'} label={rtc?.speaker ? 'سماعة خارجية' : 'السماعة'} on={!rtc?.speaker} onPress={() => s.toggleSpeaker()} />
+              </View>
+              <View style={{ alignItems: 'center' }}>
+                <Ctl icon="call" label={status === 'ringing' ? 'إلغاء' : 'إنهاء'} danger big onPress={() => hangup('end')} />
+              </View>
+            </>
+          ) : null}
+        </View>
       </View>
     </View>
   );

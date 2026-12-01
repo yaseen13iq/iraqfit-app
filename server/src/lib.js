@@ -142,6 +142,10 @@ export function preview(kind, body) {
     case 'audio': return 'بصمة صوتية';
     case 'file': return body ? `ملف: ${clip(body, 60)}` : 'ملف';
     case 'call': return 'مكالمة';
+    case 'location': return 'الموقع';
+    case 'exercise': return body ? `تمرين: ${clip(body, 60)}` : 'تمرين';
+    case 'survey': return 'استبيان';
+    case 'checkin': return 'تسجيل الوزن والقياسات';
     default: return clip(body, 120);
   }
 }
@@ -155,6 +159,16 @@ export function nextWeekly(weekday, minuteOfDay, from = now()) {
   if (candidate <= from) candidate += 7 * DAY;
   return candidate;
 }
+
+// اليوم بتوقيت بغداد بصيغة 2026-12-01
+export function baghdadDay(t = now()) {
+  return new Date(t + BAGHDAD_OFFSET).toISOString().slice(0, 10);
+}
+export function dayStart(day) {
+  return Date.parse(day + 'T00:00:00Z') - BAGHDAD_OFFSET;
+}
+const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null; };
+export { num };
 
 export function baghdadParts(t = now()) {
   const d = new Date(t + BAGHDAD_OFFSET);

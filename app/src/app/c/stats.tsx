@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackLink } from '@/components/BackLink';
 import { T, Card, Empty } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
@@ -33,7 +34,7 @@ export default function Stats() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <View>
-        <T w="semibold" size={13} color={colors.accent}>وضع المدرب</T>
+        <BackLink label="المزيد" fallback="/coach/more" />
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <T w="bold" size={32} style={{ lineHeight: 44 }}>الإحصائيات</T>
           <T size={13} color={colors.muted}>آخر ٣٠ يوماً</T>

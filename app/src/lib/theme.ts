@@ -73,7 +73,11 @@ export function fmtRelative(t: number) {
 }
 export function fmtDuration(sec: number) {
   const s = Math.max(0, Math.round(sec));
-  return `${arNum(Math.floor(s / 60))}:${arNum(String(s % 60).padStart(2, '0'))}`;
+  const h = Math.floor(s / 3600);
+  const mm = Math.floor((s % 3600) / 60);
+  const body = h ? `${arNum(h)}:${arNum(String(mm).padStart(2, '0'))}:${arNum(String(s % 60).padStart(2, '0'))}` : `${arNum(mm)}:${arNum(String(s % 60).padStart(2, '0'))}`;
+  // عزل الاتجاه حتى تظهر الدقائق قبل الثواني داخل النص العربي
+  return `\u2066${body}\u2069`;
 }
 export function fmtSize(bytes?: number) {
   if (!bytes) return '';
@@ -93,4 +97,9 @@ export const dir = {
   end: (n: number) => (WEB ? { left: n } : { end: n }),
   bottomStart: (n: number) => (WEB ? { borderBottomRightRadius: n } : { borderBottomStartRadius: n }),
   bottomEnd: (n: number) => (WEB ? { borderBottomLeftRadius: n } : { borderBottomEndRadius: n })
+};
+// داخل صندوق اتجاهه من اليسار لليمين (مثل مقارنة الصور): يسار حقيقي على الويب والموبايل
+export const ltr = {
+  left: (n: number) => (WEB ? { left: n } : { start: n }),
+  right: (n: number) => (WEB ? { right: n } : { end: n })
 };

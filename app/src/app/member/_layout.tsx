@@ -15,7 +15,7 @@ export default function MemberTabs() {
   const unread = onChat ? 0 : (me?.unread || 0) + extra;
   useEffect(() => realtime.on((ev) => {
     if (ev.type === 'message' && ev.message.fromCoach && current.current !== 'chat') setExtra((n) => n + 1);
-    if (ev.type === 'subscription' || ev.type === 'pin') refresh();
+    if (ev.type === 'subscription' || ev.type === 'pin' || ev.type === 'plan') refresh();
   }), [refresh]);
   return (
     <Tabs
@@ -30,8 +30,10 @@ export default function MemberTabs() {
       tabBar={(p) => <TabBar {...p} badges={{ chat: unread ? arNum(unread) : null }} />}>
       <Tabs.Screen name="index" options={{ title: 'الرئيسية', tabBarIconName: 'home' } as any} />
       <Tabs.Screen name="chat" options={{ title: 'المدرب', tabBarIconName: 'chat' } as any} />
-      <Tabs.Screen name="files" options={{ title: 'ملفاتي', tabBarIconName: 'files' } as any} />
+      <Tabs.Screen name="schedule" options={{ title: 'جدولي', tabBarIconName: 'calendar' } as any} />
+      <Tabs.Screen name="progress" options={{ title: 'تقدّمي', tabBarIconName: 'progress' } as any} />
       <Tabs.Screen name="account" options={{ title: 'حسابي', tabBarIconName: 'account' } as any} />
+      <Tabs.Screen name="files" options={{ title: 'ملفاتي', href: null } as any} />
     </Tabs>
   );
 }

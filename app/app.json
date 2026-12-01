@@ -12,7 +12,11 @@
       "bundleIdentifier": "com.iraqfit.app",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio",
+          "remote-notification"
+        ]
       },
       "associatedDomains": [
         "applinks:app.iraqfit.com"
@@ -42,6 +46,14 @@
             "DEFAULT"
           ]
         }
+      ],
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.WAKE_LOCK"
       ]
     },
     "web": {
@@ -75,13 +87,13 @@
         "expo-image-picker",
         {
           "photosPermission": "يحتاج التطبيق الوصول للصور حتى ترسل صور تقدّمك للمدرب.",
-          "cameraPermission": "يحتاج التطبيق الكاميرا حتى تصوّر وترسل للمدرب."
+          "cameraPermission": "يحتاج التطبيق الكاميرا حتى تصوّر وترسل للمدرب، وللمكالمات الفيديو."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "يحتاج التطبيق المايكروفون حتى ترسل بصمات صوتية للمدرب."
+          "microphonePermission": "يحتاج التطبيق المايكروفون للبصمات الصوتية والمكالمات مع المدرب."
         }
       ],
       "expo-secure-store",
@@ -89,7 +101,22 @@
       "expo-video",
       "expo-web-browser",
       "expo-status-bar",
-      "expo-image"
+      "expo-image",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "يحتاج التطبيق الكاميرا حتى تصوّر وترسل للمدرب، وللمكالمات الفيديو.",
+          "microphonePermission": "يحتاج التطبيق المايكروفون للبصمات الصوتية والمكالمات مع المدرب."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "يستخدم التطبيق موقعك فقط لما تختار ترسله للمدرب بالمحادثة.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

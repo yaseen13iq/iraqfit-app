@@ -12,9 +12,14 @@ import * as Haptics from 'expo-haptics';
 import { useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, RecordingPresets, AudioModule, setAudioModeAsync } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { T, Avatar, inputStyle } from './ui';
-import { colors, radius, dir, fmtTime, fmtDay, fmtDuration, fmtSize } from '@/lib/theme';
+import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize } from '@/lib/theme';
+import { useNow } from '@/lib/useNow';
 import type { Message } from '@/lib/api';
 import { useChat, type Outgoing } from '@/lib/useChat';
+import * as Location from 'expo-location';
+import { CallPill, SystemCard, LocationCard, ExerciseCard, SurveyCard, CheckinCard, kindLabel } from './MessageCards';
+import { ExercisePicker } from './ExercisePicker';
+import { notice, confirm } from '@/lib/confirm';
 
 const WAVE = [6, 11, 17, 9, 19, 14, 7, 16, 20, 12, 6, 14, 18, 10, 5, 13, 17, 9, 14, 7, 12, 18, 13, 8];
 
@@ -78,24 +83,19 @@ function ImageModal({ url, onClose }: { url: string; onClose: () => void }) {
   );
 }
 
-function Bubble({ m, mine, quoted, read, onLong, onOpenImage, onOpenVideo, onRetry }: {
-  m: Message; mine: boolean; quoted?: Message | null; read: boolean;
-  onLong: (m: Message) => void; onOpenImage: (u: string) => void; onOpenVideo: (u: string) => void; onRetry: (m: Message) => void;
+function Bubble({ m, mine, quoted, read, highlight, onLong, onOpenImage, onOpenVideo, onRetry, onCallBack }: {
+  m: Message; mine: boolean; quoted?: Message | null; read: boolean; highlight?: boolean;
+  onLong: (m: Message) => void; onOpenImage: (u: string) => void; onOpenVideo: (u: string) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void;
 }) {
   const bg = mine ? colors.accent : colors.bubble;
   const fg = mine ? colors.white : colors.text;
   const align = mine ? 'flex-start' : 'flex-end';
   const corner = mine ? dir.bottomStart(6) : dir.bottomEnd(6);
-  if (m.kind === 'call' || m.kind === 'system') {
-    return (
-      <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5, marginVertical: 6 }}>
-        <Ionicons name={m.body.includes('فائتة') ? 'call-outline' : 'videocam-outline'} size={14} color={m.body.includes('فائتة') ? colors.danger : colors.muted} />
-        <T size={13} color={colors.muted}>{m.body} · {fmtTime(m.createdAt)}</T>
-      </View>
-    );
-  }
+  if (m.kind === 'call') return <CallPill m={m} onCallBack={onCallBack} />;
+  if (m.kind === 'system') return <SystemCard m={m} />;
   const meta = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }}>
+      {m.editedAt && !m.deleted ? <T size={11} color={mine ? '#E0E0FF' : colors.faint}>معدّلة ·</T> : null}
       <T size={11} color={mine ? '#E0E0FF' : colors.faint}>{fmtTime(m.createdAt)}</T>
       {mine ? (m.pending ? <Ionicons name="time-outline" size={12} color="#E0E0FF" /> : m.failed ? null : <Ionicons name={read ? 'checkmark-done' : 'checkmark'} size={14} color={read ? '#A5F3FC' : '#E0E0FF'} />) : null}
     </View>
@@ -133,10 +133,14 @@ function Bubble({ m, mine, quoted, read, onLong, onOpenImage, onOpenVideo, onRet
         </View>
       </Pressable>
     );
-  } else content = <T size={16} color={fg} selectable>{m.body}</T>;
+  } else if (m.kind === 'location') content = <LocationCard m={m} mine={mine} />;
+  else if (m.kind === 'exercise') content = <ExerciseCard m={m} mine={mine} />;
+  else if (m.kind === 'survey') content = <SurveyCard m={m} mine={mine} />;
+  else if (m.kind === 'checkin') content = <CheckinCard m={m} mine={mine} />;
+  else content = <T size={16} color={fg} selectable>{m.body}</T>;
 
   return (
-    <View style={{ alignSelf: align, maxWidth: '80%', marginVertical: 2 }}>
+    <View style={{ alignSelf: align, maxWidth: '80%', marginVertical: 2, borderRadius: 24, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>
       <Pressable onLongPress={() => !m.pending && onLong(m)} delayLongPress={300}
         style={[{ backgroundColor: m.kind === 'image' && !m.deleted ? 'transparent' : bg, borderRadius: 22, paddingHorizontal: m.kind === 'image' ? 0 : 12, paddingVertical: m.kind === 'image' ? 0 : 8, opacity: m.pending ? 0.7 : 1 }, m.kind === 'image' ? null : corner]}>
         {quoted ? (
@@ -144,7 +148,7 @@ function Bubble({ m, mine, quoted, read, onLong, onOpenImage, onOpenVideo, onRet
             <View style={{ width: 3, borderRadius: 2, backgroundColor: mine ? colors.white : colors.accent }} />
             <View style={{ flex: 1 }}>
               <T w="semibold" size={12} color={mine ? colors.white : colors.accent}>{quoted.fromCoach ? 'المدرب' : 'المشترك'}</T>
-              <T size={12} color={mine ? '#E0E0FF' : colors.muted} numberOfLines={1}>{quoted.deleted ? 'رسالة محذوفة' : quoted.kind === 'text' ? quoted.body : quoted.kind === 'image' ? 'صورة' : quoted.kind === 'audio' ? 'بصمة صوتية' : quoted.kind === 'video' ? 'فيديو' : 'ملف: ' + (quoted.body || quoted.media?.name || '')}</T>
+              <T size={12} color={mine ? '#E0E0FF' : colors.muted} numberOfLines={1}>{kindLabel(quoted)}</T>
             </View>
           </View>
         ) : null}
@@ -162,12 +166,18 @@ function Bubble({ m, mine, quoted, read, onLong, onOpenImage, onOpenVideo, onRet
   );
 }
 
-function Composer({ onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop }: {
-  onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
+function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit }: {
+  mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
+  editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>;
 }) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [menu, setMenu] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [editText, setEditText] = useState<{ id: string; text: string } | null>(null);
+  // عند بدء التعديل نعبي النص الحالي
+  const editValue = editing ? (editText && editText.id === editing.id ? editText.text : editing.body) : '';
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000 });
   const rec = useAudioRecorderState(recorder, 250);
   const [recording, setRecording] = useState(false);
@@ -176,6 +186,56 @@ function Composer({ onSend, onTyping, replyTo, onCancelReply, disabled, disabled
     return (
       <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, alignItems: 'center' }}>
         <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{disabledText}</T>
+      </View>
+    );
+  }
+
+  const sendLocation = async () => {
+    setMenu(false);
+    const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
+    if (!perm || !perm.granted) { notice('الصلاحية مطلوبة', 'فعّل الموقع للتطبيق من الإعدادات حتى ترسل موقعك'); return; }
+    setLocating(true);
+    try {
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      let label = '';
+      if (Platform.OS !== 'web') {
+        const g = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }).catch(() => []);
+        const a = g && g[0];
+        if (a) label = [a.district || a.street || a.name, a.city || a.subregion].filter(Boolean).join('، ');
+      }
+      if (!(await confirm('إرسال موقعك الحالي؟', label || 'راح يوصل موقعك للمدرب بالمحادثة.', 'إرسال'))) return;
+      await onSend({ kind: 'location', lat: pos.coords.latitude, lng: pos.coords.longitude, label: label || 'موقعي الحالي', replyTo: replyTo?.id });
+      onCancelReply();
+    } catch (e: any) {
+      notice('ما قدرنا نحدد موقعك', e?.message || 'جرّب مرة ثانية');
+    } finally { setLocating(false); }
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    const body = editValue.trim();
+    if (!body || body === editing.body) { onCancelEdit(); setEditText(null); return; }
+    try { await onSaveEdit(editing, body); onCancelEdit(); setEditText(null); } catch (e: any) { notice('ما تعدّلت', e.message); }
+  };
+
+  if (editing) {
+    return (
+      <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingBottom: Math.max(10, insets.bottom) }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 10 }}>
+          <Ionicons name="pencil" size={16} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <T w="semibold" size={12} color={colors.accent}>تعديل الرسالة</T>
+            <T size={13} color={colors.muted} numberOfLines={1}>{editing.body}</T>
+          </View>
+          <Pressable onPress={() => { onCancelEdit(); setEditText(null); }} accessibilityRole="button" accessibilityLabel="إلغاء التعديل" hitSlop={10}><Ionicons name="close" size={20} color={colors.muted} /></Pressable>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingHorizontal: 8, paddingTop: 8 }}>
+          <TextInput value={editValue} onChangeText={(v) => setEditText({ id: editing.id, text: v })} autoFocus multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
+            style={[inputStyle, { flex: 1, minHeight: 40, maxHeight: 120, borderRadius: 20, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9 }]} accessibilityLabel="نص الرسالة المعدّل" />
+          <Pressable onPress={saveEdit} accessibilityRole="button" accessibilityLabel="حفظ التعديل" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={22} color="#fff" /></View>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -239,7 +299,7 @@ function Composer({ onSend, onTyping, replyTo, onCancelReply, disabled, disabled
           <View style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
           <View style={{ flex: 1 }}>
             <T w="semibold" size={12} color={colors.accent}>رد على {replyTo.fromCoach ? 'المدرب' : 'المشترك'}</T>
-            <T size={13} color={colors.muted} numberOfLines={1}>{replyTo.kind === 'text' ? replyTo.body : replyTo.kind === 'image' ? 'صورة' : replyTo.kind === 'audio' ? 'بصمة صوتية' : replyTo.kind === 'video' ? 'فيديو' : replyTo.body || 'ملف'}</T>
+            <T size={13} color={colors.muted} numberOfLines={1}>{kindLabel(replyTo)}</T>
           </View>
           <Pressable onPress={onCancelReply} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={10}><Ionicons name="close" size={20} color={colors.muted} /></Pressable>
         </View>
@@ -284,8 +344,14 @@ function Composer({ onSend, onTyping, replyTo, onCancelReply, disabled, disabled
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={() => setMenu(false)}>
           <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 12, paddingBottom: 12 + insets.bottom, gap: 4 }}>
-            {[['images-outline', 'صورة أو فيديو من الألبوم', () => pickMedia(false)], ['camera-outline', 'الكاميرا', () => pickMedia(true)], ['document-text-outline', 'ملف PDF', pickFile]].map(([icon, label, fn]: any) => (
-              <Pressable key={label} onPress={fn} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: pressed ? colors.bg : 'transparent' })}>
+            {[
+              ['images-outline', 'صورة أو فيديو من الألبوم', () => pickMedia(false)],
+              ['camera-outline', 'الكاميرا', () => pickMedia(true)],
+              ['document-text-outline', 'ملف PDF', pickFile],
+              ['location-outline', 'موقعي الحالي', sendLocation],
+              ...(mode === 'coach' ? [['barbell-outline', 'تمرين من المكتبة', () => { setMenu(false); setPicker(true); }]] : [])
+            ].map(([icon, label, fn]: any) => (
+              <Pressable key={label} onPress={fn} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: pressed ? colors.bg : 'transparent' })}>
                 <Ionicons name={icon} size={24} color={colors.accent} />
                 <T size={16}>{label}</T>
               </Pressable>
@@ -293,12 +359,22 @@ function Composer({ onSend, onTyping, replyTo, onCancelReply, disabled, disabled
           </View>
         </Pressable>
       </Modal>
+      {locating ? (
+        <View style={{ position: 'absolute', top: -44, alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+          <ActivityIndicator color="#fff" size="small" />
+          <T size={13} color="#fff">جاري تحديد موقعك…</T>
+        </View>
+      ) : null}
+      {mode === 'coach' ? (
+        <ExercisePicker visible={picker} onClose={() => setPicker(false)} title="إرسال تمرين"
+          onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice('ما انرسل', e.message)); onCancelReply(); }} />
+      ) : null}
     </View>
   );
 }
 
-export function ChatView({ mode, memberId, header, extraActions, savedReplies, disabled, disabledText, pinnedLabel }: {
-  mode: 'member' | 'coach'; memberId: string; header: React.ReactNode;
+export function ChatView({ mode, memberId, header, extraActions, savedReplies, disabled, disabledText, pinnedLabel, onCallBack }: {
+  mode: 'member' | 'coach'; memberId: string; header: React.ReactNode | ((h: { openSearch: () => void }) => React.ReactNode); onCallBack?: (k: 'audio' | 'video') => void;
   extraActions?: (m: Message, helpers: { setPinned: (id: string | null) => void; markDeleted: (id: string) => void }) => { label: string; danger?: boolean; run: () => void }[];
   savedReplies?: (h: { upsert: (m: Message) => void; replyTo: Message | null; clearReply: () => void }) => React.ReactNode; disabled?: boolean; disabledText?: string; pinnedLabel?: string;
 }) {
@@ -307,21 +383,31 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   const [sheet, setSheet] = useState<Message | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [video, setVideo] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const now = useNow();
   const listRef = useRef<FlatList>(null);
   const byId = useMemo(() => new Map(chat.messages.map((m) => [m.id, m])), [chat.messages]);
   const data = useMemo(() => [...chat.messages].reverse(), [chat.messages]);
   const pinned = chat.pinnedId ? byId.get(chat.pinnedId) : null;
   const mineOf = useCallback((m: Message) => (mode === 'member' ? !m.fromCoach : m.fromCoach), [mode]);
 
-  const actions = sheet ? [
+  const own = sheet ? mineOf(sheet) && !sheet.deleted && !['call', 'system', 'survey', 'checkin'].includes(sheet.kind) : false;
+  const editable = !!sheet && own && sheet.kind === 'text' && now - sheet.createdAt < 48 * 3600000;
+  const actions = sheet && !sheet.deleted ? [
     { label: 'رد', run: () => setReplyTo(sheet) },
     ...(sheet.kind === 'text' ? [{ label: 'نسخ النص', run: () => Clipboard.setStringAsync(sheet.body) }] : []),
-    ...(extraActions ? extraActions(sheet, { setPinned: chat.setPinnedId, markDeleted: chat.markDeleted }) : [])
+    ...(editable ? [{ label: 'تعديل', run: () => { setReplyTo(null); setEditing(sheet); } }] : []),
+    ...(extraActions ? extraActions(sheet, { setPinned: chat.setPinnedId, markDeleted: chat.markDeleted }) : []),
+    ...(own ? [{ label: 'حذف للطرفين', danger: true, run: async () => {
+      if (await confirm('حذف الرسالة', 'راح تنحذف عندك وعند ' + (mode === 'member' ? 'المدرب' : 'المشترك') + '.', 'حذف', true)) chat.remove(sheet.id).catch((e) => notice('ما انحذفت', e.message));
+    } }] : [])
   ] : [];
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {header}
+      {typeof header === 'function' ? header({ openSearch: () => setSearchOpen(true) }) : header}
+      {searchOpen ? <ChatSearch search={chat.search} onClose={() => setSearchOpen(false)} onPick={(m) => { setSearchOpen(false); chat.jumpTo(m).catch(() => {}); }} /> : null}
       {pinned && !pinned.deleted ? (
         <Pressable onPress={() => pinned.mediaUrl && pinned.kind === 'file' ? WebBrowser.openBrowserAsync(pinned.mediaUrl) : null}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: '#F7F7FA', borderBottomWidth: 1, borderBottomColor: colors.line }}>
@@ -363,14 +449,22 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
             return (
               <View>
                 {newDay ? <T w="semibold" size={12} color={colors.faint} style={{ alignSelf: 'center', marginVertical: 10 }}>{fmtDay(item.createdAt)}</T> : null}
-                <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt}
-                  onLong={(m) => { Haptics.selectionAsync().catch(() => {}); setSheet(m); }} onOpenImage={setImage} onOpenVideo={setVideo} onRetry={chat.retry} />
+                <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt} highlight={chat.highlight === item.id}
+                  onLong={(m) => { Haptics.selectionAsync().catch(() => {}); setSheet(m); }} onOpenImage={setImage} onOpenVideo={setVideo} onRetry={chat.retry} onCallBack={onCallBack} />
               </View>
             );
           }}
         />
       )}
-      <Composer onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText} extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />
+      {chat.detached ? (
+        <Pressable onPress={() => chat.reload()} accessibilityRole="button" style={{ position: 'absolute', bottom: 92, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+          <Ionicons name="arrow-down" size={16} color="#fff" />
+          <T w="semibold" size={13} color="#fff">أحدث الرسائل</T>
+        </Pressable>
+      ) : null}
+      <Composer mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
+        editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)}
+        extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />
       <Modal visible={!!sheet} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={() => setSheet(null)}>
           <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 12, paddingBottom: 34, gap: 2 }}>
@@ -385,6 +479,47 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       {image ? <ImageModal url={image} onClose={() => setImage(null)} /> : null}
       {video ? <VideoModal url={video} onClose={() => setVideo(null)} /> : null}
     </KeyboardAvoidingView>
+  );
+}
+
+function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promise<Message[]>; onClose: () => void; onPick: (m: Message) => void }) {
+  const [q, setQ] = useState('');
+  const [items, setItems] = useState<Message[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onChange = (v: string) => {
+    setQ(v);
+    if (timer.current) clearTimeout(timer.current);
+    if (v.trim().length < 2) { setItems(null); return; }
+    timer.current = setTimeout(async () => {
+      setBusy(true);
+      try { setItems(await search(v.trim())); } catch { setItems([]); } finally { setBusy(false); }
+    }, 300);
+  };
+  return (
+    <View style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, maxHeight: 360 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 }}>
+        <View style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
+          <Ionicons name="search" size={17} color={colors.faint} />
+          <TextInput value={q} onChangeText={onChange} autoFocus placeholder="ابحث بالمحادثة" placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel="ابحث بالمحادثة" returnKeyType="search" />
+          {busy ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+        </View>
+        <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}><T w="semibold" size={15} color={colors.accent}>إلغاء</T></Pressable>
+      </View>
+      {items ? (
+        <FlatList data={items} keyExtractor={(m) => m.id} keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>ما في نتائج</T>}
+          renderItem={({ item }) => (
+            <Pressable onPress={() => onPick(item)} style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: 1, borderTopColor: colors.line })}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <T w="semibold" size={12} color={colors.accent}>{item.fromCoach ? 'المدرب' : 'المشترك'}</T>
+                <T size={12} color={colors.faint}>{fmtDay(item.createdAt)}</T>
+              </View>
+              <T size={14} numberOfLines={2}>{kindLabel(item)}</T>
+            </Pressable>
+          )} />
+      ) : null}
+    </View>
   );
 }
 

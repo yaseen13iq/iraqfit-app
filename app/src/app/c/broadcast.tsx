@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { useAudioRecorder, useAudioRecorderState, RecordingPresets, AudioModule, setAudioModeAsync } from 'expo-audio';
+import { BackLink } from '@/components/BackLink';
 import { T, Card, Button, inputStyle } from '@/components/ui';
 import { api, uploadFile, type InboxItem } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
@@ -115,7 +116,7 @@ export default function Broadcast() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View>
-          <T w="semibold" size={13} color={colors.accent}>وضع المدرب</T>
+          <BackLink label="المزيد" fallback="/coach/more" />
           <T w="bold" size={32} style={{ lineHeight: 44 }}>رسالة جماعية</T>
         </View>
 

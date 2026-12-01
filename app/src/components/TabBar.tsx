@@ -13,7 +13,12 @@ export const ICONS: Record<string, string> = {
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
   members: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c1-3.5 3.8-5 7-5s6 1.5 7 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5',
   broadcast: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12',
-  stats: 'M4 20V10M10 20V4M16 20v-7M22 20H2'
+  stats: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  calendar: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2v4M16 2v4',
+  progress: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  followup: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
+  library: 'M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM14 5.5l4-1.2 3.3 13.7-4 1.2zM10 8h0',
+  more: 'M5 12h.01M12 12h.01M19 12h.01M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'
 };
 const FILLABLE = new Set(['home', 'chat', 'files', 'account']);
 

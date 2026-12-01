@@ -6,8 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { ChatView, ChatHeader } from '@/components/chat';
 import { SavedReplies } from '@/components/SavedReplies';
 import { Avatar } from '@/components/ui';
-import { api, type Call } from '@/lib/api';
-import { confirm, notice } from '@/lib/confirm';
+import { api } from '@/lib/api';
+import { startCall } from '@/lib/startCall';
+import { notice } from '@/lib/confirm';
 import { colors, arNum } from '@/lib/theme';
 
 export default function CoachChat() {
@@ -23,35 +24,30 @@ export default function CoachChat() {
     : !sub ? '' : sub.state === 'active' ? `باقي ${arNum(sub.daysLeft)} يوم · ${sub.planLabel}` : sub.state === 'expired' ? 'الاشتراك منتهي' : sub.state === 'paused' ? 'الاشتراك موقوف' : 'اشتراك قادم';
   const subColor = member?.online ? colors.success : sub?.state === 'expired' ? colors.danger : sub?.state === 'active' && sub.daysLeft <= 7 ? colors.warn : colors.muted;
 
-  const call = async (kind: 'audio' | 'video') => {
-    try {
-      const c = await api<Call>(`/coach/members/${id}/calls`, { method: 'POST', body: { kind } });
-      router.push({ pathname: '/call/[id]', params: { id: c.id, kind, name: title } });
-    } catch (e: any) { notice('ما صار الاتصال', e.message); }
-  };
+  const call = (kind: 'audio' | 'video') => startCall(String(id), title, kind);
 
   return (
     <ChatView
       mode="coach"
       memberId={String(id)}
-      header={
+      onCallBack={call}
+      header={({ openSearch }) => (
         <ChatHeader title={title} subtitle={subtitle} subtitleColor={subColor} onBack={() => (router.canGoBack() ? router.back() : router.replace('/coach'))}
           onPressTitle={() => router.push({ pathname: '/c/member/[id]', params: { id: String(id) } })}
-          avatar={<Avatar name={title} size={40} online={member?.online} />}
+          avatar={<Avatar name={title} uri={member?.avatarUrl} size={40} online={member?.online} />}
           right={
             <View style={{ flexDirection: 'row' }}>
-              <Pressable onPress={() => call('audio')} accessibilityLabel="مكالمة صوتية" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="call-outline" size={23} color={colors.accent} /></Pressable>
-              <Pressable onPress={() => call('video')} accessibilityLabel="مكالمة فيديو" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={25} color={colors.accent} /></Pressable>
+              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel="بحث بالمحادثة" style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
+              <Pressable onPress={() => call('audio')} accessibilityRole="button" accessibilityLabel="مكالمة صوتية" style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="call-outline" size={23} color={colors.accent} /></Pressable>
+              <Pressable onPress={() => call('video')} accessibilityRole="button" accessibilityLabel="مكالمة فيديو" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={25} color={colors.accent} /></Pressable>
             </View>
           } />
-      }
+      )}
       pinnedLabel="مثبّت للمشترك"
-      extraActions={(m, { setPinned, markDeleted }) => [
+      extraActions={(m, { setPinned }) => [
         { label: 'تثبيت للمشترك', run: async () => { try { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: m.id } }); setPinned(m.id); } catch (e: any) { notice('ما انثبتت', e.message); } } },
-        { label: 'إلغاء التثبيت', run: async () => { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: null } }).catch(() => {}); setPinned(null); } },
-        ...(m.fromCoach && !m.deleted ? [{ label: 'حذف الرسالة', danger: true, run: async () => {
-          if (await confirm('حذف الرسالة', 'تنحذف عند المشترك أيضاً.', 'حذف', true)) api(`/coach/messages/${m.id}`, { method: 'DELETE' }).then(() => markDeleted(m.id)).catch((e) => notice('ما انحذفت', e.message));
-        } }] : [])
+        { label: 'إلغاء التثبيت', run: async () => { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: null } }).catch(() => {}); setPinned(null); } }
+
       ]}
       savedReplies={({ upsert }) => <SavedReplies memberId={String(id)} upsert={upsert} />}
     />
