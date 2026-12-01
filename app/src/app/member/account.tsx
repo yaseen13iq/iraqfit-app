@@ -6,9 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { pickAvatar } from '@/lib/avatar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import Constants from 'expo-constants';
 import { T, Card, Avatar, Tag, Button, LargeTitle } from '@/components/ui';
 import { SettingsRow } from '@/components/SettingsRow';
+import { OrvexCredit } from '@/components/OrvexCredit';
+import { appVersion } from '@/lib/buildInfo';
 import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
@@ -83,15 +84,17 @@ export default function Account() {
         <SettingsRow icon="language" color="#0EA5E9" label={tr('اللغة')} value={LANGS.find((l) => l.code === getLang())?.native} onPress={() => router.push('/language')} />
         <SettingsRow icon="color-palette" color="#8B5CF6" label={tr('المظهر')} onPress={() => router.push('/appearance')} />
         <SettingsRow icon="lock-closed" color="#0EA5E9" label={tr('الخصوصية والمحادثة')} onPress={() => router.push('/privacy')} />
+        <SettingsRow icon="pie-chart" color="#10B981" label={tr('التخزين والبيانات')} onPress={() => router.push('/storage')} />
         <SettingsRow icon="notifications" color="#FF3B30" label={tr('الإشعارات')} value={tr('إعدادات الجهاز')} onPress={() => Linking.openSettings().catch(() => {})} />
         <SettingsRow icon="shield-checkmark" color="#2563EB" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />
         <SettingsRow icon="document-text" color="#6E6E76" label={tr('الشروط والأحكام')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/terms')} />
-        <SettingsRow icon="help-circle" color={colors.accent} label={tr('المساعدة والدعم')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/support')} last />
+        <SettingsRow icon="help-circle" color={colors.accent} label={tr('المساعدة والدعم')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/support')} />
+        <SettingsRow icon="information-circle" color="#6E6E76" label={tr('حول التطبيق')} value={tr('الإصدار {0}', appVersion())} onPress={() => router.push('/about')} last />
       </Card>
 
       <Button title={tr('تسجيل الخروج')} kind="light" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('تقدر ترجع تدخل بكود جديد من المدرب.'), tr('خروج'))) logout(); }} />
       <Button title={tr('حذف الحساب نهائياً')} kind="danger" loading={busy} onPress={del} />
-      <T size={12} color={colors.faint} style={{ textAlign: 'center' }}>{tr('عراق فيت · الإصدار {0}', Constants.expoConfig?.version || '1.0.0')}</T>
+      <OrvexCredit />
     </ScrollView>
   );
 }

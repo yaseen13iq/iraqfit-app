@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { T, Card } from '@/components/ui';
-import { api, type Privacy, type Prefs } from '@/lib/api';
+import { api, type Privacy, type Prefs, type PhotoVis } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { notice } from '@/lib/confirm';
 import { colors, chev } from '@/lib/theme';
@@ -27,6 +27,12 @@ function Toggle({ label, sub, value, onChange, last }: { label: string; sub: str
   );
 }
 
+const PHOTO_OPTS: { k: PhotoVis; label: string; sub: string; icon: any }[] = [
+  { k: 'everyone', label: 'الكل', sub: 'كل مستخدمي عراق فيت', icon: 'people' },
+  { k: 'friends', label: 'الأصدقاء', sub: 'بس الأشخاص اللي تضيفهم', icon: 'person-add' },
+  { k: 'coach', label: 'المدرب فقط', sub: 'ماكو أحد غير مدربك يشوفها', icon: 'barbell' }
+];
+
 export default function PrivacyScreen() {
   useTheme();
   const insets = useSafeAreaInsets();
@@ -40,7 +46,7 @@ export default function PrivacyScreen() {
     api<Prefs>('/me/prefs').then(setPrefs).catch(() => setPrefs({}));
   }, []);
 
-  const change = async (k: keyof Privacy, v: boolean) => {
+  const change = async <K extends keyof Privacy>(k: K, v: Privacy[K]) => {
     if (!p) return;
     Haptics.selectionAsync().catch(() => {});
     setP({ ...p, [k]: v });
@@ -72,6 +78,29 @@ export default function PrivacyScreen() {
           </Card>
         )}
         <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('مثل تيليجرام وواتساب: إذا خفيت آخر ظهورك، ما تقدر تشوف آخر ظهور الطرف الثاني.')}</T>
+
+        {p && !isCoach ? (
+          <>
+            <T w="semibold" size={13} color={colors.muted} style={{ paddingHorizontal: 4, marginTop: 4 }}>{tr('منو يشوف صورة البروفايل؟')}</T>
+            <Card style={{ paddingVertical: 2 }}>
+              {PHOTO_OPTS.map((o, i) => {
+                const on = (p.photo || 'everyone') === o.k;
+                return (
+                  <Pressable key={o.k} onPress={() => !on && change('photo', o.k)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={tr(o.label)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i < PHOTO_OPTS.length - 1 ? 0.5 : 0, borderBottomColor: colors.line }}>
+                    <Ionicons name={o.icon} size={20} color={colors.accent} />
+                    <View style={{ flex: 1 }}>
+                      <T w="medium" size={16}>{tr(o.label)}</T>
+                      <T size={13} color={colors.muted}>{tr(o.sub)}</T>
+                    </View>
+                    <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.accent : colors.chevron} />
+                  </Pressable>
+                );
+              })}
+            </Card>
+            <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('مدربك يشوف صورتك دايماً.')}</T>
+          </>
+        ) : null}
 
         <Card style={{ gap: 12 }}>
           <View>

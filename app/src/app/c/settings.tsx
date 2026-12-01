@@ -7,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import { T, Card, Button, inputStyle } from '@/components/ui';
 import { SettingsRow } from '@/components/SettingsRow';
+import { OrvexCredit } from '@/components/OrvexCredit';
+import { appVersion } from '@/lib/buildInfo';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { confirm, notice } from '@/lib/confirm';
@@ -115,10 +117,13 @@ export default function CoachSettings() {
               <SettingsRow icon="language" color="#0EA5E9" label={tr('اللغة')} value={LANGS.find((l) => l.code === getLang())?.native} onPress={() => router.push('/language')} />
               <SettingsRow icon="color-palette" color="#8B5CF6" label={tr('المظهر')} onPress={() => router.push('/appearance')} />
               <SettingsRow icon="lock-closed" color="#0EA5E9" label={tr('الخصوصية والمحادثة')} onPress={() => router.push('/privacy')} />
+              <SettingsRow icon="pie-chart" color="#10B981" label={tr('التخزين والبيانات')} onPress={() => router.push('/storage')} />
               <SettingsRow icon="globe-outline" color="#2563EB" label={tr('صفحة التطبيق')} value="app.iraqfit.com" onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com')} />
-              <SettingsRow icon="shield-checkmark" color="#6E6E76" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')} last />
+              <SettingsRow icon="shield-checkmark" color="#6E6E76" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')} />
+              <SettingsRow icon="information-circle" color="#6E6E76" label={tr('حول التطبيق')} value={tr('الإصدار {0}', appVersion())} onPress={() => router.push('/about')} last />
             </Card>
             <Button title={tr('تسجيل الخروج')} kind="danger" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('راح تطلع من حساب المدرب على هذا الجهاز.'), tr('خروج'), true)) logout(); }} />
+            <OrvexCredit />
           </>
         )}
       </ScrollView>

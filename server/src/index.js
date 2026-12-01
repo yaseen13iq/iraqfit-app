@@ -274,9 +274,8 @@ export async function visibleOnline(env, viewerId, targetId) {
   if (!rows.every((r) => readPrivacy(r.privacy).online !== false)) return false;
   return isOnline(env, targetId);
 }
-export function readPrivacy(v) {
-  try { return { lastSeen: true, online: true, readReceipts: true, ...JSON.parse(v || '{}') }; } catch { return { lastSeen: true, online: true, readReceipts: true }; }
-}
+export { readPrivacy, photoVisible, PHOTO_VIS } from './privacy.js';
+import { readPrivacy } from './privacy.js';
 async function listMessages(c, memberId) {
   const isCoachReq = c.get('user').role === 'coach';
   const cleared = isCoachReq ? ((await c.env.DB.prepare('SELECT coach_cleared_at FROM conversations WHERE member_id = ?').bind(memberId).first()) || {}).coach_cleared_at || 0 : 0;

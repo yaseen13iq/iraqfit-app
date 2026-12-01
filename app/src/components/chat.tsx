@@ -23,6 +23,7 @@ import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
 import { Sticker, isBigEmoji } from './chat/Stickers';
 import { ChatWallpaper } from './chat/Wallpaper';
 import { wallById } from '@/lib/wallpapers';
+import { useAutoDownload } from '@/lib/autoDownload';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 
@@ -72,6 +73,20 @@ function Reactions({ r, mine, onPress }: { r?: Message['reactions']; mine: boole
   );
 }
 
+// صورة/فيديو ما تنزل تلقائياً على بيانات الهاتف: نعرض حجمها وزر تنزيل
+function DownloadCard({ m, w, h, onLoad, video }: { m: Message; w: number; h: number; onLoad: () => void; video?: boolean }) {
+  useTheme();
+  return (
+    <Pressable onPress={onLoad} accessibilityRole="button" accessibilityLabel={tr('تنزيل')}
+      style={{ width: w, height: h, borderRadius: 18, backgroundColor: colors.placeholder, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="arrow-down" size={26} color="#fff" />
+      </View>
+      <T w="semibold" size={13} color={colors.muted}>{video ? tr('فيديو') : tr('صورة')}{m.media?.size ? ' · ' + fmtSize(m.media.size) : ''}</T>
+    </Pressable>
+  );
+}
+
 function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, onRetry, onCallBack, onDouble, onReact }: {
   m: Message; mine: boolean; quoted?: Message | null; read: boolean; receipts: boolean; highlight?: boolean;
   onLong: (m: Message) => void; onOpen: (v: ViewerItem) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void; onDouble: (m: Message) => void; onReact: (m: Message, e: string) => void;
@@ -79,6 +94,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   const { device } = useTheme();
   const walled = wallById(device.wallpaper).kind !== 'none';
   const fs = device.chatFont || 16.5;
+  const dl = useAutoDownload(m.id);
   const lastTap = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pop = useRef(new Animated.Value(1)).current;
@@ -122,7 +138,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   if (m.kind === 'image') {
     const w = 230, h = m.media?.width && m.media?.height ? Math.min(320, Math.max(140, (w * m.media.height) / m.media.width)) : 240;
     open = () => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'image', mime: m.media?.type });
-    content = (
+    content = !mine && !dl.show ? <DownloadCard m={m} w={w} h={h} onLoad={dl.load} /> : (
       <View>
         <Image source={{ uri: m.mediaUrl }} style={{ width: w, height: h, borderRadius: 18, backgroundColor: colors.placeholder }} contentFit="cover" transition={150} recyclingKey={m.id} />
         <View style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
@@ -131,7 +147,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   } else if (m.kind === 'video') {
     content = (
       <View>
-        <VideoThumb m={m} onOpen={(poster) => press(() => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'video', mime: m.media?.type, poster }))} />
+        {!mine && !dl.show ? <DownloadCard m={m} w={230} h={160} onLoad={dl.load} video /> : <VideoThumb m={m} onOpen={(poster) => press(() => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'video', mime: m.media?.type, poster }))} />}
         <View pointerEvents="none" style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
       </View>
     );

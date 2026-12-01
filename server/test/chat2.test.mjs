@@ -188,6 +188,24 @@ await req('POST', '/messages', { token: sara, body: { body: 'سؤال للمتا
 r = await req('GET', '/coach/followup', { token: coach });
 const fu = (r.data.sections.needsReply || []).find((x) => x.memberId === sid);
 ok(fu && Array.isArray(fu.tk) && fu.tk[0].includes('رس'), 'المتابعة ترجع مفتاح الترجمة', fu);
+console.log('الملصقات وصورة البروفايل');
+r = await req('POST', '/messages', { token: sara, body: { kind: 'sticker', body: 'champion' } });
+ok(r.status === 201 && r.data.kind === 'text' && r.data.media && r.data.media.sticker === 'champion', 'إرسال ملصق', r.data);
+const stk = r.data.id;
+r = await req('POST', '/messages', { token: sara, body: { kind: 'sticker', body: 'nope-xx' } });
+ok(r.status === 400, 'ملصق غير موجود ينرفض', r.status);
+r = await req('PATCH', `/messages/${stk}`, { token: sara, body: { body: 'تعديل' } });
+ok(r.status >= 400, 'الملصق ما ينعدّل', r.status);
+r = await req('GET', '/me/privacy', { token: sara });
+ok(r.data.photo === 'everyone', 'صورة البروفايل للكل افتراضياً', r.data);
+r = await req('PATCH', '/me/privacy', { token: sara, body: { photo: 'friends' } });
+ok(r.data.photo === 'friends' && r.data.online === true, 'تغيير ظهور الصورة للأصدقاء', r.data);
+r = await req('PATCH', '/me/privacy', { token: sara, body: { photo: 'strangers' } });
+ok(r.status === 400, 'خيار ظهور غير صالح ينرفض', r.status);
+const { photoVisible } = await import('../src/privacy.js');
+ok(photoVisible({ photo: 'coach' }, { viewerIsCoach: true }) && !photoVisible({ photo: 'coach' }, {}) && photoVisible({ photo: 'friends' }, { isFriend: true }) && !photoVisible({ photo: 'friends' }, {}) && photoVisible({}, {}), 'قواعد ظهور الصورة');
+await req('PATCH', '/me/privacy', { token: sara, body: { photo: 'everyone' } });
+
 const { tt } = await import('../src/i18n.js');
 ok(tt('en', ['{0} يتصل بك', 'سارة']) === 'سارة is calling you' && tt('ar', ['المدرب']) === 'المدرب' && tt('kmr', ['بعد {0} دقيقة تقريباً', 5]).includes('5'), 'ترجمة الإشعارات');
 

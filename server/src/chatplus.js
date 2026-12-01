@@ -44,6 +44,10 @@ export function registerChatPlus(app, coach, d) {
     const b = await c.req.json().catch(() => ({}));
     const cur = readPrivacy((await myRow(c) || {}).privacy);
     for (const k of ['lastSeen', 'online', 'readReceipts']) if (typeof b[k] === 'boolean') cur[k] = b[k];
+    if (b.photo !== undefined) {
+      if (!['everyone', 'friends', 'coach'].includes(b.photo)) return c.json({ error: 'bad_photo', message: 'خيار غير صالح' }, 400);
+      cur.photo = b.photo;
+    }
     await c.env.DB.prepare('UPDATE users SET privacy = ? WHERE id = ?').bind(JSON.stringify(cur), c.get('user').id).run();
     return c.json(cur);
   });

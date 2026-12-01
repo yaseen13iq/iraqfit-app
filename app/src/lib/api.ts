@@ -186,7 +186,8 @@ export type Me = {
   lastMessage?: { at: number; preview: string; fromCoach: boolean } | null; pinned?: Message | null; settings?: { lockMode: string };
   privacy?: Privacy; prefs?: Prefs; permissions?: { canCall: boolean; canSaveMedia: boolean };
 };
-export type Privacy = { lastSeen: boolean; online: boolean; readReceipts: boolean };
+export type PhotoVis = 'everyone' | 'friends' | 'coach';
+export type Privacy = { lastSeen: boolean; online: boolean; readReceipts: boolean; photo?: PhotoVis };
 export type Prefs = { quickReaction?: string; reactions?: string[]; lang?: string };
 export type Presence = { online: boolean; lastSeen: number | null; hidden?: boolean };
 export type ConvSettings = { pinned: boolean; mutedUntil: number | null; callsBlocked: boolean; saveMedia: boolean };
