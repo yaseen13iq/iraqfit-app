@@ -36,9 +36,8 @@ export const fonts = {
 
 export const radius = { sm: 12, md: 18, lg: 24, xl: 28, pill: 999 };
 
-// الأرقام العربية والتواريخ بالتقويم العراقي
-const AR = '٠١٢٣٤٥٦٧٨٩';
-export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => AR[Number(d)]);
+// الأرقام بالإنجليزي (123) بكل التطبيق، والتواريخ بأسماء الأشهر العراقية
+export const arNum = (n: number | string) => String(n);
 
 const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
 const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -82,7 +81,7 @@ export function fmtDuration(sec: number) {
 export function fmtSize(bytes?: number) {
   if (!bytes) return '';
   if (bytes < 1024 * 1024) return `${arNum(Math.max(1, Math.round(bytes / 1024)))} ك.ب`;
-  return `${arNum((bytes / 1024 / 1024).toFixed(1)).replace('.', '٫')} م.ب`;
+  return `${arNum((bytes / 1024 / 1024).toFixed(1)).replace('.', '.')} م.ب`;
 }
 export function greeting() {
   const h = baghdad(Date.now()).getUTCHours();

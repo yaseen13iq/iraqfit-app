@@ -73,7 +73,7 @@ export async function runCron(env, origin = '') {
   ).bind(t).all()).results;
   for (const b of remind) await sendReminders(env, b);
 
-  // ملخص صباحي للمدرب الساعة ٩ بتوقيت بغداد: الاشتراكات اللي تنتهي خلال ٣ أيام
+  // ملخص صباحي للمدرب الساعة 9 بتوقيت بغداد: الاشتراكات اللي تنتهي خلال 3 أيام
   const { hour, minute } = baghdadParts(t);
   if (hour === 9 && minute < 15) {
     const rows = (await env.DB.prepare(
@@ -81,7 +81,16 @@ export async function runCron(env, origin = '') {
        WHERE u.deleted_at IS NULL AND s.paused_at IS NULL AND s.ends_at > ? AND s.ends_at <= ?
        AND s.id = (SELECT id FROM subscriptions WHERE user_id = s.user_id ORDER BY ends_at DESC LIMIT 1)`
     ).bind(t, t + 3 * DAY).first());
-    if (rows && rows.n) await sendPush(env, [COACH_ID], { title: 'اشتراكات قريبة من الانتهاء', body: `${rows.n} مشترك تنتهي اشتراكاتهم خلال ٣ أيام`, data: { type: 'expiring' } });
+    if (rows && rows.n) await sendPush(env, [COACH_ID], { title: 'اشتراكات قريبة من الانتهاء', body: `${rows.n} مشترك تنتهي اشتراكاتهم خلال 3 أيام`, data: { type: 'expiring' } });
+  }
+  // تنظيف رفعات الفيديو المتروكة (أقدم من يومين)
+  const stale = (await env.DB.prepare('SELECT * FROM uploads WHERE created_at < ? LIMIT 20').bind(t - 2 * DAY).all()).results;
+  for (const up of stale) {
+    try {
+      if (up.done_size != null) await env.MEDIA.delete(up.key);
+      else await env.MEDIA.resumeMultipartUpload(up.key, up.upload_id).abort();
+    } catch {}
+    await env.DB.prepare('DELETE FROM uploads WHERE id = ?').bind(up.id).run();
   }
   // تنظيف سجل المحاولات القديم
   await env.DB.prepare('DELETE FROM attempts WHERE window_start < ?').bind(t - DAY).run();

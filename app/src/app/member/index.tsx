@@ -20,7 +20,7 @@ type Today = {
   nextAppointment: Appointment | null; lastCheckin: Checkin | null; survey: { id: string; title: string } | null;
 };
 const WD_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
-const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '٫'));
+const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
 
 function Quick({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
   return (

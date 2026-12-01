@@ -107,7 +107,7 @@ export default function PlanEditor() {
                             </Pressable>
                           ))}
                         </ScrollView>
-                        <TextInput value={d.note} onChangeText={(v) => setDay(i, { note: v })} placeholder="ملاحظة لليوم (اختياري): إحماء ١٠ دقائق، راحة ٩٠ ثانية…" placeholderTextColor={colors.faint} multiline maxLength={400}
+                        <TextInput value={d.note} onChangeText={(v) => setDay(i, { note: v })} placeholder="ملاحظة لليوم (اختياري): إحماء 10 دقائق، راحة 90 ثانية…" placeholderTextColor={colors.faint} multiline maxLength={400}
                           style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, padding: 12, minHeight: 60, textAlignVertical: 'top' }]} />
                         {d.exercises.map((eid) => {
                           const ex = exById.get(eid);

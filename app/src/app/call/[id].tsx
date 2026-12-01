@@ -1,6 +1,6 @@
 // شاشة المكالمة: صوت وصورة، كتم، كاميرا، قلب الكاميرا، السماعة
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,14 +15,14 @@ import { colors, fmtDuration, dir } from '@/lib/theme';
 
 const ENDED: Record<string, string> = { ended: 'انتهت المكالمة', declined: 'المكالمة مرفوضة', missed: 'ما أحد رد', cancelled: 'أُلغيت المكالمة' };
 
-function Ctl({ icon, label, on = true, danger, onPress, big }: { icon: any; label: string; on?: boolean; danger?: boolean; onPress: () => void; big?: boolean }) {
+function Ctl({ icon, label, on = true, danger, onPress, big, hangup }: { icon: any; label: string; on?: boolean; danger?: boolean; onPress: () => void; big?: boolean; hangup?: boolean }) {
   const size = big ? 72 : 58;
   return (
     <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}
         style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1,
           backgroundColor: danger ? colors.danger : on ? 'rgba(255,255,255,0.16)' : '#fff' })}>
-        <Ionicons name={icon} size={big ? 32 : 26} color={danger || on ? '#fff' : colors.ink} />
+        <Ionicons name={icon} size={big ? 32 : 26} color={danger || on ? '#fff' : colors.ink} style={hangup ? { transform: [{ rotate: '135deg' }] } : undefined} />
       </Pressable>
       <T size={12} color="#D4D4D8" numberOfLines={1}>{label}</T>
     </View>
@@ -45,8 +45,14 @@ export default function CallScreen() {
   const closing = useRef(false);
   const video = (call?.kind || kindParam) !== 'audio';
   const status = call?.status || 'ringing';
-  const peer = isCoach ? String(name || 'المشترك') : me?.coach?.name || 'المدرب';
-  const peerAvatar = isCoach ? null : me?.coach?.avatarUrl;
+  const peer = isCoach ? String(call?.memberName || name || 'المشترك') : me?.coach?.name || 'المدرب';
+  const peerAvatar = isCoach ? call?.avatarUrl || null : me?.coach?.avatarUrl;
+  // مين بدأ المكالمة؟ (المدرب أو المشترك). المدرب يبقى دائماً هو اللي يرسل عرض WebRTC
+  const initiator = (call?.caller || 'coach') === (isCoach ? 'coach' : 'member');
+  const started = useRef(false);
+  const [chrome, setChrome] = useState(true);
+  const [fade] = useState(() => new Animated.Value(1));
+  const hideT = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const close = useCallback((delay = 1200) => {
     if (closing.current) return;
@@ -64,12 +70,22 @@ export default function CallScreen() {
     return s;
   }, [isCoach, me?.id]);
 
+  const begin = useCallback((c: Call) => {
+    if (started.current) return;
+    started.current = true;
+    ensureSession(c).start().catch(() => {});
+  }, [ensureSession]);
+
   const update = useCallback((c: Call) => {
     callRef.current = c;
     setCall(c);
-    if (c.status === 'answered') { audio.ringback(false); audio.ringtone(false); }
+    if (c.status === 'answered') {
+      audio.ringback(false); audio.ringtone(false);
+      // المشترك اللي اتصل: يبدأ الربط بعد ما المدرب يرد
+      begin(c);
+    }
     if (!['ringing', 'answered'].includes(c.status)) close(1500);
-  }, [close]);
+  }, [close, begin]);
 
   useEffect(() => {
     let alive = true;
@@ -78,15 +94,17 @@ export default function CallScreen() {
       update(c);
       if (!['ringing', 'answered'].includes(c.status)) return;
       const s = ensureSession(c);
-      if (isCoach) {
-        // المدرب: نجهز الكاميرا والاتصال من البداية وننتظر رد المشترك
-        if (c.status === 'ringing') audio.ringback(true);
-        s.start().catch(() => {});
-      } else if (c.status === 'ringing') {
+      const iCalled = (c.caller || 'coach') === (isCoach ? 'coach' : 'member');
+      if (c.status === 'answered') begin(c);
+      else if (iCalled) {
+        // أنا المتصل: نغمة انتظار مثل شبكة الاتصالات
+        audio.ringback(true);
+        // المدرب يجهز الاتصال من البداية وينتظر رد المشترك، والمشترك يجهز الكاميرا بس
+        if (isCoach) begin(c); else if (c.kind !== 'audio') s.preview().catch(() => {});
+      } else {
+        // مكالمة واردة: رنّة الجهاز
         audio.ringtone(true);
         if (c.kind !== 'audio') s.preview().catch(() => {});
-      } else {
-        s.start().catch(() => {});
       }
     }).catch((e) => { setError(e.message); close(2000); });
     const off = realtime.on((ev) => { if (ev.type === 'call.update' && ev.call.id === id) update(ev.call); });
@@ -95,11 +113,11 @@ export default function CallScreen() {
       setNow(Date.now());
       if (c && c.status === 'ringing' && Date.now() - c.createdAt > 46000) {
         update({ ...c, status: 'missed' });
-        if (isCoach) api(`/calls/${id}/end`, { method: 'POST' }).catch(() => {});
+        if ((c.caller || 'coach') === (isCoach ? 'coach' : 'member')) api(`/calls/${id}/end`, { method: 'POST' }).catch(() => {});
       }
     }, 1000);
     return () => { alive = false; off(); clearInterval(t); session.current?.close(); };
-  }, [id, isCoach, update, ensureSession, close]);
+  }, [id, isCoach, update, ensureSession, close, begin]);
 
   // إذا الاتصال انقطع نهائياً ننهي المكالمة
   useEffect(() => {
@@ -114,7 +132,7 @@ export default function CallScreen() {
     try {
       const c = await api<Call>(`/calls/${id}/answer`, { method: 'POST' });
       update(c);
-      ensureSession(c).start().catch(() => {});
+      begin(c);
     } catch (e: any) { setError(e.message); close(); }
   };
   const hangup = async (action: 'decline' | 'end') => {
@@ -125,10 +143,20 @@ export default function CallScreen() {
 
   const s = sess;
   const connected = status === 'answered' && rtc?.status === 'connected';
+
+  // بمكالمة الفيديو: ضغطة على الشاشة تخفي/تظهر الأزرار، وتختفي لوحدها بعد 4 ثواني
+  const canHide = video && connected;
+  const showChrome = chrome || !canHide;
+  useEffect(() => { Animated.timing(fade, { toValue: showChrome ? 1 : 0, duration: 200, useNativeDriver: true }).start(); }, [showChrome, fade]);
+  useEffect(() => {
+    if (!canHide || !chrome) return;
+    hideT.current = setTimeout(() => setChrome(false), 4000);
+    return () => { if (hideT.current) clearTimeout(hideT.current); };
+  }, [canHide, chrome]);
   const elapsed = call?.answeredAt && status === 'answered' ? (now - call.answeredAt) / 1000 : 0;
   const statusText = error ? error
     : rtc?.status === 'failed' && rtc.error ? rtc.error
-    : status === 'ringing' ? (isCoach ? 'يرن…' : video ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة')
+    : status === 'ringing' ? (initiator ? 'يرن…' : video ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة')
     : status === 'answered' ? (rtc?.status === 'connected' ? fmtDuration(elapsed) : rtc?.status === 'reconnecting' ? 'إعادة الاتصال…' : 'جارٍ الربط…')
     : ENDED[status] || '';
 
@@ -145,7 +173,9 @@ export default function CallScreen() {
       {/* صوت الطرف الثاني بالمكالمة الصوتية أو لما كاميرته مطفأة (على الويب يحتاج عنصر للتشغيل) */}
       {connected && rtc?.remote && !showRemoteVideo ? <VideoStream stream={rtc.remote} style={{ width: 1, height: 1, opacity: 0, position: 'absolute' }} /> : null}
 
-      <View style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28, alignItems: 'center' }}>
+      {canHide ? <Pressable style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} onPress={() => setChrome((v) => !v)} accessibilityLabel={showChrome ? 'إخفاء الأزرار' : 'إظهار الأزرار'} /> : null}
+      <View pointerEvents="box-none" style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28, alignItems: 'center' }}>
+        <Animated.View pointerEvents={showChrome ? 'box-none' : 'none'} style={{ opacity: fade, alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
           <Ionicons name="lock-closed" size={12} color="#A1A1AA" />
           <T size={13} color="#D4D4D8">{video ? 'مكالمة فيديو' : 'مكالمة صوتية'} · عراق فيت</T>
@@ -167,6 +197,7 @@ export default function CallScreen() {
             <T size={13} color="#E4E4E7">{statusText}{rtc && !rtc.peerMic ? ' · المايك مكتوم' : ''}</T>
           </View>
         )}
+        </Animated.View>
 
         {/* صورتي الصغيرة */}
         {video && connected && small && (swap || rtc?.cam) ? (
@@ -176,10 +207,10 @@ export default function CallScreen() {
           </Pressable>
         ) : null}
 
-        <View style={{ marginTop: 'auto', width: '100%', paddingHorizontal: 18, gap: 22 }}>
-          {status === 'ringing' && !isCoach ? (
+        <Animated.View pointerEvents={showChrome ? 'box-none' : 'none'} style={{ marginTop: 'auto', width: '100%', paddingHorizontal: 18, gap: 22, opacity: fade }}>
+          {status === 'ringing' && !initiator ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-              <Ctl icon="close" label="رفض" danger big onPress={() => hangup('decline')} />
+              <Ctl icon="call" hangup label="رفض" danger big onPress={() => hangup('decline')} />
               <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
                 <Pressable onPress={answer} accessibilityRole="button" accessibilityLabel="رد"
                   style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
@@ -197,11 +228,11 @@ export default function CallScreen() {
                 <Ctl icon={rtc?.speaker ? 'volume-high' : 'volume-low'} label={rtc?.speaker ? 'سماعة خارجية' : 'السماعة'} on={!rtc?.speaker} onPress={() => s.toggleSpeaker()} />
               </View>
               <View style={{ alignItems: 'center' }}>
-                <Ctl icon="call" label={status === 'ringing' ? 'إلغاء' : 'إنهاء'} danger big onPress={() => hangup('end')} />
+                <Ctl icon="call" hangup label={status === 'ringing' ? 'إلغاء' : 'إنهاء'} danger big onPress={() => hangup('end')} />
               </View>
             </>
           ) : null}
-        </View>
+        </Animated.View>
       </View>
     </View>
   );

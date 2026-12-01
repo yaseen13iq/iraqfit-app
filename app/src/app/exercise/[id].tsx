@@ -3,18 +3,14 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { T, Card, Empty, Tag } from '@/components/ui';
 import { api, type Exercise } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
+import { ExercisePlayer } from '@/components/ExercisePlayer';
 
-function Player({ url, width }: { url: string; width: number }) {
-  const player = useVideoPlayer(url, (p) => { p.loop = true; });
-  return <VideoView player={player} style={{ width, height: width * 0.62, backgroundColor: '#000' }} nativeControls contentFit="contain" />;
-}
 
 export default function ExerciseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,7 +38,7 @@ export default function ExerciseDetail() {
       {!ex ? (error ? <Empty title="ما قدرنا نفتح التمرين" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
           <View style={{ backgroundColor: colors.ink, alignItems: 'center' }}>
-            {ex.videoUrl ? <Player url={ex.videoUrl} width={w} /> : (
+            {ex.videoUrl ? <ExercisePlayer url={ex.videoUrl} width={w} poster={ex.coverUrl} /> : (
               <View style={{ width: w, height: w * 0.62, alignItems: 'center', justifyContent: 'center' }}>
                 {ex.coverUrl ? <Image source={{ uri: ex.coverUrl }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
                 {!ex.coverUrl ? <T size={14} color="#A1A1AA">الفيديو قريباً</T> : null}

@@ -9,7 +9,7 @@ import { colors, fmtDate } from '@/lib/theme';
 export const inviteLink = (code: string) => `https://app.iraqfit.com/invite/${code}`;
 
 export function inviteMessage(name: string, code: string) {
-  return `هلا ${name.split(' ')[0]} 👋\nحمّل تطبيق عراق فيت وادخل بهذا الكود حتى نكمل المتابعة داخل التطبيق:\n\nالكود: ${code}\n${inviteLink(code)}\n\nالكود صالح ٧ أيام ولمرة وحدة.`;
+  return `هلا ${name.split(' ')[0]} 👋\nحمّل تطبيق عراق فيت وادخل بهذا الكود حتى نكمل المتابعة داخل التطبيق:\n\nالكود: ${code}\n${inviteLink(code)}\n\nالكود صالح 7 أيام ولمرة وحدة.`;
 }
 
 export function InviteCard({ name, code, expiresAt }: { name: string; code: string; expiresAt?: number }) {
@@ -26,7 +26,7 @@ export function InviteCard({ name, code, expiresAt }: { name: string; code: stri
   return (
     <Card dark style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T w="semibold" size={14} color="#A1A1AA">كود الدعوة{expiresAt ? ` · صالح لغاية ${fmtDate(expiresAt)}` : ' · صالح ٧ أيام'}</T>
+        <T w="semibold" size={14} color="#A1A1AA">كود الدعوة{expiresAt ? ` · صالح لغاية ${fmtDate(expiresAt)}` : ' · صالح 7 أيام'}</T>
       </View>
       <T w="bold" size={38} color="#fff" style={{ letterSpacing: 8, writingDirection: 'ltr', textAlign: 'center', lineHeight: 52 }} selectable>{code}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>

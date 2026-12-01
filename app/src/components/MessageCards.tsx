@@ -1,6 +1,7 @@
 // بطاقات الرسائل الخاصة: المكالمات، المواعيد، الموقع، التمرين، الاستبيان، الوزن
 import React from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { ActionSheetIOS, Linking, Platform, Pressable, View } from 'react-native';
+import { mapApps } from '@/lib/maps';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,7 +25,7 @@ export function kindLabel(m: Message) {
   }
 }
 
-const n1 = (v?: number | null) => (v === null || v === undefined ? '' : arNum(String(v)).replace('.', '٫'));
+const n1 = (v?: number | null) => (v === null || v === undefined ? '' : arNum(String(v)).replace('.', '.'));
 
 export function CallPill({ m, onCallBack }: { m: Message; onCallBack?: (kind: 'audio' | 'video') => void }) {
   const st = m.media?.status;
@@ -56,10 +57,18 @@ export function SystemCard({ m }: { m: Message }) {
   );
 }
 
-export function openMaps(lat: number, lng: number, label?: string) {
-  const q = encodeURIComponent(label || `${lat},${lng}`);
-  const url = Platform.OS === 'ios' ? `https://maps.apple.com/?ll=${lat},${lng}&q=${q}` : `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-  Linking.openURL(url).catch(() => {});
+// فتح الموقع: الآيفون يخيّرك بين خرائط آبل و Google Maps و Waze، والأندرويد يعرض كل تطبيقات الخرائط
+export async function openMaps(lat: number, lng: number, label?: string) {
+  const apps = await mapApps(lat, lng, label);
+  const web = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  if (Platform.OS === 'ios' && apps.length > 1) {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: label || 'فتح الموقع', message: 'اختر تطبيق الخرائط', options: [...apps.map((a) => a.label), 'إلغاء'], cancelButtonIndex: apps.length },
+      (i) => { if (i < apps.length) Linking.openURL(apps[i].url).catch(() => Linking.openURL(web)); }
+    );
+    return;
+  }
+  Linking.openURL(apps[0] ? apps[0].url : web).catch(() => Linking.openURL(web).catch(() => {}));
 }
 
 export function LocationCard({ m, mine }: { m: Message; mine: boolean }) {
@@ -126,7 +135,7 @@ export function SurveyCard({ m, mine }: { m: Message; mine: boolean }) {
 export function CheckinCard({ m, mine }: { m: Message; mine: boolean }) {
   const d = m.media || {};
   const diff = d.weight !== null && d.weight !== undefined && d.prevWeight !== null && d.prevWeight !== undefined ? Math.round((d.weight - d.prevWeight) * 10) / 10 : null;
-  const rows: [string, number | null | undefined][] = [['الخصر', d.waist], ['الصدر', d.chest], ['الورك', d.hips], ['الذراع', d.arm], ['الفخذ', d.thigh], ['الدهون٪', d.bodyFat]];
+  const rows: [string, number | null | undefined][] = [['الخصر', d.waist], ['الصدر', d.chest], ['الورك', d.hips], ['الذراع', d.arm], ['الفخذ', d.thigh], ['الدهون%', d.bodyFat]];
   const fg = mine ? '#fff' : colors.text;
   const sub = mine ? '#E0E0FF' : colors.muted;
   return (

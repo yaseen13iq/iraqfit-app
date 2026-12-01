@@ -80,36 +80,70 @@ export async function uploadAvatar(path: string, uri: string, contentType: strin
   return data;
 }
 
-// رفع فيديو كبير على أجزاء (١٠ ميغا لكل جزء) مع نسبة التقدّم
-export async function uploadLarge(uri: string, contentType: string, size: number, exerciseId: string, onProgress?: (p: number) => void, signal?: { cancelled: boolean }) {
+// رفع فيديو كبير على أجزاء (10 ميغا لكل جزء)، 4 أجزاء بنفس الوقت، مع نسبة التقدّم والإلغاء الفوري
+// بدون exerciseId: الفيديو يبقى محفوظ لحد ما ينحفظ التمرين (نرسل uploadId مع الحفظ)
+export type UploadHandle = { cancelled: boolean; cancel: () => void; uploadId?: string };
+export function newUploadHandle(): UploadHandle {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const h: UploadHandle & { ctl: AbortController | null } = {
+    cancelled: false, ctl,
+    cancel() {
+      if (h.cancelled) return;
+      h.cancelled = true;
+      try { ctl?.abort(); } catch {}
+      if (h.uploadId) api(`/coach/uploads/${h.uploadId}`, { method: 'DELETE' }).catch(() => {});
+    }
+  };
+  return h;
+}
+const CONCURRENCY = 4;
+export async function uploadLarge(uri: string, contentType: string, size: number, exerciseId: string | null, onProgress?: (p: number) => void, handle?: UploadHandle): Promise<any> {
+  const cancelled = () => !!handle?.cancelled;
+  const stop = () => new ApiError(0, 'cancelled', 'أُلغي الرفع');
   const start = await api<{ id: string; partSize: number; parts: number }>('/coach/uploads', { method: 'POST', body: { contentType, size } });
+  if (handle) handle.uploadId = start.id;
+  if (cancelled()) { api(`/coach/uploads/${start.id}`, { method: 'DELETE' }).catch(() => {}); throw stop(); }
+  const signal = (handle as any)?.ctl?.signal;
   const reader = await openChunkReader(uri, size);
   const parts: { partNumber: number; etag: string }[] = [];
-  try {
-    for (let i = 0; i < start.parts; i++) {
-      if (signal?.cancelled) throw new ApiError(0, 'cancelled', 'أُلغي الرفع');
-      const chunk = await reader.read(i * start.partSize, Math.min(start.partSize, size - i * start.partSize));
-      let tries = 0;
-      for (;;) {
-        try {
-          const res = await fetch(`${API_URL}/coach/uploads/${start.id}/${i + 1}`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/octet-stream' }, body: chunk as any });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || 'فشل رفع جزء من الفيديو');
-          parts.push({ partNumber: data.partNumber, etag: data.etag });
-          break;
-        } catch (e) {
-          if (++tries >= 3) throw e;
-          await new Promise((r) => setTimeout(r, 1500 * tries));
-        }
+  let next = 0, done = 0, dead = false;
+  const sendPart = async (i: number) => {
+    const chunk = await reader.read(i * start.partSize, Math.min(start.partSize, size - i * start.partSize));
+    let tries = 0;
+    for (;;) {
+      if (cancelled()) throw stop();
+      try {
+        const res = await fetch(`${API_URL}/coach/uploads/${start.id}/${i + 1}`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/octet-stream' }, body: chunk as any, signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || 'فشل رفع جزء من الفيديو');
+        parts.push({ partNumber: data.partNumber, etag: data.etag });
+        return;
+      } catch (e) {
+        if (cancelled()) throw stop();
+        if (++tries >= 4) throw e;
+        await new Promise((r) => setTimeout(r, 1200 * tries));
       }
-      onProgress?.((i + 1) / start.parts);
     }
+  };
+  const worker = async () => {
+    while (next < start.parts && !dead) {
+      if (cancelled()) throw stop();
+      const i = next++;
+      await sendPart(i);
+      done++;
+      onProgress?.(done / start.parts);
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, start.parts) }, worker));
     reader.close();
-    return await api<Exercise>(`/coach/uploads/${start.id}/complete`, { method: 'POST', body: { exerciseId, parts } });
+    if (cancelled()) throw stop();
+    return await api<any>(`/coach/uploads/${start.id}/complete`, { method: 'POST', body: { exerciseId: exerciseId || undefined, parts } });
   } catch (e) {
+    dead = true;
     reader.close();
     api(`/coach/uploads/${start.id}`, { method: 'DELETE' }).catch(() => {});
-    throw e;
+    throw cancelled() ? stop() : e;
   }
 }
 
@@ -132,10 +166,10 @@ export type Subscription = { id: string; plan: string; planLabel: string; starts
 export type Message = {
   id: string; memberId: string; senderId: string; fromCoach: boolean;
   kind: 'text' | 'image' | 'video' | 'audio' | 'file' | 'call' | 'system' | 'location' | 'exercise' | 'survey' | 'checkin';
-  body: string; replyTo: string | null; createdAt: number; editedAt?: number | null; broadcast?: boolean; mediaUrl?: string; deleted?: boolean;
+  body: string; replyTo: string | null; createdAt: number; editedAt?: number | null; broadcast?: boolean; mediaUrl?: string; deleted?: boolean; reactions?: { coach?: string; member?: string };
   media?: {
     type?: string; size?: number; name?: string; duration?: number; width?: number; height?: number; status?: string; kind?: string;
-    lat?: number; lng?: number; label?: string; exerciseId?: string; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
+    lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
     weight?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; arm?: number | null; thigh?: number | null; bodyFat?: number | null; prevWeight?: number | null; note?: string;
   };
   pending?: boolean; failed?: boolean;
@@ -148,10 +182,15 @@ export type Me = {
   id: string; role: 'coach' | 'member'; name: string; instagram?: string; createdAt: number;
   subscription?: Subscription | null; coach?: { name: string; online: boolean; avatarUrl?: string | null }; unread?: number; avatarUrl?: string | null;
   lastMessage?: { at: number; preview: string; fromCoach: boolean } | null; pinned?: Message | null; settings?: { lockMode: string };
+  privacy?: Privacy; prefs?: Prefs; permissions?: { canCall: boolean; canSaveMedia: boolean };
 };
+export type Privacy = { lastSeen: boolean; online: boolean; readReceipts: boolean };
+export type Prefs = { quickReaction?: string; reactions?: string[] };
+export type Presence = { online: boolean; lastSeen: number | null; hidden?: boolean };
+export type ConvSettings = { pinned: boolean; mutedUntil: number | null; callsBlocked: boolean; saveMedia: boolean };
 export type InboxItem = {
   id: string; name: string; tags: string[]; instagram?: string; avatarUrl?: string | null; lastMessageAt: number | null; preview: string | null; lastFromCoach: boolean;
-  unread: number; needsReply: boolean; isNew: boolean; subscription: { plan: string; planLabel: string; endsAt: number; state: string; daysLeft: number } | null;
+  unread: number; needsReply: boolean; isNew: boolean; pinned?: boolean; muted?: boolean; mutedUntil?: number | null; subscription: { plan: string; planLabel: string; endsAt: number; state: string; daysLeft: number } | null;
   flags: { type: 'expiring' | 'expired' | 'silent'; days?: number }[];
 };
-export type Call = { id: string; memberId: string; kind: 'audio' | 'video'; status: string; createdAt: number; answeredAt?: number; endedAt?: number; duration?: number; memberName?: string; avatarUrl?: string | null };
+export type Call = { id: string; memberId: string; kind: 'audio' | 'video'; status: string; caller?: 'coach' | 'member'; createdAt: number; answeredAt?: number; endedAt?: number; duration?: number; memberName?: string; avatarUrl?: string | null };

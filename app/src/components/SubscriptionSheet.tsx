@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { T, Button, inputStyle } from './ui';
 import { colors, arNum } from '@/lib/theme';
 
-export const PLAN_OPTIONS: [string, string][] = [['3m', '٣ أشهر'], ['6m', '٦ أشهر'], ['12m', 'سنة'], ['vip', 'VIP شهر']];
+export const PLAN_OPTIONS: [string, string][] = [['3m', '3 أشهر'], ['6m', '6 أشهر'], ['12m', 'سنة'], ['vip', 'VIP شهر']];
 
 export function PlanPicker({ value, onChange, dark }: { value: string; onChange: (v: string) => void; dark?: boolean }) {
   return (

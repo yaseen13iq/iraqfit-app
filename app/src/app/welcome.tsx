@@ -81,7 +81,7 @@ export default function Welcome() {
               accessibilityLabel="كود الدعوة"
               style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: code ? 26 : 18, letterSpacing: code ? 8 : 0, color: colors.text, writingDirection: 'ltr', textAlign: 'left', paddingVertical: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }}
             />
-            <T size={12} color={colors.muted}>{arNum(code.length)} من ٦</T>
+            <T size={12} color={colors.muted}>{arNum(code.length)} من 6</T>
           </Pressable>
           {error ? <T size={14} color={colors.danger}>{error}</T> : null}
         </View>

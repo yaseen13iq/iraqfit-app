@@ -20,7 +20,7 @@ export async function logEvent(env, memberId, type, detail) {
 
 export function fmtWhen(t) {
   try {
-    return new Intl.DateTimeFormat('ar-IQ', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+    return new Intl.DateTimeFormat('ar-IQ-u-nu-latn', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
   } catch {
     return new Date(t + 3 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
   }
@@ -76,7 +76,7 @@ export function registerFeatures(app, coach, h) {
   async function saveAvatar(c, userId) {
     const ct = (c.req.header('content-type') || '').split(';')[0].trim().toLowerCase();
     if (!IMAGE_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'اختر صورة');
-    if (Number(c.req.header('content-length') || 0) > 10 * 1024 * 1024) return err(c, 413, 'too_large', 'الصورة أكبر من ١٠ ميغا');
+    if (Number(c.req.header('content-length') || 0) > 10 * 1024 * 1024) return err(c, 413, 'too_large', 'الصورة أكبر من 10 ميغا');
     const key = `m/${userId}/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
     if (!obj || !obj.size) return err(c, 400, 'empty', 'الصورة فارغة');
@@ -339,20 +339,36 @@ export function registerFeatures(app, coach, h) {
     if (b.sets !== undefined) out.sets = clip(b.sets, 80);
     return out;
   }
+  // ربط فيديو مرفوع مسبقاً (اخترته قبل ما تكتب الاسم) بالتمرين
+  async function attachUpload(c, exerciseId, uploadId) {
+    if (!uploadId) return;
+    const up = await c.env.DB.prepare('SELECT * FROM uploads WHERE id = ? AND done_size IS NOT NULL').bind(String(uploadId)).first();
+    if (!up) return;
+    const e = await c.env.DB.prepare('SELECT video_key FROM exercises WHERE id = ?').bind(exerciseId).first();
+    if (e && e.video_key && e.video_key !== up.key) await c.env.MEDIA.delete(e.video_key);
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE exercises SET video_key = ?, video_type = ?, video_size = ?, updated_at = ? WHERE id = ?').bind(up.key, up.content_type, up.done_size, now(), exerciseId),
+      c.env.DB.prepare('DELETE FROM uploads WHERE id = ?').bind(up.id)
+    ]);
+  }
   coach.post('/exercises', async (c) => {
-    const f = exInput(await c.req.json().catch(() => ({})));
+    const body = await c.req.json().catch(() => ({}));
+    const f = exInput(body);
     if (!f.name) return err(c, 400, 'name_required', 'اكتب اسم التمرين');
     const e = { id: newId(), name: f.name, muscle: f.muscle || MUSCLES[0], type: f.type || EX_TYPES[0], description: f.description || '', sets: f.sets || '', created_at: now(), updated_at: now() };
     await c.env.DB.prepare('INSERT INTO exercises (id, name, muscle, type, description, sets, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(e.id, e.name, e.muscle, e.type, e.description, e.sets, e.created_at, e.updated_at).run();
-    return c.json(await exOut(c, e, true), 201);
+    await attachUpload(c, e.id, body.uploadId);
+    return c.json(await exOut(c, await c.env.DB.prepare('SELECT * FROM exercises WHERE id = ?').bind(e.id).first(), true), 201);
   });
   coach.patch('/exercises/:eid', async (c) => {
     const e = await c.env.DB.prepare('SELECT * FROM exercises WHERE id = ?').bind(c.req.param('eid')).first();
     if (!e) return err(c, 404, 'not_found', 'التمرين غير موجود');
-    const f = exInput(await c.req.json().catch(() => ({})));
+    const body = await c.req.json().catch(() => ({}));
+    const f = exInput(body);
     if (f.name === '') delete f.name;
     const keys = Object.keys(f);
     if (keys.length) await c.env.DB.prepare(`UPDATE exercises SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).bind(...keys.map((k) => f[k]), now(), e.id).run();
+    await attachUpload(c, e.id, body.uploadId);
     return c.json(await exOut(c, await c.env.DB.prepare('SELECT * FROM exercises WHERE id = ?').bind(e.id).first(), true));
   });
   coach.delete('/exercises/:eid', async (c) => {
@@ -370,19 +386,19 @@ export function registerFeatures(app, coach, h) {
     if (!IMAGE_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'اختر صورة');
     const key = `x/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
-    if (!obj || !obj.size || obj.size > 10 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الصورة أكبر من ١٠ ميغا'); }
+    if (!obj || !obj.size || obj.size > 10 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الصورة أكبر من 10 ميغا'); }
     if (e.cover_key) await c.env.MEDIA.delete(e.cover_key);
     await c.env.DB.prepare('UPDATE exercises SET cover_key = ?, updated_at = ? WHERE id = ?').bind(key, now(), e.id).run();
     return c.json({ coverUrl: await sign(c, key) });
   });
 
-  // رفع الفيديوهات الكبيرة على أجزاء (كل جزء ١٠ ميغا)
+  // رفع الفيديوهات الكبيرة على أجزاء (كل جزء 10 ميغا)
   coach.post('/uploads', async (c) => {
     const b = await c.req.json().catch(() => ({}));
     const ct = String(b.contentType || '').toLowerCase();
     const size = Number(b.size);
     if (!VIDEO_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'الفيديو لازم يكون MP4 أو MOV');
-    if (!(size > 0 && size <= MAX_VIDEO)) return err(c, 413, 'too_large', 'الفيديو أكبر من ١ قيقا');
+    if (!(size > 0 && size <= MAX_VIDEO)) return err(c, 413, 'too_large', 'الفيديو أكبر من 1 قيقا');
     const key = `x/${newId()}`;
     const mp = await c.env.MEDIA.createMultipartUpload(key, { httpMetadata: { contentType: ct } });
     const id = newId();
@@ -405,10 +421,16 @@ export function registerFeatures(app, coach, h) {
     if (!up) return err(c, 404, 'not_found', 'الرفع غير موجود');
     const b = await c.req.json().catch(() => ({}));
     const parts = Array.isArray(b.parts) ? b.parts.map((p) => ({ partNumber: Number(p.partNumber), etag: String(p.etag) })) : [];
-    const e = await c.env.DB.prepare('SELECT * FROM exercises WHERE id = ?').bind(String(b.exerciseId || '')).first();
-    if (!e) return err(c, 404, 'not_found', 'التمرين غير موجود');
+    if (up.done_size != null) return c.json({ uploadId: up.id, size: up.done_size });
+    const e = b.exerciseId ? await c.env.DB.prepare('SELECT * FROM exercises WHERE id = ?').bind(String(b.exerciseId)).first() : null;
+    if (b.exerciseId && !e) return err(c, 404, 'not_found', 'التمرين غير موجود');
     const mp = c.env.MEDIA.resumeMultipartUpload(up.key, up.upload_id);
     const obj = await mp.complete(parts.sort((a, z) => a.partNumber - z.partNumber));
+    if (!e) {
+      // الفيديو انرفع قبل حفظ التمرين: نحتفظ بيه لحد ما ينحفظ التمرين
+      await c.env.DB.prepare('UPDATE uploads SET done_size = ? WHERE id = ?').bind(obj.size, up.id).run();
+      return c.json({ uploadId: up.id, size: obj.size });
+    }
     if (e.video_key) await c.env.MEDIA.delete(e.video_key);
     await c.env.DB.batch([
       c.env.DB.prepare('UPDATE exercises SET video_key = ?, video_type = ?, video_size = ?, updated_at = ? WHERE id = ?').bind(up.key, up.content_type, obj.size, now(), e.id),
@@ -419,7 +441,8 @@ export function registerFeatures(app, coach, h) {
   coach.delete('/uploads/:uid', async (c) => {
     const up = await c.env.DB.prepare('SELECT * FROM uploads WHERE id = ?').bind(c.req.param('uid')).first();
     if (up) {
-      try { await c.env.MEDIA.resumeMultipartUpload(up.key, up.upload_id).abort(); } catch {}
+      if (up.done_size != null) await c.env.MEDIA.delete(up.key);
+      else { try { await c.env.MEDIA.resumeMultipartUpload(up.key, up.upload_id).abort(); } catch {} }
       await c.env.DB.prepare('DELETE FROM uploads WHERE id = ?').bind(up.id).run();
     }
     return c.json({ ok: true });
@@ -435,10 +458,10 @@ export function registerFeatures(app, coach, h) {
     if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
     const b = await c.req.json().catch(() => ({}));
     const cm = Math.round(Number(b.commitment)), rs = Math.round(Number(b.results));
-    if (!(cm >= 1 && cm <= 5 && rs >= 1 && rs <= 5)) return err(c, 400, 'bad_rating', 'اختر تقييم من ١ إلى ٥');
+    if (!(cm >= 1 && cm <= 5 && rs >= 1 && rs <= 5)) return err(c, 400, 'bad_rating', 'اختر تقييم من 1 إلى 5');
     const id = newId();
     await c.env.DB.prepare('INSERT INTO ratings (id, member_id, commitment, results, note, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, m.id, cm, rs, clip(b.note, 400), now()).run();
-    await logEvent(c.env, m.id, 'rating', `تقييم: الالتزام ${cm}/٥ · النتائج ${rs}/٥`);
+    await logEvent(c.env, m.id, 'rating', `تقييم: الالتزام ${cm}/5 · النتائج ${rs}/5`);
     return c.json({ id, commitment: cm, results: rs, note: clip(b.note, 400), createdAt: now() }, 201);
   });
 
@@ -633,7 +656,7 @@ export function registerFeatures(app, coach, h) {
   });
 }
 
-// ---------- مهام مجدولة (كل ١٥ دقيقة) ----------
+// ---------- مهام مجدولة (كل 15 دقيقة) ----------
 export async function runFeatureCron(env, { finishCall, callOut }) {
   const t = now();
   const out = {};
@@ -677,14 +700,14 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
       if (!u.joined_at) continue;
       const sub = pickSub(allSubs.filter((s) => s.user_id === u.id), t);
       const st = subStatus(sub, t);
-      // تنبيه المشترك قبل انتهاء الاشتراك بـ٣ أيام ويوم الانتهاء
+      // تنبيه المشترك قبل انتهاء الاشتراك بـ3 أيام ويوم الانتهاء
       if (slot(11) && st.state === 'active') {
-        if (st.daysLeft === 3 && await once(env, `exp3:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك قرب يخلص', body: 'باقي ٣ أيام على نهاية اشتراكك. راسل المدرب للتجديد.', data: { type: 'message' } });
+        if (st.daysLeft === 3 && await once(env, `exp3:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك قرب يخلص', body: 'باقي 3 أيام على نهاية اشتراكك. راسل المدرب للتجديد.', data: { type: 'message' } });
         if (st.daysLeft === 1 && await once(env, `exp1:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك ينتهي باچر', body: 'حتى تبقى المتابعة مستمرة، راسل المدرب للتجديد.', data: { type: 'message' } });
       }
       if (st.state !== 'active') continue;
       const plan = parsePlan(u.week_plan);
-      // تذكير بالتمرين: يوم تمرين، وما تمرّن من ٣ أيام أو أكثر
+      // تذكير بالتمرين: يوم تمرين، وما تمرّن من 3 أيام أو أكثر
       if (slot(18) && plan[weekday] && !plan[weekday].rest && isTrainingPlan(plan)) {
         const since = u.last_workout || u.joined_at;
         if (t - since >= 3 * DAY && await once(env, `neglect:${u.id}:${Math.floor(t / (3 * DAY))}`)) {
@@ -697,7 +720,7 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
       }
     }
   }
-  // ملخص المتابعة للمدرب الساعة ١٠ الصبح
+  // ملخص المتابعة للمدرب الساعة 10 الصبح
   if (slot(10) && await once(env, `coach-summary:${baghdadDay(t)}`)) {
     const req = await env.DB.prepare(`SELECT count(*) AS n FROM appointments WHERE status = 'requested'`).first();
     const due = await env.DB.prepare(`SELECT count(*) AS n FROM reminders WHERE done_at IS NULL AND at <= ?`).bind(t + DAY).first();

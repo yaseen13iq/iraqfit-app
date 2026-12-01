@@ -20,6 +20,7 @@ export function useChat(mode: Mode, memberId: string) {
   const [peerReadAt, setPeerReadAt] = useState(0);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  const [receipts, setReceipts] = useState(true);
   // عند فتح رسالة من البحث: نعرض نافذة حولها ونحدد الرسالة
   const [detached, setDetached] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -44,6 +45,7 @@ export function useChat(mode: Mode, memberId: string) {
       setHasMore(r.hasMore);
       setPeerReadAt(mode === 'member' ? r.coachReadAt : r.memberReadAt);
       setPinnedId(r.pinnedId);
+      setReceipts(r.receipts !== false);
       setDetached(false);
       markRead();
     } catch (e: any) {
@@ -77,7 +79,8 @@ export function useChat(mode: Mode, memberId: string) {
     } else if (ev.type === 'pin') {
       if (mode === 'member') setPinnedId(ev.message ? ev.message.id : null);
     } else if (ev.type === 'message.deleted') {
-      setMessages((prev) => prev.map((m) => (m.id === ev.id ? { ...m, deleted: true, body: '', mediaUrl: undefined, media: undefined } : m)));
+      // الرسالة المحذوفة تختفي من الطرفين
+      setMessages((prev) => prev.filter((m) => m.id !== ev.id));
     } else if (ev.type === 'message.updated' && ev.message.memberId === memberId) {
       setMessages((prev) => prev.map((m) => (m.id === ev.message.id ? ev.message : m)));
     }
@@ -132,9 +135,22 @@ export function useChat(mode: Mode, memberId: string) {
     return m;
   }, [mode, upsert]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = useCallback(async (id: string) => {
-    await api(editPath(id), { method: 'DELETE' });
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted: true, body: '', mediaUrl: undefined, media: undefined } : m)));
-  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+    let removed: Message | undefined;
+    setMessages((prev) => { removed = prev.find((m) => m.id === id); return prev.filter((m) => m.id !== id); });
+    try { await api(editPath(id), { method: 'DELETE' }); }
+    catch (e) { const r = removed; if (r) upsert(r); throw e; }
+  }, [mode, upsert]); // eslint-disable-line react-hooks/exhaustive-deps
+  // تفاعل (إيموجي) على رسالة: نفس الإيموجي مرة ثانية يشيله
+  const react = useCallback(async (m: Message, emoji: string | null) => {
+    const side = mode === 'coach' ? 'coach' : 'member';
+    const cur = m.reactions?.[side];
+    const next = emoji && cur !== emoji ? emoji : null;
+    const reactions = { ...(m.reactions || {}) };
+    if (next) reactions[side] = next; else delete reactions[side];
+    upsert({ ...m, reactions });
+    const path = mode === 'member' ? `/messages/${m.id}/react` : `/coach/messages/${m.id}/react`;
+    try { upsert(await api<Message>(path, { method: 'POST', body: { emoji: next } })); } catch { upsert(m); }
+  }, [mode, upsert]);
   const search = useCallback(async (q: string) => {
     const r = await api<{ items: Message[] }>(`${mode === 'member' ? '/messages/search' : `${base}/search`}?q=${encodeURIComponent(q)}`);
     return r.items;
@@ -149,8 +165,8 @@ export function useChat(mode: Mode, memberId: string) {
   }, [listPath]);
 
   const markDeleted = useCallback((id: string) => {
-    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, deleted: true, body: '', mediaUrl: undefined } : m)));
+    setMessages((prev) => prev.filter((m) => m.id !== id));
   }, []);
 
-  return { edit, remove, search, jumpTo, detached, highlight, markDeleted, messages, loading, error, hasMore, loadOlder, reload: load, send, retry, typing, notifyTyping, peerReadAt, pinnedId, setPinnedId, upsert };
+  return { receipts, react, edit, remove, search, jumpTo, detached, highlight, markDeleted, messages, loading, error, hasMore, loadOlder, reload: load, send, retry, typing, notifyTyping, peerReadAt, pinnedId, setPinnedId, upsert };
 }

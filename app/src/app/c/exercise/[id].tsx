@@ -1,4 +1,4 @@
-// إضافة أو تعديل تمرين بالمكتبة، مع رفع فيديو الشرح (حتى ١ قيقا)
+// إضافة أو تعديل تمرين بالمكتبة: تختار الفيديو أول شي ويبدأ يرفع فوراً، وتكمل الكتابة وهو يرفع
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as Haptics from 'expo-haptics';
 import { T, Card, Button, inputStyle } from '@/components/ui';
-import { api, uploadAvatar, uploadLarge, type Exercise } from '@/lib/api';
+import { api, uploadAvatar, uploadLarge, newUploadHandle, type Exercise, type UploadHandle } from '@/lib/api';
+import { videoThumb } from '@/lib/media';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtSize, arNum } from '@/lib/theme';
 
@@ -33,7 +35,16 @@ export default function ExerciseEditor() {
   const [f, setF] = useState({ name: '', muscle: 'صدر', type: 'حديد', sets: '', description: '' });
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
-  const cancel = useRef({ cancelled: false });
+  const [local, setLocal] = useState<{ uri: string; size: number; thumb: string | null } | null>(null);
+  const [pendingUpload, setPendingUpload] = useState<string | null>(null);
+  const handle = useRef<UploadHandle | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const savedRef = useRef(false);
+  // إذا طلعت بدون حفظ: نلغي الرفع ونمسح الفيديو اللي ما انربط بتمرين
+  useEffect(() => () => {
+    handle.current?.cancel();
+    if (pendingRef.current && !savedRef.current) api(`/coach/uploads/${pendingRef.current}`, { method: 'DELETE' }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     api<any>('/exercises').then((r) => setMeta({ muscles: r.muscles, types: r.types })).catch(() => {});
@@ -43,40 +54,61 @@ export default function ExerciseEditor() {
   // نحفظ البيانات أولاً (حتى يصير عندنا رقم للتمرين قبل رفع الفيديو)
   const ensureSaved = async (): Promise<Exercise | null> => {
     if (!f.name.trim()) { notice('اكتب اسم التمرين أولاً'); return null; }
+    const body = { ...f, uploadId: pendingRef.current || undefined };
     const e = ex
-      ? await api<Exercise>(`/coach/exercises/${ex.id}`, { method: 'PATCH', body: f })
-      : await api<Exercise>('/coach/exercises', { method: 'POST', body: f });
+      ? await api<Exercise>(`/coach/exercises/${ex.id}`, { method: 'PATCH', body })
+      : await api<Exercise>('/coach/exercises', { method: 'POST', body });
+    if (pendingRef.current) { pendingRef.current = null; setPendingUpload(null); }
     setEx(e);
     return e;
   };
 
   const save = async () => {
     setBusy(true);
-    try { const e = await ensureSaved(); if (e) { if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice('ما انحفظ', e.message); } finally { setBusy(false); }
+    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice('ما انحفظ', e.message); } finally { setBusy(false); }
   };
 
   const pickVideo = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { notice('الصلاحية مطلوبة', 'فعّل الوصول للصور والفيديو من الإعدادات'); return; }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1, videoMaxDuration: 600 });
+    // بالآيفون نحوّل الفيديو لـ 1080p حتى يصغر حجمه ويرفع أسرع (فيديو 4K يصير أصغر بكثير)
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1, videoMaxDuration: 600, videoExportPreset: ImagePicker.VideoExportPreset.H264_1920x1080 });
     if (r.canceled || !r.assets?.length) return;
     const a = r.assets[0];
     let size = a.fileSize || 0;
     if (!size) { try { size = (await (await fetch(a.uri)).blob()).size; } catch {} }
     if (!size) { notice('ما قدرنا نقرأ حجم الفيديو'); return; }
-    if (size > 1024 * 1024 * 1024) { notice('الفيديو كبير', 'أقصى حجم ١ قيقا'); return; }
+    if (size > 1024 * 1024 * 1024) { notice('الفيديو كبير', 'أقصى حجم 1 قيقا'); return; }
+    // إذا كان في رفع قديم ما انحفظ نمسحه
+    handle.current?.cancel();
+    if (pendingRef.current) { api(`/coach/uploads/${pendingRef.current}`, { method: 'DELETE' }).catch(() => {}); pendingRef.current = null; setPendingUpload(null); }
+    setLocal({ uri: a.uri, size, thumb: null });
+    videoThumb(a.uri, `local-${a.uri}`).then((t) => setLocal((l) => (l && l.uri === a.uri ? { ...l, thumb: t } : l))).catch(() => {});
+    const h = newUploadHandle();
+    handle.current = h;
+    setProgress(0);
     try {
-      const e = await ensureSaved();
-      if (!e) return;
-      cancel.current = { cancelled: false };
-      setProgress(0);
       const type = a.mimeType && a.mimeType.startsWith('video/') ? a.mimeType : 'video/mp4';
-      const out = await uploadLarge(a.uri, type, size, e.id, setProgress, cancel.current);
-      setEx(out);
-      notice('انرفع الفيديو', fmtSize(size));
+      const out = await uploadLarge(a.uri, type, size, ex?.id || null, (p) => { if (!h.cancelled) setProgress(p); }, h);
+      if (h.cancelled) return;
+      if (out && out.uploadId) { pendingRef.current = out.uploadId; setPendingUpload(out.uploadId); }
+      else { setEx(out); setLocal(null); }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {
-      if (e.code !== 'cancelled') notice('ما انرفع الفيديو', e.message);
-    } finally { setProgress(null); }
+      if (e.code !== 'cancelled' && !h.cancelled) { notice('ما انرفع الفيديو', e.message); setLocal(null); }
+    } finally { if (handle.current === h) { handle.current = null; setProgress(null); } }
+  };
+  const cancelUpload = () => {
+    // إلغاء فوري: نوقف كل الأجزاء ونرجع الشاشة مثل ما كانت
+    handle.current?.cancel();
+    handle.current = null;
+    setProgress(null);
+    setLocal(null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  };
+  const removePending = () => {
+    if (pendingRef.current) api(`/coach/uploads/${pendingRef.current}`, { method: 'DELETE' }).catch(() => {});
+    pendingRef.current = null; setPendingUpload(null); setLocal(null);
   };
 
   const pickCover = async () => {
@@ -111,13 +143,27 @@ export default function ExerciseEditor() {
           <T w="bold" size={28} style={{ lineHeight: 40 }}>{isNew && !ex ? 'تمرين جديد' : 'تعديل التمرين'}</T>
 
           <Card style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: ex?.hasVideo ? colors.successSoft : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={ex?.hasVideo ? 'checkmark-circle' : 'videocam'} size={26} color={ex?.hasVideo ? colors.success : colors.accent} />
+            {local ? (
+              <View style={{ height: 180, borderRadius: 14, backgroundColor: colors.ink, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+                {local.thumb ? <Image source={{ uri: local.thumb }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
+                {progress !== null ? (
+                  <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+                    <T w="bold" size={16} color="#fff">{arNum(Math.round(progress * 100))}%</T>
+                  </View>
+                ) : <Ionicons name="checkmark-circle" size={54} color="#fff" />}
               </View>
+            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              {!local ? (
+                <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: ex?.hasVideo ? colors.successSoft : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={ex?.hasVideo ? 'checkmark-circle' : 'videocam'} size={26} color={ex?.hasVideo ? colors.success : colors.accent} />
+                </View>
+              ) : null}
               <View style={{ flex: 1 }}>
                 <T w="semibold" size={16}>فيديو الشرح</T>
-                <T size={13} color={colors.muted}>{progress !== null ? `جاري الرفع… ${arNum(Math.round(progress * 100))}٪` : ex?.hasVideo ? `مرفوع · ${fmtSize(ex.videoSize)}` : 'MP4 أو MOV، لحد ١ قيقا'}</T>
+                <T size={13} color={colors.muted}>
+                  {progress !== null ? `جاري الرفع… ${fmtSize(local?.size)} · تقدر تكمل الكتابة` : pendingUpload ? `انرفع ✓ · ${fmtSize(local?.size)} · اكتب الاسم واحفظ` : ex?.hasVideo ? `مرفوع · ${fmtSize(ex.videoSize)}` : 'ابدأ بالفيديو، ويرفع وأنت تكتب التفاصيل'}
+                </T>
               </View>
             </View>
             {progress !== null ? (
@@ -125,10 +171,15 @@ export default function ExerciseEditor() {
                 <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.bg, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.max(3, progress * 100)}%`, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
                 </View>
-                <Pressable onPress={() => { cancel.current.cancelled = true; }} accessibilityRole="button" style={{ alignSelf: 'center' }}><T w="semibold" size={14} color={colors.danger}>إلغاء الرفع</T></Pressable>
+                <Button title="إلغاء الرفع" kind="danger" onPress={cancelUpload} />
               </>
+            ) : pendingUpload ? (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button title="تبديل الفيديو" kind="light" style={{ flex: 1, backgroundColor: colors.bg }} onPress={pickVideo} />
+                <Button title="إزالة" kind="danger" style={{ flex: 1 }} onPress={removePending} />
+              </View>
             ) : (
-              <Button title={ex?.hasVideo ? 'تبديل الفيديو' : 'اختيار فيديو'} kind="light" style={{ backgroundColor: colors.bg }} onPress={pickVideo} />
+              <Button title={ex?.hasVideo ? 'تبديل الفيديو' : 'اختيار فيديو'} kind={ex?.hasVideo ? 'light' : 'accent'} style={ex?.hasVideo ? { backgroundColor: colors.bg } : undefined} onPress={pickVideo} />
             )}
           </Card>
 
@@ -155,7 +206,7 @@ export default function ExerciseEditor() {
           </View>
           <View style={{ gap: 6 }}>
             <T w="semibold" size={13} color="#5F6068">المجموعات والتكرار</T>
-            <TextInput value={f.sets} onChangeText={(v) => setF({ ...f, sets: v })} placeholder="مثال: ٤ × ٨-١٢" placeholderTextColor={colors.faint} maxLength={80}
+            <TextInput value={f.sets} onChangeText={(v) => setF({ ...f, sets: v })} placeholder="مثال: 4 × 8-12" placeholderTextColor={colors.faint} maxLength={80}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 50 }]} />
           </View>
           <View style={{ gap: 6 }}>
@@ -163,7 +214,7 @@ export default function ExerciseEditor() {
             <TextInput value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline placeholder="الوضعية، التنفس، الأخطاء الشائعة…" placeholderTextColor={colors.faint} maxLength={3000}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, padding: 14, minHeight: 130, textAlignVertical: 'top' }]} />
           </View>
-          <Button title="حفظ" onPress={save} loading={busy} disabled={!f.name.trim() || progress !== null} />
+          <Button title={progress !== null ? `انتظر يكمل رفع الفيديو… ${arNum(Math.round(progress * 100))}%` : 'حفظ'} onPress={save} loading={busy} disabled={!f.name.trim() || progress !== null} />
           {ex ? <Button title="حذف التمرين" kind="danger" onPress={remove} /> : null}
         </ScrollView>
       )}

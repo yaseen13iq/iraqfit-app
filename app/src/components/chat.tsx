@@ -1,161 +1,166 @@
+/* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // شاشة المحادثة المشتركة بين المشترك والمدرب
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
-import * as DocumentPicker from 'expo-document-picker';
-import * as WebBrowser from 'expo-web-browser';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, RecordingPresets, AudioModule, setAudioModeAsync } from 'expo-audio';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { T, Avatar, inputStyle } from './ui';
 import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import type { Message } from '@/lib/api';
-import { useChat, type Outgoing } from '@/lib/useChat';
-import * as Location from 'expo-location';
+import { useChat } from '@/lib/useChat';
+import { useSession } from '@/lib/session';
 import { CallPill, SystemCard, LocationCard, ExerciseCard, SurveyCard, CheckinCard, kindLabel } from './MessageCards';
-import { ExercisePicker } from './ExercisePicker';
 import { notice, confirm } from '@/lib/confirm';
+import { shareFile, videoThumb } from '@/lib/media';
+import { Composer } from './chat/Composer';
+import { VoicePlayer } from './chat/VoicePlayer';
+import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
 
-const WAVE = [6, 11, 17, 9, 19, 14, 7, 16, 20, 12, 6, 14, 18, 10, 5, 13, 17, 9, 14, 7, 12, 18, 13, 8];
+export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '💪'];
 
-function VoicePlayer({ url, duration, mine }: { url?: string; duration?: number; mine: boolean }) {
-  const player = useAudioPlayer(null);
-  const status = useAudioPlayerStatus(player);
-  const [loaded, setLoaded] = useState(false);
-  const total = status.duration || duration || 0;
-  const progress = total ? Math.min(1, (status.currentTime || 0) / total) : 0;
-  const toggle = async () => {
-    if (!url) return;
-    if (!loaded) { player.replace({ uri: url }); setLoaded(true); }
-    if (status.playing) player.pause();
-    else {
-      if (status.didJustFinish || (total && status.currentTime >= total - 0.2)) player.seekTo(0);
-      await setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-      player.play();
-    }
-  };
-  const fg = mine ? colors.white : colors.accent;
+function VideoThumb({ m, onOpen }: { m: Message; onOpen: (poster: string | null) => void }) {
+  const [thumb, setThumb] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    videoThumb(m.mediaUrl, m.id).then((u) => { if (alive) setThumb(u); });
+    return () => { alive = false; };
+  }, [m.mediaUrl, m.id, m.pending]);
+  const w = 230;
+  const h = m.media?.width && m.media?.height ? Math.min(300, Math.max(130, (w * m.media.height) / m.media.width)) : 160;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 220 }}>
-      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? 'إيقاف البصمة' : 'تشغيل البصمة'}
-        style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: mine ? 'rgba(255,255,255,0.2)' : colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={status.playing ? 'pause' : 'play'} size={18} color={colors.white} />
-      </Pressable>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2, height: 26, direction: 'ltr' }}>
-        {WAVE.map((h, i) => (
-          <View key={i} style={{ flex: 1, height: h, borderRadius: 2, backgroundColor: i / WAVE.length <= progress ? fg : mine ? 'rgba(255,255,255,0.35)' : '#C4C4CE' }} />
-        ))}
+    <Pressable onPress={() => m.mediaUrl && onOpen(thumb)} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو"
+      style={{ width: w, height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1C1C22', alignItems: 'center', justifyContent: 'center' }}>
+      {thumb ? <Image source={{ uri: thumb }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
+      <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' }}>
+        {m.pending ? <ActivityIndicator color="#fff" /> : <Ionicons name="play" size={26} color="#fff" style={{ marginLeft: 3 }} />}
       </View>
-      <T size={12} color={mine ? '#E0E0FF' : colors.muted}>{fmtDuration(status.playing || status.currentTime ? status.currentTime : total)}</T>
+      {m.media?.duration ? (
+        <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
+          <T w="semibold" size={12} color="#fff">{fmtDuration(m.media.duration)}</T>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function Reactions({ r, mine, onPress }: { r?: Message['reactions']; mine: boolean; onPress: (e: string) => void }) {
+  const list = [r?.coach, r?.member].filter(Boolean) as string[];
+  if (!list.length) return null;
+  const grouped = list.reduce((a: Record<string, number>, e) => { a[e] = (a[e] || 0) + 1; return a; }, {});
+  return (
+    <View style={{ flexDirection: 'row', gap: 4, marginTop: -6, alignSelf: mine ? 'flex-start' : 'flex-end', ...(mine ? dir.start(6) : dir.end(6)) }}>
+      {Object.entries(grouped).map(([e, n]) => (
+        <Pressable key={e} onPress={() => onPress(e)} accessibilityRole="button" accessibilityLabel={`تفاعل ${e}`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: colors.card, borderRadius: 13, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1, borderColor: colors.line, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
+          <T size={14}>{e}</T>
+          {n > 1 ? <T w="semibold" size={11} color={colors.muted}>{n}</T> : null}
+        </Pressable>
+      ))}
     </View>
   );
 }
 
-function VideoModal({ url, onClose }: { url: string; onClose: () => void }) {
-  const player = useVideoPlayer(url, (p) => { p.play(); });
-  return (
-    <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait']}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <VideoView player={player} style={{ flex: 1 }} nativeControls contentFit="contain" />
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" style={{ position: 'absolute', top: 54, ...dir.end(16), width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={26} color="#fff" />
-        </Pressable>
-      </View>
-    </Modal>
-  );
-}
-
-function ImageModal({ url, onClose }: { url: string; onClose: () => void }) {
-  return (
-    <Modal visible animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
-        <Image source={{ uri: url }} style={{ flex: 1 }} contentFit="contain" />
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" style={{ position: 'absolute', top: 54, ...dir.end(16), width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={26} color="#fff" />
-        </Pressable>
-      </View>
-    </Modal>
-  );
-}
-
-function Bubble({ m, mine, quoted, read, highlight, onLong, onOpenImage, onOpenVideo, onRetry, onCallBack }: {
-  m: Message; mine: boolean; quoted?: Message | null; read: boolean; highlight?: boolean;
-  onLong: (m: Message) => void; onOpenImage: (u: string) => void; onOpenVideo: (u: string) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void;
+function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, onRetry, onCallBack, onDouble, onReact }: {
+  m: Message; mine: boolean; quoted?: Message | null; read: boolean; receipts: boolean; highlight?: boolean;
+  onLong: (m: Message) => void; onOpen: (v: ViewerItem) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void; onDouble: (m: Message) => void; onReact: (m: Message, e: string) => void;
 }) {
+  const lastTap = useRef(0);
+  const single = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pop = useRef(new Animated.Value(1)).current;
+  if (m.kind === 'call') return <CallPill m={m} onCallBack={onCallBack} />;
+  if (m.kind === 'system') return <SystemCard m={m} />;
+
   const bg = mine ? colors.accent : colors.bubble;
   const fg = mine ? colors.white : colors.text;
   const align = mine ? 'flex-start' : 'flex-end';
   const corner = mine ? dir.bottomStart(6) : dir.bottomEnd(6);
-  if (m.kind === 'call') return <CallPill m={m} onCallBack={onCallBack} />;
-  if (m.kind === 'system') return <SystemCard m={m} />;
+  const media = m.kind === 'image' || m.kind === 'video';
+
+  // ضغطتين = تفاعل سريع، وضغطة وحدة تفتح الصورة/الفيديو
+  const press = (open?: () => void) => {
+    const t = Date.now();
+    if (t - lastTap.current < 280) {
+      lastTap.current = 0;
+      if (single.current) { clearTimeout(single.current); single.current = null; }
+      Animated.sequence([Animated.timing(pop, { toValue: 0.94, duration: 80, useNativeDriver: true }), Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 4 })]).start();
+      onDouble(m);
+      return;
+    }
+    lastTap.current = t;
+    if (open) single.current = setTimeout(() => { single.current = null; open(); }, 260);
+  };
+
   const meta = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }}>
-      {m.editedAt && !m.deleted ? <T size={11} color={mine ? '#E0E0FF' : colors.faint}>معدّلة ·</T> : null}
-      <T size={11} color={mine ? '#E0E0FF' : colors.faint}>{fmtTime(m.createdAt)}</T>
-      {mine ? (m.pending ? <Ionicons name="time-outline" size={12} color="#E0E0FF" /> : m.failed ? null : <Ionicons name={read ? 'checkmark-done' : 'checkmark'} size={14} color={read ? '#A5F3FC' : '#E0E0FF'} />) : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2, direction: 'ltr' }}>
+      {m.editedAt ? <T size={11} color={mine ? 'rgba(255,255,255,0.75)' : colors.faint}>معدّلة</T> : null}
+      <T size={11} color={media ? '#fff' : mine ? 'rgba(255,255,255,0.8)' : colors.faint}>{fmtTime(m.createdAt)}</T>
+      {mine ? (m.pending ? <Ionicons name="time-outline" size={12} color="#E0E0FF" /> : m.failed ? null
+        : <Ionicons name={receipts && read ? 'checkmark-done' : 'checkmark'} size={15} color={receipts && read ? '#A5F3FC' : media ? '#fff' : 'rgba(255,255,255,0.85)'} />) : null}
     </View>
   );
+
   let content: React.ReactNode;
-  if (m.deleted) content = <T size={15} color={mine ? '#E0E0FF' : colors.faint} style={{ fontStyle: 'italic' }}>رسالة محذوفة</T>;
-  else if (m.kind === 'image') {
-    const w = 210, h = m.media?.width && m.media?.height ? Math.min(280, Math.max(140, (w * m.media.height) / m.media.width)) : 240;
+  let open: (() => void) | undefined;
+  if (m.kind === 'image') {
+    const w = 230, h = m.media?.width && m.media?.height ? Math.min(320, Math.max(140, (w * m.media.height) / m.media.width)) : 240;
+    open = () => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'image', mime: m.media?.type });
     content = (
-      <Pressable onPress={() => m.mediaUrl && onOpenImage(m.mediaUrl)} accessibilityLabel="فتح الصورة">
-        <Image source={{ uri: m.mediaUrl }} style={{ width: w, height: h, borderRadius: 16, backgroundColor: '#E8E8EE' }} contentFit="cover" transition={150} />
-      </Pressable>
+      <View>
+        <Image source={{ uri: m.mediaUrl }} style={{ width: w, height: h, borderRadius: 18, backgroundColor: '#E8E8EE' }} contentFit="cover" transition={150} recyclingKey={m.id} />
+        <View style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
+      </View>
     );
   } else if (m.kind === 'video') {
     content = (
-      <Pressable onPress={() => m.mediaUrl && onOpenVideo(m.mediaUrl)} accessibilityLabel="تشغيل الفيديو"
-        style={{ width: 210, height: 150, borderRadius: 16, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="play" size={24} color={colors.ink} />
-        </View>
-        {m.media?.duration ? <T size={12} color="#fff" style={{ position: 'absolute', bottom: 8, ...dir.end(10) }}>{fmtDuration(m.media.duration)}</T> : null}
-      </Pressable>
+      <View>
+        <VideoThumb m={m} onOpen={(poster) => press(() => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'video', mime: m.media?.type, poster }))} />
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
+      </View>
     );
-  } else if (m.kind === 'audio') content = <VoicePlayer url={m.mediaUrl} duration={m.media?.duration} mine={mine} />;
+  } else if (m.kind === 'audio') content = <VoicePlayer id={m.id} url={m.mediaUrl} duration={m.media?.duration} mine={mine} />;
   else if (m.kind === 'file') {
+    open = () => m.mediaUrl && shareFile(m.mediaUrl, m.media?.type, m.media?.name).catch(() => {});
     content = (
-      <Pressable onPress={() => m.mediaUrl && WebBrowser.openBrowserAsync(m.mediaUrl)} accessibilityLabel="فتح الملف"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: mine ? 'rgba(255,255,255,0.15)' : colors.card, borderRadius: 14, padding: 10, width: 230 }}>
-        <View style={{ width: 38, height: 44, borderRadius: 9, backgroundColor: mine ? 'rgba(255,255,255,0.2)' : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <T w="bold" size={10} color={mine ? colors.white : colors.accent}>PDF</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 236 }}>
+        <View style={{ width: 44, height: 50, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,0.22)' : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="document-text" size={22} color={mine ? '#fff' : colors.accent} />
+          <T w="bold" size={9} color={mine ? colors.white : colors.accent}>PDF</T>
         </View>
         <View style={{ flex: 1 }}>
           <T w="semibold" size={14} color={fg} numberOfLines={2}>{m.body || m.media?.name || 'ملف'}</T>
-          <T size={12} color={mine ? '#E0E0FF' : colors.muted}>{fmtSize(m.media?.size)}</T>
+          <T size={12} color={mine ? 'rgba(255,255,255,0.8)' : colors.muted}>{fmtSize(m.media?.size)} · اضغط للفتح</T>
         </View>
-      </Pressable>
+      </View>
     );
   } else if (m.kind === 'location') content = <LocationCard m={m} mine={mine} />;
   else if (m.kind === 'exercise') content = <ExerciseCard m={m} mine={mine} />;
   else if (m.kind === 'survey') content = <SurveyCard m={m} mine={mine} />;
   else if (m.kind === 'checkin') content = <CheckinCard m={m} mine={mine} />;
-  else content = <T size={16} color={fg} selectable>{m.body}</T>;
+  else content = <T size={16.5} color={fg} selectable={Platform.OS === 'web'} style={{ lineHeight: 24 }}>{m.body}</T>;
 
   return (
-    <View style={{ alignSelf: align, maxWidth: '80%', marginVertical: 2, borderRadius: 24, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>
-      <Pressable onLongPress={() => !m.pending && onLong(m)} delayLongPress={300}
-        style={[{ backgroundColor: m.kind === 'image' && !m.deleted ? 'transparent' : bg, borderRadius: 22, paddingHorizontal: m.kind === 'image' ? 0 : 12, paddingVertical: m.kind === 'image' ? 0 : 8, opacity: m.pending ? 0.7 : 1 }, m.kind === 'image' ? null : corner]}>
-        {quoted ? (
-          <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.15)' : colors.card, borderRadius: 12, padding: 7, marginBottom: 6 }}>
-            <View style={{ width: 3, borderRadius: 2, backgroundColor: mine ? colors.white : colors.accent }} />
-            <View style={{ flex: 1 }}>
-              <T w="semibold" size={12} color={mine ? colors.white : colors.accent}>{quoted.fromCoach ? 'المدرب' : 'المشترك'}</T>
-              <T size={12} color={mine ? '#E0E0FF' : colors.muted} numberOfLines={1}>{kindLabel(quoted)}</T>
+    <View style={{ alignSelf: align, maxWidth: '82%', marginVertical: m.reactions && (m.reactions.coach || m.reactions.member) ? 4 : 1.5 }}>
+      <Animated.View style={{ transform: [{ scale: pop }], borderRadius: 22, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>
+        <Pressable onPress={() => press(open)} onLongPress={() => !m.pending && onLong(m)} delayLongPress={280}
+          style={[{ backgroundColor: media ? 'transparent' : bg, borderRadius: 20, paddingHorizontal: media ? 0 : 12, paddingTop: media ? 0 : 7, paddingBottom: media ? 0 : 6, opacity: m.pending ? 0.75 : 1 }, media ? null : corner]}>
+          {quoted ? (
+            <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : 'rgba(79,70,229,0.08)', borderRadius: 10, padding: 7, marginBottom: 6, marginTop: media ? 0 : 2 }}>
+              <View style={{ width: 3, borderRadius: 2, backgroundColor: mine ? colors.white : colors.accent }} />
+              <View style={{ flex: 1 }}>
+                <T w="semibold" size={12} color={mine ? colors.white : colors.accent}>{quoted.fromCoach ? 'المدرب' : 'المشترك'}</T>
+                <T size={12} color={mine ? 'rgba(255,255,255,0.85)' : colors.muted} numberOfLines={1}>{kindLabel(quoted)}</T>
+              </View>
             </View>
-          </View>
-        ) : null}
-        {content}
-        {m.kind !== 'image' ? meta : null}
-      </Pressable>
-      {m.kind === 'image' ? meta : null}
+          ) : null}
+          {content}
+          {media ? null : meta}
+        </Pressable>
+      </Animated.View>
+      <Reactions r={m.reactions} mine={mine} onPress={(e) => onReact(m, e)} />
       {m.failed ? (
         <Pressable onPress={() => onRetry(m)} style={{ alignSelf: mine ? 'flex-start' : 'flex-end', flexDirection: 'row', gap: 4, alignItems: 'center', paddingVertical: 4 }}>
           <Ionicons name="alert-circle" size={14} color={colors.danger} />
@@ -166,251 +171,137 @@ function Bubble({ m, mine, quoted, read, highlight, onLong, onOpenImage, onOpenV
   );
 }
 
-function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit }: {
-  mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
-  editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>;
-}) {
-  const insets = useSafeAreaInsets();
-  const [text, setText] = useState('');
-  const [menu, setMenu] = useState(false);
-  const [picker, setPicker] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const [editText, setEditText] = useState<{ id: string; text: string } | null>(null);
-  // عند بدء التعديل نعبي النص الحالي
-  const editValue = editing ? (editText && editText.id === editing.id ? editText.text : editing.body) : '';
-  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000 });
-  const rec = useAudioRecorderState(recorder, 250);
-  const [recording, setRecording] = useState(false);
-
-  if (disabled) {
-    return (
-      <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, alignItems: 'center' }}>
-        <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{disabledText}</T>
-      </View>
-    );
-  }
-
-  const sendLocation = async () => {
-    setMenu(false);
-    const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
-    if (!perm || !perm.granted) { notice('الصلاحية مطلوبة', 'فعّل الموقع للتطبيق من الإعدادات حتى ترسل موقعك'); return; }
-    setLocating(true);
-    try {
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      let label = '';
-      if (Platform.OS !== 'web') {
-        const g = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }).catch(() => []);
-        const a = g && g[0];
-        if (a) label = [a.district || a.street || a.name, a.city || a.subregion].filter(Boolean).join('، ');
-      }
-      if (!(await confirm('إرسال موقعك الحالي؟', label || 'راح يوصل موقعك للمدرب بالمحادثة.', 'إرسال'))) return;
-      await onSend({ kind: 'location', lat: pos.coords.latitude, lng: pos.coords.longitude, label: label || 'موقعي الحالي', replyTo: replyTo?.id });
-      onCancelReply();
-    } catch (e: any) {
-      notice('ما قدرنا نحدد موقعك', e?.message || 'جرّب مرة ثانية');
-    } finally { setLocating(false); }
-  };
-
-  const saveEdit = async () => {
-    if (!editing) return;
-    const body = editValue.trim();
-    if (!body || body === editing.body) { onCancelEdit(); setEditText(null); return; }
-    try { await onSaveEdit(editing, body); onCancelEdit(); setEditText(null); } catch (e: any) { notice('ما تعدّلت', e.message); }
-  };
-
-  if (editing) {
-    return (
-      <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingBottom: Math.max(10, insets.bottom) }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 10 }}>
-          <Ionicons name="pencil" size={16} color={colors.accent} />
-          <View style={{ flex: 1 }}>
-            <T w="semibold" size={12} color={colors.accent}>تعديل الرسالة</T>
-            <T size={13} color={colors.muted} numberOfLines={1}>{editing.body}</T>
-          </View>
-          <Pressable onPress={() => { onCancelEdit(); setEditText(null); }} accessibilityRole="button" accessibilityLabel="إلغاء التعديل" hitSlop={10}><Ionicons name="close" size={20} color={colors.muted} /></Pressable>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingHorizontal: 8, paddingTop: 8 }}>
-          <TextInput value={editValue} onChangeText={(v) => setEditText({ id: editing.id, text: v })} autoFocus multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
-            style={[inputStyle, { flex: 1, minHeight: 40, maxHeight: 120, borderRadius: 20, borderWidth: 1, borderColor: colors.accent, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9 }]} accessibilityLabel="نص الرسالة المعدّل" />
-          <Pressable onPress={saveEdit} accessibilityRole="button" accessibilityLabel="حفظ التعديل" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="checkmark" size={22} color="#fff" /></View>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  const sendText = async () => {
-    const body = text.trim();
-    if (!body) return;
-    setText('');
-    onCancelReply();
-    onSend({ kind: 'text', body, replyTo: replyTo?.id }).catch(() => {});
-  };
-
-  const pickMedia = async (camera: boolean) => {
-    setMenu(false);
-    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert('الصلاحية مطلوبة', camera ? 'فعّل الكاميرا للتطبيق من الإعدادات' : 'فعّل الوصول للصور من الإعدادات'); return; }
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images', 'videos'], quality: 0.7, videoMaxDuration: 120, allowsEditing: false };
-    const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (r.canceled || !r.assets?.length) return;
-    const a = r.assets[0];
-    const isVideo = a.type === 'video';
-    if (a.fileSize && a.fileSize > 50 * 1024 * 1024) { Alert.alert('الملف كبير', 'أقصى حجم ٥٠ ميغا'); return; }
-    onSend({ kind: isVideo ? 'video' : 'image', uri: a.uri, contentType: a.mimeType || (isVideo ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration ? a.duration / 1000 : undefined, replyTo: replyTo?.id, name: a.fileName || undefined }).catch((e) => Alert.alert('ما انرسلت', e.message));
-    onCancelReply();
-  };
-
-  const pickFile = async () => {
-    setMenu(false);
-    const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
-    if (r.canceled || !r.assets?.length) return;
-    const a = r.assets[0];
-    onSend({ kind: 'file', uri: a.uri, contentType: 'application/pdf', name: a.name, body: a.name.replace(/\.pdf$/i, ''), replyTo: replyTo?.id }).catch((e) => Alert.alert('ما انرسل', e.message));
-    onCancelReply();
-  };
-
-  const startRec = async () => {
-    const p = await AudioModule.requestRecordingPermissionsAsync();
-    if (!p.granted) { Alert.alert('الصلاحية مطلوبة', 'فعّل المايكروفون للتطبيق من الإعدادات'); return; }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-    setRecording(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-  };
-  const stopRec = async (send: boolean) => {
-    const dur = (rec.durationMillis || 0) / 1000;
-    await recorder.stop();
-    setRecording(false);
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
-    if (!send || !recorder.uri || dur < 0.6) return;
-    const isWeb = Platform.OS === 'web';
-    onSend({ kind: 'audio', uri: recorder.uri, contentType: isWeb ? 'audio/webm' : 'audio/mp4', duration: dur, replyTo: replyTo?.id }).catch((e) => Alert.alert('ما انرسلت', e.message));
-    onCancelReply();
-  };
-
+function TypingDots() {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(a, { toValue: 3, duration: 1100, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [a]);
   return (
-    <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingBottom: Math.max(10, insets.bottom) }}>
-      {extraTop}
-      {replyTo ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 10 }}>
-          <View style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
-          <View style={{ flex: 1 }}>
-            <T w="semibold" size={12} color={colors.accent}>رد على {replyTo.fromCoach ? 'المدرب' : 'المشترك'}</T>
-            <T size={13} color={colors.muted} numberOfLines={1}>{kindLabel(replyTo)}</T>
-          </View>
-          <Pressable onPress={onCancelReply} accessibilityRole="button" accessibilityLabel="إلغاء الرد" hitSlop={10}><Ionicons name="close" size={20} color={colors.muted} /></Pressable>
-        </View>
-      ) : null}
-      {recording ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingTop: 8 }}>
-          <Pressable onPress={() => stopRec(false)} accessibilityLabel="إلغاء التسجيل" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="trash-outline" size={24} color={colors.danger} />
-          </Pressable>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger }} />
-            <T w="semibold" size={16}>{fmtDuration((rec.durationMillis || 0) / 1000)}</T>
-            <T size={14} color={colors.muted}>جاري التسجيل…</T>
-          </View>
-          <Pressable onPress={() => stopRec(true)} accessibilityLabel="إرسال البصمة" style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="arrow-up" size={24} color="#fff" />
-          </Pressable>
-        </View>
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingHorizontal: 8, paddingTop: 8 }}>
-          <Pressable onPress={() => setMenu(true)} accessibilityLabel="إرفاق" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={28} color={colors.accent} />
-          </Pressable>
-          <TextInput value={text} onChangeText={(v) => { setText(v); onTyping(); }} placeholder="رسالة" placeholderTextColor={colors.faint} multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
-            style={[inputStyle, { flex: 1, minHeight: 40, maxHeight: 120, borderRadius: 20, borderWidth: 1, borderColor: '#DCDCE3', paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9 }]} accessibilityLabel="اكتب رسالة" />
-          {text.trim() ? (
-            <Pressable onPress={sendText} accessibilityRole="button" accessibilityLabel="إرسال" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="arrow-up" size={22} color="#fff" /></View>
-            </Pressable>
-          ) : (
-            <>
-              <Pressable onPress={() => pickMedia(true)} accessibilityLabel="الكاميرا" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="camera-outline" size={25} color={colors.accent} />
-              </Pressable>
-              <Pressable onPress={startRec} accessibilityRole="button" accessibilityLabel="تسجيل بصمة" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="mic-outline" size={25} color={colors.accent} />
-              </Pressable>
-            </>
-          )}
-        </View>
-      )}
-      <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={() => setMenu(false)}>
-          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 12, paddingBottom: 12 + insets.bottom, gap: 4 }}>
-            {[
-              ['images-outline', 'صورة أو فيديو من الألبوم', () => pickMedia(false)],
-              ['camera-outline', 'الكاميرا', () => pickMedia(true)],
-              ['document-text-outline', 'ملف PDF', pickFile],
-              ['location-outline', 'موقعي الحالي', sendLocation],
-              ...(mode === 'coach' ? [['barbell-outline', 'تمرين من المكتبة', () => { setMenu(false); setPicker(true); }]] : [])
-            ].map(([icon, label, fn]: any) => (
-              <Pressable key={label} onPress={fn} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: pressed ? colors.bg : 'transparent' })}>
-                <Ionicons name={icon} size={24} color={colors.accent} />
-                <T size={16}>{label}</T>
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
-      {locating ? (
-        <View style={{ position: 'absolute', top: -44, alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <ActivityIndicator color="#fff" size="small" />
-          <T size={13} color="#fff">جاري تحديد موقعك…</T>
-        </View>
-      ) : null}
-      {mode === 'coach' ? (
-        <ExercisePicker visible={picker} onClose={() => setPicker(false)} title="إرسال تمرين"
-          onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice('ما انرسل', e.message)); onCancelReply(); }} />
-      ) : null}
+    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', gap: 4, backgroundColor: colors.bubble, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 13, marginTop: 4 }} accessibilityLabel="يكتب الآن">
+      {[0, 1, 2].map((i) => (
+        <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.faint,
+          opacity: a.interpolate({ inputRange: [0, 1, 2, 3], outputRange: i === 0 ? [1, 0.35, 0.35, 1] : i === 1 ? [0.35, 1, 0.35, 0.35] : [0.35, 0.35, 1, 0.35] }) }} />
+      ))}
     </View>
   );
 }
 
-export function ChatView({ mode, memberId, header, extraActions, savedReplies, disabled, disabledText, pinnedLabel, onCallBack }: {
-  mode: 'member' | 'coach'; memberId: string; header: React.ReactNode | ((h: { openSearch: () => void }) => React.ReactNode); onCallBack?: (k: 'audio' | 'video') => void;
-  extraActions?: (m: Message, helpers: { setPinned: (id: string | null) => void; markDeleted: (id: string) => void }) => { label: string; danger?: boolean; run: () => void }[];
-  savedReplies?: (h: { upsert: (m: Message) => void; replyTo: Message | null; clearReply: () => void }) => React.ReactNode; disabled?: boolean; disabledText?: string; pinnedLabel?: string;
+type Action = { label: string; icon: any; danger?: boolean; run: () => void };
+
+// قائمة الضغطة المطولة: شريط التفاعلات + الأوامر
+function MessageMenu({ m, mine, actions, reactions, current, onReact, onClose }: { m: Message; mine: boolean; actions: Action[]; reactions: string[]; current?: string; onReact: (e: string) => void; onClose: () => void }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(a, { toValue: 1, useNativeDriver: true, damping: 18, stiffness: 260 }).start(); }, [a]);
+  const preview = m.kind === 'text' ? m.body : kindLabel(m);
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,10,14,0.55)', justifyContent: 'center', padding: 18 }} onPress={onClose}>
+        <Animated.View style={{ gap: 10, alignItems: mine ? 'flex-start' : 'flex-end', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: a }}>
+          <View style={{ flexDirection: 'row', gap: 2, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 8, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, direction: 'ltr' }}>
+            {reactions.map((e) => (
+              <Pressable key={e} onPress={() => { onClose(); onReact(e); }} accessibilityRole="button" accessibilityLabel={`تفاعل ${e}`}
+                style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: current === e ? colors.accentSoft : 'transparent', transform: [{ scale: pressed ? 1.25 : 1 }] })}>
+                <T size={25}>{e}</T>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ maxWidth: '86%', backgroundColor: mine ? colors.accent : colors.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <T size={15} color={mine ? '#fff' : colors.text} numberOfLines={6}>{preview}</T>
+          </View>
+          <View style={{ width: 250, backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden' }}>
+            {actions.map((x, i) => (
+              <Pressable key={x.label} onPress={() => { onClose(); setTimeout(x.run, 120); }} accessibilityRole="button"
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 13, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line })}>
+                <T size={16} color={x.danger ? colors.danger : colors.text}>{x.label}</T>
+                {String(x.icon).startsWith('mci:')
+                  ? <MaterialCommunityIcons name={String(x.icon).slice(4) as any} size={20} color={x.danger ? colors.danger : colors.text} />
+                  : <Ionicons name={x.icon} size={20} color={x.danger ? colors.danger : colors.text} />}
+              </Pressable>
+            ))}
+          </View>
+        </Animated.View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function ChatView({ mode, memberId, header, extraActions, savedReplies, disabled, disabledText, pinnedLabel, onCallBack, canSave: canSaveProp }: {
+  mode: 'member' | 'coach'; memberId: string; header: React.ReactNode | ((h: { openSearch: () => void; typing: boolean }) => React.ReactNode); onCallBack?: (k: 'audio' | 'video') => void;
+  extraActions?: (m: Message, helpers: { setPinned: (id: string | null) => void; markDeleted: (id: string) => void }) => { label: string; danger?: boolean; run: () => void; icon?: any }[];
+  savedReplies?: (h: { upsert: (m: Message) => void; replyTo: Message | null; clearReply: () => void }) => React.ReactNode; disabled?: boolean; disabledText?: string; pinnedLabel?: string; canSave?: boolean;
 }) {
   const chat = useChat(mode, memberId);
+  const { me } = useSession();
   const [replyTo, setReplyTo] = useState<Message | null>(null);
-  const [sheet, setSheet] = useState<Message | null>(null);
-  const [image, setImage] = useState<string | null>(null);
-  const [video, setVideo] = useState<string | null>(null);
+  const [menu, setMenu] = useState<Message | null>(null);
+  const [viewer, setViewer] = useState<ViewerItem | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [showDown, setShowDown] = useState(false);
+  const scrolledUp = useRef(false);
+  const downTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
   const now = useNow();
   const listRef = useRef<FlatList>(null);
   const byId = useMemo(() => new Map(chat.messages.map((m) => [m.id, m])), [chat.messages]);
   const data = useMemo(() => [...chat.messages].reverse(), [chat.messages]);
   const pinned = chat.pinnedId ? byId.get(chat.pinnedId) : null;
   const mineOf = useCallback((m: Message) => (mode === 'member' ? !m.fromCoach : m.fromCoach), [mode]);
+  const quick = me?.prefs?.quickReaction || '❤️';
+  const reactions = useMemo(() => [quick, ...REACTIONS.filter((e) => e !== quick)].slice(0, 7), [quick]);
+  const canSave = canSaveProp ?? (mode === 'coach' ? true : me?.permissions?.canSaveMedia !== false);
+  const side = mode === 'coach' ? 'coach' : 'member';
 
-  const own = sheet ? mineOf(sheet) && !sheet.deleted && !['call', 'system', 'survey', 'checkin'].includes(sheet.kind) : false;
-  const editable = !!sheet && own && sheet.kind === 'text' && now - sheet.createdAt < 48 * 3600000;
-  const actions = sheet && !sheet.deleted ? [
-    { label: 'رد', run: () => setReplyTo(sheet) },
-    ...(sheet.kind === 'text' ? [{ label: 'نسخ النص', run: () => Clipboard.setStringAsync(sheet.body) }] : []),
-    ...(editable ? [{ label: 'تعديل', run: () => { setReplyTo(null); setEditing(sheet); } }] : []),
-    ...(extraActions ? extraActions(sheet, { setPinned: chat.setPinnedId, markDeleted: chat.markDeleted }) : []),
-    ...(own ? [{ label: 'حذف للطرفين', danger: true, run: async () => {
-      if (await confirm('حذف الرسالة', 'راح تنحذف عندك وعند ' + (mode === 'member' ? 'المدرب' : 'المشترك') + '.', 'حذف', true)) chat.remove(sheet.id).catch((e) => notice('ما انحذفت', e.message));
+  // سهم النزول لآخر المحادثة: يظهر مع اللمس إذا صاعد فوق، ويختفي بعد ثانيتين
+  const poke = useCallback(() => {
+    if (!scrolledUp.current && !chat.detached) return;
+    setShowDown(true);
+    if (downTimer.current) clearTimeout(downTimer.current);
+    downTimer.current = setTimeout(() => setShowDown(false), 2000);
+  }, [chat.detached]);
+  useEffect(() => () => { if (downTimer.current) clearTimeout(downTimer.current); }, []);
+  const toBottom = () => {
+    setShowDown(false);
+    if (chat.detached) chat.reload();
+    else listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  };
+
+  // بعد فتح نتيجة بحث: ننزل للرسالة نفسها ونضويها
+  useEffect(() => {
+    if (!chat.highlight) return;
+    const i = data.findIndex((m) => m.id === chat.highlight);
+    if (i < 0) return;
+    const t = setTimeout(() => { try { listRef.current?.scrollToIndex({ index: i, viewPosition: 0.5, animated: true }); } catch {} }, 120);
+    return () => clearTimeout(t);
+  }, [chat.highlight, data]);
+
+  const react = useCallback((m: Message, e: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    chat.react(m, e);
+  }, [chat]);
+
+  const own = menu ? mineOf(menu) && !['call', 'system', 'survey', 'checkin'].includes(menu.kind) : false;
+  const editable = !!menu && own && menu.kind === 'text' && now - menu.createdAt < 48 * 3600000;
+  const actions: Action[] = menu ? [
+    { label: 'رد', icon: 'arrow-undo-outline', run: () => { setReplyTo(menu); setTimeout(() => inputRef.current?.focus(), 150); } },
+    ...(menu.kind === 'text' ? [{ label: 'نسخ', icon: 'copy-outline', run: () => { Clipboard.setStringAsync(menu.body); Haptics.selectionAsync().catch(() => {}); } }] : []),
+    ...(editable ? [{ label: 'تعديل', icon: 'pencil-outline', run: () => { setReplyTo(null); setEditing(menu); setTimeout(() => inputRef.current?.focus(), 150); } }] : []),
+    ...((menu.kind === 'image' || menu.kind === 'video') && canSave && menu.mediaUrl ? [{ label: 'فتح وحفظ', icon: 'download-outline', run: () => setViewer({ url: menu.mediaUrl!, type: menu.kind as 'image' | 'video', mime: menu.media?.type }) }] : []),
+    ...(extraActions ? extraActions(menu, { setPinned: chat.setPinnedId, markDeleted: chat.markDeleted }).map((x) => ({ icon: x.icon || (x.label.includes('تثبيت') || x.label.includes('ثبّت') ? 'mci:pin-outline' : 'ellipsis-horizontal'), ...x })) : []),
+    ...(own ? [{ label: 'حذف للطرفين', icon: 'trash-outline', danger: true, run: async () => {
+      if (await confirm('حذف الرسالة', 'راح تنحذف نهائياً عندك وعند ' + (mode === 'member' ? 'المدرب' : 'المشترك') + '.', 'حذف', true)) chat.remove(menu.id).catch((e) => notice('ما انحذفت', e.message));
     } }] : [])
   ] : [];
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {typeof header === 'function' ? header({ openSearch: () => setSearchOpen(true) }) : header}
+      {typeof header === 'function' ? header({ openSearch: () => setSearchOpen(true), typing: chat.typing }) : header}
       {searchOpen ? <ChatSearch search={chat.search} onClose={() => setSearchOpen(false)} onPick={(m) => { setSearchOpen(false); chat.jumpTo(m).catch(() => {}); }} /> : null}
-      {pinned && !pinned.deleted ? (
-        <Pressable onPress={() => pinned.mediaUrl && pinned.kind === 'file' ? WebBrowser.openBrowserAsync(pinned.mediaUrl) : null}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: '#F7F7FA', borderBottomWidth: 1, borderBottomColor: colors.line }}>
+      {pinned ? (
+        <Pressable onPress={() => chat.jumpTo(pinned).catch(() => {})}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: '#F7F7FA', borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
           <View style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
           <View style={{ flex: 1 }}>
             <T w="semibold" size={12} color={colors.accent}>{pinnedLabel || 'رسالة مثبّتة'}</T>
@@ -432,52 +323,49 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           data={data}
           inverted
           keyExtractor={(m) => m.id}
-          contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10 }}
+          contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 10 }}
           onEndReached={chat.loadOlder}
           onEndReachedThreshold={0.3}
           keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={chat.typing ? (
-            <View style={{ alignSelf: 'flex-end', backgroundColor: colors.bubble, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, marginTop: 4 }}>
-              <T size={13} color={colors.muted}>يكتب…</T>
-            </View>
-          ) : undefined}
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          onScroll={(e) => { scrolledUp.current = e.nativeEvent.contentOffset.y > 380; if (!scrolledUp.current && !chat.detached) setShowDown(false); }}
+          scrollEventThrottle={64}
+          onScrollBeginDrag={poke}
+          onTouchStart={poke}
+          onScrollToIndexFailed={(info) => setTimeout(() => { try { listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5 }); } catch {} }, 250)}
+          ListHeaderComponent={chat.typing ? <TypingDots /> : undefined}
           ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? 'ابدأ المحادثة مع المدرب. أرسل رسالة أو بصمة أو صورة.' : 'لا توجد رسائل بعد.'}</T></View>}
           renderItem={({ item, index }) => {
             const older = data[index + 1];
             const newDay = !older || new Date(older.createdAt + 3 * 3600000).toDateString() !== new Date(item.createdAt + 3 * 3600000).toDateString();
             const mine = mineOf(item);
+            const sameAsNext = data[index - 1] && mineOf(data[index - 1]) === mine && data[index - 1].kind !== 'call' && data[index - 1].kind !== 'system';
             return (
-              <View>
-                {newDay ? <T w="semibold" size={12} color={colors.faint} style={{ alignSelf: 'center', marginVertical: 10 }}>{fmtDay(item.createdAt)}</T> : null}
-                <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt} highlight={chat.highlight === item.id}
-                  onLong={(m) => { Haptics.selectionAsync().catch(() => {}); setSheet(m); }} onOpenImage={setImage} onOpenVideo={setVideo} onRetry={chat.retry} onCallBack={onCallBack} />
+              <View style={{ marginBottom: sameAsNext ? 0 : 5 }}>
+                {newDay ? (
+                  <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: 'rgba(17,17,20,0.06)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+                    <T w="semibold" size={12} color={colors.muted}>{fmtDay(item.createdAt)}</T>
+                  </View>
+                ) : null}
+                <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt} receipts={chat.receipts} highlight={chat.highlight === item.id}
+                  onLong={(m) => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setMenu(m); }} onOpen={setViewer} onRetry={chat.retry} onCallBack={onCallBack}
+                  onDouble={(m) => react(m, quick)} onReact={(m, e) => { if (m.reactions?.[side] === e) react(m, e); }} />
               </View>
             );
           }}
         />
       )}
-      {chat.detached ? (
-        <Pressable onPress={() => chat.reload()} accessibilityRole="button" style={{ position: 'absolute', bottom: 92, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Ionicons name="arrow-down" size={16} color="#fff" />
-          <T w="semibold" size={13} color="#fff">أحدث الرسائل</T>
+      {showDown || chat.detached ? (
+        <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel="آخر المحادثة"
+          style={({ pressed }) => ({ position: 'absolute', bottom: 96, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: '#D4D4DB', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
+          <Ionicons name="chevron-down" size={24} color={colors.text} />
         </Pressable>
       ) : null}
       <Composer mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
-        editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)}
+        editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)} inputRef={inputRef}
         extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />
-      <Modal visible={!!sheet} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={() => setSheet(null)}>
-          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 12, paddingBottom: 34, gap: 2 }}>
-            {actions.map((a: any) => (
-              <Pressable key={a.label} onPress={() => { setSheet(null); a.run(); }} style={({ pressed }) => ({ padding: 15, borderRadius: 14, backgroundColor: pressed ? colors.bg : 'transparent' })}>
-                <T size={16} color={a.danger ? colors.danger : colors.text}>{a.label}</T>
-              </Pressable>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
-      {image ? <ImageModal url={image} onClose={() => setImage(null)} /> : null}
-      {video ? <VideoModal url={video} onClose={() => setVideo(null)} /> : null}
+      {menu ? <MessageMenu m={menu} mine={mineOf(menu)} actions={actions} reactions={reactions} current={menu.reactions?.[side]} onReact={(e) => react(menu, e)} onClose={() => setMenu(null)} /> : null}
+      {viewer ? <MediaViewer item={viewer} canSave={canSave} onClose={() => setViewer(null)} /> : null}
     </KeyboardAvoidingView>
   );
 }
@@ -497,7 +385,7 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
     }, 300);
   };
   return (
-    <View style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, maxHeight: 360 }}>
+    <View style={{ backgroundColor: colors.card, borderBottomWidth: 0.5, borderBottomColor: colors.line, maxHeight: 360 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 }}>
         <View style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
           <Ionicons name="search" size={17} color={colors.faint} />
@@ -510,7 +398,7 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
         <FlatList data={items} keyExtractor={(m) => m.id} keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>ما في نتائج</T>}
           renderItem={({ item }) => (
-            <Pressable onPress={() => onPick(item)} style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: 1, borderTopColor: colors.line })}>
+            <Pressable onPress={() => onPick(item)} accessibilityRole="button" style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: 0.5, borderTopColor: colors.line })}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <T w="semibold" size={12} color={colors.accent}>{item.fromCoach ? 'المدرب' : 'المشترك'}</T>
                 <T size={12} color={colors.faint}>{fmtDay(item.createdAt)}</T>
@@ -528,7 +416,7 @@ export function ChatHeader({ title, subtitle, subtitleColor, onBack, avatar, rig
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top + 6, paddingBottom: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.card }}>
+    <View style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 0.5, borderBottomColor: '#DADAE0', backgroundColor: colors.card }}>
       {onBack ? (
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chevron-forward" size={26} color={colors.accent} />

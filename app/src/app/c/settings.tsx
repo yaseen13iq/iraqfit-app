@@ -57,7 +57,7 @@ export default function CoachSettings() {
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flex: 1 }}>
                   <T w="semibold" size={16}>ساعات العمل والرد التلقائي</T>
-                  <T size={13} color={colors.muted}>إذا راسلك مشترك خارج الوقت، يوصله رد تلقائي (مرة كل ٦ ساعات).</T>
+                  <T size={13} color={colors.muted}>إذا راسلك مشترك خارج الوقت، يوصله رد تلقائي (مرة كل 6 ساعات).</T>
                 </View>
                 <Switch value={wh.enabled} onValueChange={(v) => setS({ ...s, workHours: { ...wh, enabled: v } })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" />
               </View>
@@ -71,6 +71,24 @@ export default function CoachSettings() {
                     style={[inputStyle, { minHeight: 90, backgroundColor: colors.bg, borderRadius: 14, padding: 12, textAlignVertical: 'top' }]} accessibilityLabel="نص الرد التلقائي" />
                 </>
               ) : null}
+            </Card>
+
+            <Card style={{ gap: 4 }}>
+              <T w="semibold" size={16} style={{ marginBottom: 4 }}>المحادثة والمكالمات</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T w="medium" size={15}>المشتركين يتصلون بي مباشرة</T>
+                  <T size={13} color={colors.muted}>إذا طفيتها، المشترك يقدر بس يطلب موعد مكالمة. وتقدر تمنع مشترك معيّن من داخل محادثته.</T>
+                </View>
+                <Switch value={s.memberCalls !== 'off'} onValueChange={(v) => setS({ ...s, memberCalls: v ? 'on' : 'off' })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" accessibilityLabel="المشتركين يتصلون بي مباشرة" />
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.line }}>
+                <View style={{ flex: 1 }}>
+                  <T w="medium" size={15}>حفظ الصور والفيديو بجهاز المشترك</T>
+                  <T size={13} color={colors.muted}>للكل. وتقدر تمنعه لمشترك معيّن من داخل محادثته.</T>
+                </View>
+                <Switch value={s.saveMedia !== false} onValueChange={(v) => setS({ ...s, saveMedia: v })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" accessibilityLabel="حفظ الصور والفيديو" />
+              </View>
             </Card>
 
             <Card style={{ gap: 10 }}>
@@ -90,6 +108,7 @@ export default function CoachSettings() {
             <Button title={saved ? 'انحفظت ✓' : 'حفظ الإعدادات'} onPress={save} loading={busy} kind="accent" />
 
             <Card style={{ paddingVertical: 4 }}>
+              <SettingsRow icon="lock-closed" color="#0EA5E9" label="الخصوصية والمحادثة" onPress={() => router.push('/privacy')} />
               <SettingsRow icon="globe-outline" color="#2563EB" label="صفحة التطبيق" value="app.iraqfit.com" onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com')} />
               <SettingsRow icon="shield-checkmark" color="#6E6E76" label="سياسة الخصوصية" onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')} last />
             </Card>

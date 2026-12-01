@@ -1,0 +1,415 @@
+/* eslint-disable react-hooks/refs, react-hooks/purity -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
+// شريط الكتابة مثل تيليجرام: الإرفاق يسار، الكتابة بالنص، والمايك/الإرسال يمين
+// البصمة: ضغطة مطولة تسجّل، تترك ترسل، تسحب لليسار تلغي، تسحب لفوق تقفل (إيقاف واستئناف وسماع قبل الإرسال)
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Pressable, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
+import * as Haptics from 'expo-haptics';
+import * as Location from 'expo-location';
+import { useAudioRecorder, RecordingPresets, AudioModule, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { T, inputStyle } from '../ui';
+import { colors, fmtDuration } from '@/lib/theme';
+import type { Message } from '@/lib/api';
+import type { Outgoing } from '@/lib/useChat';
+import { kindLabel } from '../MessageCards';
+import { ExercisePicker } from '../ExercisePicker';
+import { notice, confirm } from '@/lib/confirm';
+import { AttachSheet, MAX_MEDIA_MB, type PickedMedia } from './AttachSheet';
+import { Wave } from './VoicePlayer';
+
+const CANCEL_X = -110;
+const LOCK_Y = -80;
+type RecState = 'idle' | 'holding' | 'locked' | 'paused' | 'preview';
+const tap = (s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => Haptics.impactAsync(s).catch(() => {});
+
+function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { icon: any; label: string; onPress: () => void; color?: string; size?: number }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
+      style={({ pressed }) => ({ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+      <Ionicons name={icon} size={size} color={color} />
+    </Pressable>
+  );
+}
+
+export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef }: {
+  mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
+  editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>; inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
+}) {
+  const insets = useSafeAreaInsets();
+  const [text, setText] = useState('');
+  const [attach, setAttach] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [editText, setEditText] = useState<{ id: string; text: string } | null>(null);
+  const editValue = editing ? (editText && editText.id === editing.id ? editText.text : editing.body) : '';
+  const hasText = !!text.trim();
+
+  // ---------- البصمة ----------
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000, isMeteringEnabled: true });
+  const [rs, setRs] = useState<RecState>('idle');
+  const rsRef = useRef<RecState>('idle');
+  const setRec = (s: RecState) => { rsRef.current = s; setRs(s); };
+  // مدة التسجيل ومستوى الصوت (للموجة)
+  const [meter, setMeter] = useState<{ dur: number; levels: number[] }>({ dur: 0, levels: [] });
+  const durRef = useRef(0);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [previewDur, setPreviewDur] = useState(0);
+  const [hint, setHint] = useState(false);
+  const drag = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  const swap = useRef(new Animated.Value(0)).current;
+  const pressedAt = useRef(0);
+  const started = useRef(false);
+  const cancelled = useRef(false);
+  const locked = useRef(false);
+
+  // الإرسال يظهر مكان المايك بحركة ناعمة
+  useEffect(() => { Animated.spring(swap, { toValue: hasText || editing ? 1 : 0, useNativeDriver: true, damping: 16, stiffness: 260 }).start(); }, [hasText, editing, swap]);
+
+  useEffect(() => {
+    if (rs !== 'holding' && rs !== 'locked') return;
+    const t = setInterval(() => {
+      let st: any = null;
+      try { st = recorder.getStatus(); } catch {}
+      if (!st || !st.isRecording) return;
+      const dur = (st.durationMillis || 0) / 1000;
+      durRef.current = dur;
+      const v = st.metering === undefined || st.metering === null ? 0.15 + Math.random() * 0.2 : Math.max(0.08, Math.min(1, (st.metering + 55) / 50));
+      setMeter((m) => ({ dur, levels: m.levels.length > 600 ? [...m.levels.slice(-500), v] : [...m.levels, v] }));
+    }, 100);
+    return () => clearInterval(t);
+  }, [rs, recorder]);
+
+  useEffect(() => {
+    if (rs === 'idle' || rs === 'preview') { pulse.stopAnimation(); pulse.setValue(0); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [rs, pulse]);
+
+  const startRecording = async () => {
+    const p = await AudioModule.getRecordingPermissionsAsync().catch(() => null);
+    if (!p || !p.granted) {
+      const r = await AudioModule.requestRecordingPermissionsAsync().catch(() => null);
+      if (!r || !r.granted) notice('الصلاحية مطلوبة', 'فعّل المايكروفون للتطبيق من الإعدادات حتى تسجل بصمة');
+      setRec('idle');
+      return false;
+    }
+    if (cancelled.current || rsRef.current === 'idle') return false;
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true }).catch(() => {});
+    durRef.current = 0;
+    setMeter({ dur: 0, levels: [] });
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    started.current = true;
+    tap(Haptics.ImpactFeedbackStyle.Medium);
+    return true;
+  };
+
+  const finish = async (action: 'send' | 'cancel' | 'preview') => {
+    let dur = durRef.current;
+    try { const st: any = recorder.getStatus(); if (st && st.durationMillis) dur = st.durationMillis / 1000; } catch {}
+    const wasStarted = started.current;
+    started.current = false;
+    drag.setValue({ x: 0, y: 0 });
+    if (wasStarted) { try { await recorder.stop(); } catch {} }
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    if (action === 'cancel' || !wasStarted || !recorder.uri) {
+      if (action === 'cancel' && wasStarted) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      setRec('idle'); setPreviewUri(null);
+      return;
+    }
+    if (action === 'preview') { setPreviewUri(recorder.uri); setPreviewDur(dur); setRec('preview'); return; }
+    if (dur < 0.7) { setRec('idle'); setHint(true); setTimeout(() => setHint(false), 2200); return; }
+    sendVoice(recorder.uri, dur);
+    setRec('idle');
+  };
+
+  const sendVoice = (uri: string, dur: number) => {
+    Haptics.selectionAsync().catch(() => {});
+    onSend({ kind: 'audio', uri, contentType: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4', duration: dur, replyTo: replyTo?.id }).catch((e) => notice('ما انرسلت', e.message));
+    onCancelReply();
+  };
+
+  const fns = useRef({ finish, startRecording });
+  useEffect(() => { fns.current = { finish, startRecording }; });
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderGrant: () => {
+      pressedAt.current = Date.now();
+      cancelled.current = false; locked.current = false;
+      drag.setValue({ x: 0, y: 0 });
+      setRec('holding');
+      fns.current.startRecording();
+    },
+    onPanResponderMove: (_, g) => {
+      if (rsRef.current !== 'holding' || cancelled.current || locked.current) return;
+      const x = Math.min(0, g.dx), y = Math.min(0, g.dy);
+      // نتحرك باتجاه واحد بنفس الوقت مثل تيليجرام
+      if (Math.abs(x) > Math.abs(y)) drag.setValue({ x, y: 0 }); else drag.setValue({ x: 0, y });
+      if (x < CANCEL_X) { cancelled.current = true; fns.current.finish('cancel'); }
+      else if (y < LOCK_Y) { locked.current = true; drag.setValue({ x: 0, y: 0 }); tap(); setRec('locked'); }
+    },
+    onPanResponderRelease: () => {
+      if (locked.current || cancelled.current) return;
+      if (Date.now() - pressedAt.current < 280 && !started.current) {
+        cancelled.current = true; setRec('idle');
+        setHint(true); setTimeout(() => setHint(false), 2200);
+        return;
+      }
+      fns.current.finish('send');
+    },
+    onPanResponderTerminate: () => { if (!locked.current) fns.current.finish('cancel'); }
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pauseResume = () => {
+    if (rs === 'locked') { try { recorder.pause(); } catch {} tap(); setRec('paused'); }
+    else if (rs === 'paused') { try { recorder.record(); } catch {} tap(); setRec('locked'); }
+  };
+
+  // ---------- المرفقات ----------
+  const sendMedia = (items: PickedMedia[]) => {
+    for (const a of items) {
+      if (a.size && a.size > MAX_MEDIA_MB * 1024 * 1024) { notice('الملف كبير', `أقصى حجم ${MAX_MEDIA_MB} ميغا للملف الواحد`); continue; }
+      onSend({ kind: a.type, uri: a.uri, contentType: a.mimeType || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration, replyTo: replyTo?.id, name: a.name }).catch((e) => notice('ما انرسلت', e.message));
+    }
+    onCancelReply();
+  };
+  const pickFile = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
+    if (r.canceled || !r.assets?.length) return;
+    const a = r.assets[0];
+    onSend({ kind: 'file', uri: a.uri, contentType: 'application/pdf', name: a.name, body: a.name.replace(/\.pdf$/i, ''), replyTo: replyTo?.id }).catch((e) => notice('ما انرسل', e.message));
+    onCancelReply();
+  };
+  const sendLocation = async () => {
+    const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
+    if (!perm || !perm.granted) { notice('الصلاحية مطلوبة', 'فعّل الموقع للتطبيق من الإعدادات حتى ترسل موقعك'); return; }
+    setLocating(true);
+    try {
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      let label = '';
+      if (Platform.OS !== 'web') {
+        const g = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }).catch(() => []);
+        const a = g && g[0];
+        if (a) label = [a.district || a.street || a.name, a.city || a.subregion].filter(Boolean).join('، ');
+      }
+      setLocating(false);
+      if (!(await confirm('إرسال موقعك الحالي؟', label || 'راح يوصل موقعك بالمحادثة.', 'إرسال'))) return;
+      await onSend({ kind: 'location', lat: pos.coords.latitude, lng: pos.coords.longitude, label: label || 'موقعي الحالي', replyTo: replyTo?.id });
+      onCancelReply();
+    } catch (e: any) {
+      notice('ما قدرنا نحدد موقعك', e?.message || 'جرّب مرة ثانية');
+    } finally { setLocating(false); }
+  };
+
+  const sendText = () => {
+    const body = text.trim();
+    if (!body) return;
+    setText('');
+    onCancelReply();
+    Haptics.selectionAsync().catch(() => {});
+    onSend({ kind: 'text', body, replyTo: replyTo?.id }).catch(() => {});
+  };
+  const saveEdit = async () => {
+    if (!editing) return;
+    const body = editValue.trim();
+    if (!body || body === editing.body) { onCancelEdit(); setEditText(null); return; }
+    try { await onSaveEdit(editing, body); onCancelEdit(); setEditText(null); } catch (e: any) { notice('ما تعدّلت', e.message); }
+  };
+
+  if (disabled) {
+    return (
+      <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, alignItems: 'center' }}>
+        <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{disabledText}</T>
+      </View>
+    );
+  }
+
+  const elapsed = meter.dur;
+  const lv = meter.levels;
+  const liveBars = Array.from({ length: 30 }, (_, i) => lv[lv.length - 30 + i] ?? 0.1);
+  const topBar = editing ? (
+    <Bar icon="pencil" title="تعديل الرسالة" body={editing.body} onClose={() => { onCancelEdit(); setEditText(null); }} />
+  ) : replyTo ? (
+    <Bar icon="arrow-undo" title={`رد على ${replyTo.fromCoach ? 'المدرب' : 'المشترك'}`} body={kindLabel(replyTo)} onClose={onCancelReply} />
+  ) : null;
+
+  const micScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
+  const holding = rs === 'holding';
+
+  return (
+    <View style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: '#DADAE0', paddingBottom: Math.max(8, insets.bottom) }}>
+      {extraTop}
+      {topBar}
+      {rs === 'locked' || rs === 'paused' || rs === 'preview' ? (
+        <LockedRecorder state={rs} elapsed={elapsed} liveBars={liveBars} levels={lv} previewUri={previewUri} previewDur={previewDur}
+          onTrash={() => finish('cancel').then(() => { setPreviewUri(null); setRec('idle'); })}
+          onPause={pauseResume}
+          onListen={() => finish('preview')}
+          onSend={() => {
+            if (rs === 'preview' && previewUri) { sendVoice(previewUri, previewDur); setPreviewUri(null); setRec('idle'); }
+            else finish('send');
+          }} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 6, paddingTop: 7, direction: 'ltr' }}>
+          {holding ? (
+            <View style={{ flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, gap: 8, overflow: 'hidden' }}>
+              <Animated.View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] }) }} />
+              <T w="semibold" size={16} style={{ minWidth: 52, fontVariant: ['tabular-nums'] }}>{fmtDuration(elapsed)}</T>
+              <Animated.View style={{ flex: 1, alignItems: 'center', transform: [{ translateX: drag.x }], opacity: drag.x.interpolate({ inputRange: [CANCEL_X, 0], outputRange: [0.2, 1], extrapolate: 'clamp' }) }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="chevron-back" size={16} color={colors.muted} />
+                  <T size={14} color={colors.muted}>اسحب للإلغاء</T>
+                </View>
+              </Animated.View>
+              <View style={{ width: 52 }} />
+            </View>
+          ) : (
+            <>
+              {editing ? <View style={{ width: 8 }} /> : <IconBtn icon="attach" label="إرفاق" onPress={() => setAttach(true)} size={28} />}
+              <View style={{ flex: 1, minHeight: 40, maxHeight: 140, borderRadius: 21, borderWidth: 1, borderColor: '#E2E2E8', backgroundColor: '#FAFAFC', flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, marginHorizontal: 2 }}>
+                <TextInput ref={inputRef} value={editing ? editValue : text}
+                  onChangeText={(v) => { if (editing) setEditText({ id: editing.id, text: v }); else { setText(v); onTyping(); } }}
+                  placeholder="رسالة" placeholderTextColor={colors.faint} multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
+                  style={[inputStyle, { flex: 1, fontSize: 17, textAlign: 'right', writingDirection: 'rtl', paddingHorizontal: 10, paddingTop: Platform.OS === 'ios' ? 9 : 7, paddingBottom: Platform.OS === 'ios' ? 9 : 7, maxHeight: 136 }]}
+                  accessibilityLabel="اكتب رسالة" />
+              </View>
+            </>
+          )}
+          {/* المايك / الإرسال */}
+          <View style={{ width: 48, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+            <Animated.View pointerEvents={hasText || editing ? 'auto' : 'none'} style={{ position: 'absolute', opacity: swap, transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+              <Pressable onPress={editing ? saveEdit : sendText} accessibilityRole="button" accessibilityLabel={editing ? 'حفظ التعديل' : 'إرسال'}
+                style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+                <Ionicons name={editing ? 'checkmark' : 'arrow-up'} size={22} color="#fff" />
+              </Pressable>
+            </Animated.View>
+            <Animated.View pointerEvents={hasText || editing ? 'none' : 'auto'} style={{ position: 'absolute', opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }] }}>
+              <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel="اضغط مطولاً لتسجيل بصمة" style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+                {holding ? (
+                  <Animated.View style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: drag.x }, { translateY: drag.y }, { scale: micScale }], shadowColor: colors.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
+                    <Ionicons name="mic" size={34} color="#fff" />
+                  </Animated.View>
+                ) : <Ionicons name="mic-outline" size={27} color={colors.muted} />}
+              </View>
+            </Animated.View>
+          </View>
+        </View>
+      )}
+
+      {/* قفل التسجيل فوق المايك */}
+      {holding ? (
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: Math.max(8, insets.bottom) + 70, width: 40, paddingVertical: 10, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.line, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10,
+          transform: [{ translateY: drag.y.interpolate({ inputRange: [LOCK_Y, 0], outputRange: [-14, 0], extrapolate: 'clamp' }) }] }}>
+          <Ionicons name="lock-open-outline" size={19} color={colors.muted} />
+          <Ionicons name="chevron-up" size={16} color={colors.faint} />
+        </Animated.View>
+      ) : null}
+
+      {hint ? (
+        <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: Math.max(8, insets.bottom) + 52, backgroundColor: colors.ink, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <T size={13} color="#fff">اضغط مطولاً للتسجيل، واترك للإرسال</T>
+        </View>
+      ) : null}
+      {locating ? (
+        <View style={{ position: 'absolute', top: -44, alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+          <ActivityIndicator color="#fff" size="small" />
+          <T size={13} color="#fff">جاري تحديد موقعك…</T>
+        </View>
+      ) : null}
+
+      <AttachSheet visible={attach} onClose={() => setAttach(false)} onMedia={sendMedia} onFile={pickFile} onLocation={sendLocation} onExercise={mode === 'coach' ? () => setPicker(true) : undefined} />
+      {mode === 'coach' ? (
+        <ExercisePicker visible={picker} onClose={() => setPicker(false)} title="إرسال تمرين"
+          onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice('ما انرسل', e.message)); onCancelReply(); }} />
+      ) : null}
+    </View>
+  );
+}
+
+function Bar({ icon, title, body, onClose }: { icon: any; title: string; body: string; onClose: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 9 }}>
+      <Ionicons name={icon} size={18} color={colors.accent} />
+      <View style={{ width: 2.5, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
+      <View style={{ flex: 1 }}>
+        <T w="semibold" size={13} color={colors.accent}>{title}</T>
+        <T size={13} color={colors.muted} numberOfLines={1}>{body}</T>
+      </View>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إلغاء" hitSlop={10}><Ionicons name="close-circle" size={22} color={colors.faint} /></Pressable>
+    </View>
+  );
+}
+
+// بعد قفل التسجيل: إيقاف واستئناف، سماع قبل الإرسال، حذف، إرسال
+function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewDur, onTrash, onPause, onListen, onSend }: {
+  state: 'locked' | 'paused' | 'preview'; elapsed: number; liveBars: number[]; levels: number[]; previewUri: string | null; previewDur: number;
+  onTrash: () => void; onPause: () => void; onListen: () => void; onSend: () => void;
+}) {
+  const player = useAudioPlayer(previewUri ? { uri: previewUri } : null);
+  const st = useAudioPlayerStatus(player);
+  const bars = useMemo(() => {
+    const n = 34;
+    if (!levels.length) return Array(n).fill(0.2);
+    return Array.from({ length: n }, (_, i) => {
+      const a = Math.floor((i / n) * levels.length), b = Math.max(a + 1, Math.floor(((i + 1) / n) * levels.length));
+      const slice = levels.slice(a, b);
+      return slice.reduce((x, y) => Math.max(x, y), 0.1);
+    });
+  }, [levels, state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const total = st.duration || previewDur || 0;
+  const progress = total ? Math.min(1, (st.currentTime || 0) / total) : 0;
+  const playPreview = async () => {
+    if (st.playing) { player.pause(); return; }
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+    if (st.didJustFinish || (total && st.currentTime >= total - 0.15)) player.seekTo(0);
+    player.play();
+  };
+  return (
+    <View style={{ paddingHorizontal: 10, paddingTop: 8, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, borderRadius: 22, backgroundColor: colors.accentSoft, paddingHorizontal: 12, direction: 'ltr' }}>
+        {state === 'preview' ? (
+          <Pressable onPress={playPreview} accessibilityRole="button" accessibilityLabel={st.playing ? 'إيقاف' : 'سماع البصمة'} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={st.playing ? 'pause' : 'play'} size={17} color="#fff" style={{ marginLeft: st.playing ? 0 : 2 }} />
+          </Pressable>
+        ) : (
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: state === 'paused' ? colors.faint : colors.danger }} />
+        )}
+        <Wave bars={state === 'preview' ? bars : liveBars} progress={state === 'preview' ? progress : 1} fg={colors.accent} bg="rgba(79,70,229,0.28)" height={24} />
+        <T w="semibold" size={14} color={colors.accent} style={{ minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] }}>
+          {fmtDuration(state === 'preview' ? (st.playing ? st.currentTime : total) : elapsed)}
+        </T>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', direction: 'ltr', paddingBottom: 2 }}>
+        <IconBtn icon="trash-outline" label="حذف البصمة" onPress={onTrash} color={colors.danger} size={24} />
+        {state !== 'preview' ? (
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <Pressable onPress={onPause} accessibilityRole="button" accessibilityLabel={state === 'paused' ? 'استئناف التسجيل' : 'إيقاف مؤقت'}
+              style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderColor: state === 'paused' ? colors.danger : colors.accent, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+              <Ionicons name={state === 'paused' ? 'mic' : 'pause'} size={18} color={state === 'paused' ? colors.danger : colors.accent} />
+              <T w="semibold" size={13} color={state === 'paused' ? colors.danger : colors.accent}>{state === 'paused' ? 'استئناف' : 'إيقاف'}</T>
+            </Pressable>
+            {state === 'paused' ? (
+              <Pressable onPress={onListen} accessibilityRole="button" accessibilityLabel="سماع قبل الإرسال"
+                style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, borderRadius: 19, borderWidth: 1.5, borderColor: colors.accent, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+                <Ionicons name="headset" size={17} color={colors.accent} />
+                <T w="semibold" size={13} color={colors.accent}>سماع</T>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : <T size={12} color={colors.muted}>اسمعها، وإذا عجبتك أرسلها</T>}
+        <Pressable onPress={onSend} accessibilityRole="button" accessibilityLabel="إرسال البصمة"
+          style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+          <Ionicons name="arrow-up" size={23} color="#fff" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}

@@ -13,9 +13,9 @@ import { colors, arNum, fmtDate } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 
 const DAY = 86400000;
-const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '٫'));
-const toNum = (v: string) => { const s = v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٫,]/g, '.').trim(); return s ? Number(s) : undefined; };
-const MEASURES: [keyof Checkin, string, string][] = [['waist', 'الخصر', 'سم'], ['chest', 'الصدر', 'سم'], ['hips', 'الورك', 'سم'], ['arm', 'الذراع', 'سم'], ['thigh', 'الفخذ', 'سم'], ['bodyFat', 'نسبة الدهون', '٪']];
+const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
+const toNum = (v: string) => { const s = v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[.,]/g, '.').trim(); return s ? Number(s) : undefined; };
+const MEASURES: [keyof Checkin, string, string][] = [['waist', 'الخصر', 'سم'], ['chest', 'الصدر', 'سم'], ['hips', 'الورك', 'سم'], ['arm', 'الذراع', 'سم'], ['thigh', 'الفخذ', 'سم'], ['bodyFat', 'نسبة الدهون', '%']];
 
 type Data = { items: Checkin[]; startWeight: number | null; height: number | null; since: number | null };
 
@@ -55,7 +55,7 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
           <View style={{ backgroundColor: colors.bg, borderRadius: 18, padding: 16, alignItems: 'center', gap: 4 }}>
             <T w="semibold" size={13} color="#5F6068">الوزن</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '٠٠٫٠'} placeholderTextColor="#C4C4CC" accessibilityLabel="الوزن" autoFocus
+              <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '00.0'} placeholderTextColor="#C4C4CC" accessibilityLabel="الوزن" autoFocus
                 style={[inputStyle, { fontSize: 44, fontFamily: undefined, fontWeight: '700', width: 170, textAlign: 'center', writingDirection: 'ltr', paddingVertical: 0 }]} />
               <T w="semibold" size={18} color={colors.muted}>كغم</T>
             </View>
@@ -170,7 +170,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
               <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color="#A1A1AA">ما في تسجيلات بهذي الفترة</T></View>
             )}
             <View style={{ flexDirection: 'row', backgroundColor: colors.inkSoft, borderRadius: 12, padding: 3 }}>
-              {([['1m', 'شهر'], ['3m', '٣ أشهر'], ['all', 'الكل']] as const).map(([k, l]) => (
+              {([['1m', 'شهر'], ['3m', '3 أشهر'], ['all', 'الكل']] as const).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setRange(k)} accessibilityRole="button" accessibilityState={{ selected: range === k }} style={{ flex: 1, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: range === k ? colors.inkLine : 'transparent' }}>
                   <T w="semibold" size={13} color={range === k ? '#fff' : '#A1A1AA'}>{l}</T>
                 </Pressable>

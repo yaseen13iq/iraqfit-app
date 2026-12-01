@@ -41,7 +41,7 @@ export default function AddMember() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: Platform.OS === 'ios' ? 14 : insets.top + 10, paddingHorizontal: 18, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View>
-          <T w="semibold" size={13} color={colors.accent}>الخطوة {step === 1 ? '١' : '٢'} من ٢</T>
+          <T w="semibold" size={13} color={colors.accent}>الخطوة {step === 1 ? '1' : '2'} من 2</T>
           <T w="bold" size={24} style={{ lineHeight: 34 }}>{step === 1 ? 'إضافة مشترك' : `تمت إضافة ${f.name.split(' ')[0]}`}</T>
         </View>
         <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="إغلاق" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
@@ -89,6 +89,6 @@ export default function AddMember() {
 }
 
 function MemberDays({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" placeholder="مثال ٤٥" placeholderTextColor={colors.faint}
+  return <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" placeholder="مثال 45" placeholderTextColor={colors.faint}
     style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} accessibilityLabel="الأيام الباقية" />;
 }

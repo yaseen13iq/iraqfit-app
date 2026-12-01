@@ -8,8 +8,8 @@ import { T, Card, Empty } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
 
-const MONTHS = ['كانون٢', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين١', 'تشرين٢', 'كانون١'];
-const num = (n: number) => arNum(n.toLocaleString('en-US')).replace(/,/g, '٬');
+const MONTHS = ['كانون2', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين1', 'تشرين2', 'كانون1'];
+const num = (n: number) => arNum(n.toLocaleString('en-US')).replace(/,/g, ',');
 
 export default function Stats() {
   const insets = useSafeAreaInsets();
@@ -24,8 +24,8 @@ export default function Stats() {
   const diff = s ? s.active - prev : 0;
   const avg = s?.avgResponseMinutes;
   const kpis = s ? [
-    { l: 'متوسط وقت ردّك', v: avg === null ? '—' : avg < 60 ? `${arNum(avg)} د` : `${arNum(Math.round(avg / 6) / 10).replace('.', '٫')} س`, n: 'آخر ٣٠ يوم' },
-    { l: 'نسبة التجديد', v: s.renewal.rate === null ? '—' : `${arNum(s.renewal.rate)}٪`, n: s.renewal.ended ? `${arNum(s.renewal.renewed)} من ${arNum(s.renewal.ended)} جدّدوا` : 'آخر ٩٠ يوم' },
+    { l: 'متوسط وقت ردّك', v: avg === null ? '—' : avg < 60 ? `${arNum(avg)} د` : `${arNum(Math.round(avg / 6) / 10).replace('.', '.')} س`, n: 'آخر 30 يوم' },
+    { l: 'نسبة التجديد', v: s.renewal.rate === null ? '—' : `${arNum(s.renewal.rate)}%`, n: s.renewal.ended ? `${arNum(s.renewal.renewed)} من ${arNum(s.renewal.ended)} جدّدوا` : 'آخر 90 يوم' },
     { l: 'الرسائل', v: num(s.messages.total), n: `منها ${num(s.messages.audio)} بصمة` },
     { l: 'المكالمات', v: num(s.calls.count), n: s.calls.minutes >= 60 ? `${arNum(Math.round(s.calls.minutes / 60))} ساعة` : `${arNum(s.calls.minutes)} دقيقة` }
   ] : [];
@@ -37,7 +37,7 @@ export default function Stats() {
         <BackLink label="المزيد" fallback="/coach/more" />
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <T w="bold" size={32} style={{ lineHeight: 44 }}>الإحصائيات</T>
-          <T size={13} color={colors.muted}>آخر ٣٠ يوماً</T>
+          <T size={13} color={colors.muted}>آخر 30 يوماً</T>
         </View>
       </View>
       {!s ? (error ? <Empty title="ما قدرنا نحمّل الإحصائيات" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (

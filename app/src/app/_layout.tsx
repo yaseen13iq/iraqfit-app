@@ -19,7 +19,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 }
 
 function Gate() {
-  const { ready, me } = useSession();
+  const { ready, me, refresh } = useSession();
   const segments = useSegments();
 
   // نوجّه المستخدم حسب حالته: غير مسجّل، مشترك، أو مدرب
@@ -36,17 +36,20 @@ function Gate() {
     }
   }, [ready, me, segments]);
 
-  // مكالمة واردة أثناء فتح التطبيق
+  // مكالمة واردة أثناء فتح التطبيق (للمشترك وللمدرب) + تحديث الصلاحيات
+  const role = me?.role;
   useEffect(() => realtime.on((ev) => {
-    if (ev.type === 'call.incoming' && me?.role === 'member') router.push({ pathname: '/call/[id]', params: { id: ev.call.id, kind: ev.call.kind } });
-  }), [me]);
+    if (ev.type === 'call.incoming' && role) {
+      router.push({ pathname: '/call/[id]', params: { id: ev.call.id, kind: ev.call.kind, ...(role === 'coach' ? { name: ev.call.memberName || 'مشترك' } : {}) } });
+    } else if (ev.type === 'permissions') refresh();
+  }), [role, refresh]);
 
   // الضغط على إشعار
   useEffect(() => {
     if (Platform.OS === 'web' || !me) return;
     const open = (data: any) => {
       if (!data) return;
-      if (data.type === 'call' && data.callId) router.push({ pathname: '/call/[id]', params: { id: data.callId, kind: data.kind || 'video' } });
+      if (data.type === 'call' && data.callId) router.push({ pathname: '/call/[id]', params: { id: data.callId, kind: data.kind || 'video', ...(data.name ? { name: data.name } : {}) } });
       else if (data.type === 'message') {
         if (me.role === 'coach' && data.memberId) router.push({ pathname: '/c/chat/[id]', params: { id: data.memberId } });
         else router.push('/member/chat');

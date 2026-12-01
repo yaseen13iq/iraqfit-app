@@ -1,60 +1,35 @@
 // صندوق رسائل المدرب: الأولوية لمن يحتاج رد
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { T, Avatar, Chip, Empty, inputStyle } from '@/components/ui';
+import { T, Chip, Empty, inputStyle } from '@/components/ui';
 import { api, type InboxItem } from '@/lib/api';
 import { realtime } from '@/lib/realtime';
-import { TagPill } from '@/components/TagPill';
-import { colors, arNum, fmtRelative } from '@/lib/theme';
+import { colors, arNum } from '@/lib/theme';
+import { InboxRow } from '@/components/InboxRow';
+import { ChatPeek } from '@/components/ChatPeek';
+import { MuteSheet } from '@/components/ConvSettingsSheet';
+import { confirm, notice } from '@/lib/confirm';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
-const FILTERS: [Filter, string][] = [['needsReply', 'يحتاج رد'], ['all', 'الكل'], ['new', 'جدد'], ['expiring', 'قريب ينتهي'], ['expired', 'منتهي']];
-
-function Row({ item }: { item: InboxItem }) {
-  const flag = item.flags[0];
-  const flagText = flag ? (flag.type === 'expiring' ? (flag.days === 0 ? 'ينتهي اليوم' : `ينتهي بعد ${arNum(flag.days || 0)} يوم`) : flag.type === 'expired' ? 'الاشتراك منتهي' : `ساكت من ${arNum(flag.days || 0)} أيام`) : null;
-  const flagColor = flag?.type === 'expired' ? colors.danger : flag?.type === 'expiring' ? colors.warn : colors.muted;
-  return (
-    <Pressable onPress={() => router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } })}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: pressed ? '#ECECF1' : 'transparent' })}>
-      <Avatar name={item.name} size={52} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T w={item.unread ? 'bold' : 'semibold'} size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</T>
-          {item.tags.slice(0, 1).map((t) => <TagPill key={t} tag={t} />)}
-          {item.isNew ? <View style={{ backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 8 }}><T w="semibold" size={11} color={colors.accent} style={{ lineHeight: 19 }}>جديد</T></View> : null}
-          <View style={{ flex: 1 }} />
-          <T size={12} color={item.unread ? colors.accent : colors.faint}>{item.lastMessageAt ? fmtRelative(item.lastMessageAt) : ''}</T>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T size={14} color={item.unread ? '#3F3F46' : colors.muted} numberOfLines={1} style={{ flex: 1 }}>
-            {item.preview ? (item.lastFromCoach ? 'أنت: ' : '') + item.preview : 'لم يبدأ المحادثة بعد'}
-          </T>
-          {item.unread ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T w="bold" size={12} color="#fff" style={{ lineHeight: 18 }}>{arNum(item.unread)}</T></View> : null}
-        </View>
-        {flagText ? <T w="medium" size={12} color={flagColor}>{flagText}</T> : null}
-      </View>
-    </Pressable>
-  );
-}
+const FILTERS: [Filter, string][] = [['all', 'الكل'], ['needsReply', 'يحتاج رد'], ['new', 'جدد'], ['expiring', 'قريب ينتهي'], ['expired', 'منتهي']];
 
 export default function Inbox() {
   const insets = useSafeAreaInsets();
-  const [filter, setFilter] = useState<Filter>('needsReply');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [peek, setPeek] = useState<InboxItem | null>(null);
+  const [muting, setMuting] = useState<InboxItem | null>(null);
   const [data, setData] = useState<{ counts: Record<string, number>; items: InboxItem[] } | null>(null);
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const first = useRef(true);
   const load = useCallback(async () => {
     try {
       const d = await api<any>('/coach/inbox');
-      // أول مرة: إذا ماكو أحد يحتاج رد نعرض الكل
-      if (first.current) { first.current = false; if (!d.counts.needsReply) setFilter('all'); }
       setData(d); setError(null);
     } catch (e: any) { setError(e.message); }
   }, []);
@@ -64,6 +39,24 @@ export default function Inbox() {
     const off = realtime.on((ev) => { if (ev.type === 'message' || ev.type === 'read') { if (t) clearTimeout(t); t = setTimeout(load, 400); } });
     return () => { off(); if (t) clearTimeout(t); };
   }, [load]);
+
+  // تعديل محلي فوري ثم حفظ بالسيرفر
+  const patchLocal = (id: string, p: Partial<InboxItem>) => setData((d) => d && { ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...p } : i)) });
+  const conv = async (i: InboxItem, body: any, local: Partial<InboxItem>) => {
+    patchLocal(i.id, local);
+    try { await api(`/coach/members/${i.id}/conversation`, { method: 'PATCH', body }); load(); }
+    catch (e: any) { notice('ما تغيّر', e.message); load(); }
+  };
+  const actions = {
+    pin: (i: InboxItem) => conv(i, { pinned: !i.pinned }, { pinned: !i.pinned }),
+    mute: (i: InboxItem) => (i.muted ? conv(i, { mutedUntil: null }, { muted: false, mutedUntil: null }) : setMuting(i)),
+    remove: async (i: InboxItem) => {
+      if (!(await confirm('مسح المحادثة من عندك؟', `راح تنمسح رسائل ${i.name} من عندك فقط، وتبقى عنده. المشترك ما ينحذف.`, 'مسح', true))) return;
+      patchLocal(i.id, { preview: null, lastMessageAt: null, unread: 0 });
+      try { await api(`/coach/members/${i.id}/conversation`, { method: 'DELETE' }); load(); } catch (e: any) { notice('ما انمسحت', e.message); load(); }
+    },
+    peek: (i: InboxItem) => setPeek(i)
+  };
 
   const items = useMemo(() => {
     if (!data) return [];
@@ -82,7 +75,8 @@ export default function Inbox() {
       <FlatList
         data={items}
         keyExtractor={(i) => i.id}
-        renderItem={({ item }) => <Row item={item} />}
+        renderItem={({ item }) => <InboxRow item={item} actions={actions} openId={openId} setOpenId={setOpenId} />}
+        onScrollBeginDrag={() => openId && setOpenId(null)}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
@@ -118,6 +112,8 @@ export default function Inbox() {
         )}
         contentContainerStyle={{ paddingBottom: 20 }}
       />
+      {peek ? <ChatPeek item={peek} onClose={() => setPeek(null)} onPin={() => actions.pin(peek)} onMute={() => actions.mute(peek)} onRemove={() => actions.remove(peek)} /> : null}
+      {muting ? <MuteSheet name={muting.name} onClose={() => setMuting(null)} onPick={(until) => conv(muting, { mutedUntil: until }, { muted: true, mutedUntil: until })} /> : null}
     </View>
   );
 }

@@ -192,7 +192,7 @@ export default function Broadcast() {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <T w="semibold" size={15}>تذكير من لم يرد</T>
-              <T size={13} color={colors.muted}>بعد ٢٤ ساعة، فقط للي ما ردّوا</T>
+              <T size={13} color={colors.muted}>بعد 24 ساعة، فقط للي ما ردّوا</T>
             </View>
             <Switch value={remind} onValueChange={setRemind} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" />
           </View>

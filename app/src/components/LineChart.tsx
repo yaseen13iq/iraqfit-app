@@ -5,7 +5,7 @@ import Svg, { Circle, Defs, LinearGradient, Line, Path, Stop, Text as SvgText } 
 import { colors, arNum, fonts } from '@/lib/theme';
 
 export type Pt = { t: number; v: number };
-const fmt = (v: number) => arNum(String(Math.round(v * 10) / 10)).replace('.', '٫');
+const fmt = (v: number) => arNum(String(Math.round(v * 10) / 10)).replace('.', '.');
 
 export function LineChart({ points, height = 170, dark, unit = '', goal }: { points: Pt[]; height?: number; dark?: boolean; unit?: string; goal?: number | null }) {
   const [w, setW] = useState(0);

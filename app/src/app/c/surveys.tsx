@@ -20,7 +20,7 @@ const TEMPLATE: { title: string; questions: Q[] } = {
     { type: 'text', text: 'شنو تحب نحسّن؟' }
   ]
 };
-const TYPE_LABEL = { rating: 'تقييم ١-٥', choice: 'اختيارات', text: 'نص' };
+const TYPE_LABEL = { rating: 'تقييم 1-5', choice: 'اختيارات', text: 'نص' };
 
 export default function Surveys() {
   const insets = useSafeAreaInsets();

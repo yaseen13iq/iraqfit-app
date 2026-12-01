@@ -14,7 +14,7 @@ export async function isOnline(env, userId) {
   try { return await env.HUB.get(env.HUB.idFromName(userId)).online(); } catch { return false; }
 }
 
-// يرسل إشعاراً لمجموعة مستخدمين بطلب واحد أو أكثر (١٠٠ إشعار لكل طلب)
+// يرسل إشعاراً لمجموعة مستخدمين بطلب واحد أو أكثر (100 إشعار لكل طلب)
 export async function sendPush(env, userIds, { title, body, data = {}, sound = 'default', channelId = 'messages', priority = 'high', ttl } = {}) {
   const ids = [...new Set(userIds)].filter(Boolean);
   if (!ids.length) return 0;
@@ -51,5 +51,11 @@ export async function notifyMessage(env, msg, memberName) {
   await Promise.all([hubPush(env, msg.memberId, event), hubPush(env, COACH_ID, event)]);
   const body = msg.kind === 'text' ? msg.body.slice(0, 180) : msg._preview;
   if (toMember) await sendPush(env, [msg.memberId], { title: 'المدرب', body, data: { type: 'message', memberId: msg.memberId } });
-  else await sendPush(env, [COACH_ID], { title: memberName || 'مشترك', body, data: { type: 'message', memberId: msg.memberId } });
+  else {
+    // المحادثة المكتومة عند المدرب ما يوصل إشعارها
+    const conv = await env.DB.prepare('SELECT coach_muted_until FROM conversations WHERE member_id = ?').bind(msg.memberId).first().catch(() => null);
+    const mu = conv && conv.coach_muted_until;
+    if (mu && (mu === -1 || mu > Date.now())) return;
+    await sendPush(env, [COACH_ID], { title: memberName || 'مشترك', body, data: { type: 'message', memberId: msg.memberId } });
+  }
 }

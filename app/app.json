@@ -3,7 +3,7 @@
     "name": "عراق فيت",
     "slug": "iraqfit-app",
     "owner": "iraqfit",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "iraqfit",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,7 +18,11 @@
           "remote-notification"
         ],
         "CFBundleDevelopmentRegion": "ar",
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "LSApplicationQueriesSchemes": [
+          "comgooglemaps",
+          "waze"
+        ]
       },
       "associatedDomains": [
         "applinks:app.iraqfit.com"
@@ -139,6 +143,15 @@
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,
           "locationFullAccuracyPermission": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "حتى تختار صوراً وفيديوهات من ألبومك وترسلها بالمحادثة.",
+          "savePhotosPermission": "حتى تحفظ الصور والفيديوهات من المحادثة بألبوم صورك.",
+          "isAccessMediaLocationEnabled": false
         }
       ]
     ],

@@ -11,6 +11,7 @@ export class UserHub extends DurableObject {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ userId, role });
+    this.seen(userId);
     server.send(JSON.stringify({ type: 'hello', at: Date.now() }));
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -50,8 +51,16 @@ export class UserHub extends DurableObject {
     }
   }
 
+  // آخر ظهور
+  async seen(userId) {
+    if (!userId || !this.env.DB) return;
+    try { await this.env.DB.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').bind(Date.now(), userId).run(); } catch {}
+  }
+
   async webSocketClose(ws, code, reason) {
+    const me = ws.deserializeAttachment() || {};
     try { ws.close(code, reason); } catch {}
+    await this.seen(me.userId);
   }
 
   async webSocketError(ws) {

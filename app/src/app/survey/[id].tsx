@@ -22,7 +22,7 @@ function Results({ id }: { id: string }) {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>انرسل لـ</T><T w="bold" size={26}>{arNum(r.sent)}</T></Card>
         <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>جاوبوا</T><T w="bold" size={26}>{arNum(r.responses.length)}</T></Card>
-        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>النسبة</T><T w="bold" size={26}>{r.sent ? arNum(Math.round((r.responses.length / r.sent) * 100)) + '٪' : '—'}</T></Card>
+        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>النسبة</T><T w="bold" size={26}>{r.sent ? arNum(Math.round((r.responses.length / r.sent) * 100)) + '%' : '—'}</T></Card>
       </View>
       {r.questions.map((q: Q, i: number) => {
         const sm = r.summary[i];
@@ -32,8 +32,8 @@ function Results({ id }: { id: string }) {
             {q.type === 'rating' ? (
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-                  <T w="bold" size={32} color={colors.accent}>{sm.avg ? arNum(String(sm.avg)).replace('.', '٫') : '—'}</T>
-                  <T size={14} color={colors.muted}>من ٥ · {arNum(sm.count)} تقييم</T>
+                  <T w="bold" size={32} color={colors.accent}>{sm.avg ? arNum(String(sm.avg)).replace('.', '.') : '—'}</T>
+                  <T size={14} color={colors.muted}>من 5 · {arNum(sm.count)} تقييم</T>
                 </View>
                 {[5, 4, 3, 2, 1].map((n) => (
                   <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -116,7 +116,7 @@ export default function Survey() {
                 {q.type === 'rating' ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <Pressable key={n} onPress={() => setAnswers((a) => ({ ...a, [q.id]: n }))} accessibilityRole="radio" accessibilityState={{ selected: answers[q.id] === n }} accessibilityLabel={`${n} من ٥`}
+                      <Pressable key={n} onPress={() => setAnswers((a) => ({ ...a, [q.id]: n }))} accessibilityRole="radio" accessibilityState={{ selected: answers[q.id] === n }} accessibilityLabel={`${n} من 5`}
                         style={{ width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: answers[q.id] >= n ? colors.accent : colors.bg }}>
                         <Ionicons name="star" size={24} color={answers[q.id] >= n ? '#fff' : '#C4C4CC'} />
                       </Pressable>

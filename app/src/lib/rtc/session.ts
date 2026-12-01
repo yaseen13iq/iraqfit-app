@@ -34,6 +34,7 @@ export class CallSession {
   private failTimer: ReturnType<typeof setTimeout> | null = null;
   private restarts = 0;
   private closed = false;
+  private audioSender: any = null;
 
   constructor(private callId: string, private role: Role, private video: boolean, private memberId: string) {
     this.state = { status: 'preparing', local: null, remote: null, mic: true, cam: video, front: true, speaker: video, peerMic: true, peerCam: video, error: null };
@@ -185,7 +186,16 @@ export class CallSession {
 
   toggleMic() {
     const on = !this.state.mic;
-    this.state.local?.getAudioTracks().forEach((t: any) => { t.enabled = on; });
+    const track = this.state.local?.getAudioTracks()[0];
+    const sender = this.pc?.getSenders?.().find((x: any) => (x.track && x.track.kind === 'audio') || x === this.audioSender);
+    if (Platform.OS !== 'web' && sender && track) {
+      // بالموبايل نفصل المايك من الإرسال بدل ما نطفّي المسار، حتى ما يطلع صوت الكتم بالآيفون
+      this.audioSender = sender;
+      if (on) track.enabled = true;
+      sender.replaceTrack(on ? track : null).catch(() => { track.enabled = on; });
+    } else {
+      this.state.local?.getAudioTracks().forEach((t: any) => { t.enabled = on; });
+    }
     this.set({ mic: on });
     this.send({ type: 'state', mic: on, cam: this.state.cam });
   }

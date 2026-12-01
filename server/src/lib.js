@@ -122,8 +122,8 @@ export function pickSub(subs, t = now()) {
 }
 
 export const PLANS = {
-  '3m': { label: '٣ أشهر', days: 90 },
-  '6m': { label: '٦ أشهر', days: 180 },
+  '3m': { label: '3 أشهر', days: 90 },
+  '6m': { label: '6 أشهر', days: 180 },
   '12m': { label: 'سنة', days: 365 },
   vip: { label: 'VIP', days: 30 }
 };

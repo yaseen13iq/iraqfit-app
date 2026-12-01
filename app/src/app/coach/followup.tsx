@@ -18,11 +18,11 @@ type Data = { counts: Record<string, number>; sections: Record<string, Item[]> }
 const SECTIONS: { key: string; title: string; icon: any; color: string; bg: string; hint: string }[] = [
   { key: 'reminders', title: 'تذكيراتك', icon: 'alarm', color: '#B54708', bg: '#FEF0C7', hint: 'تذكيرات كتبتها لنفسك' },
   { key: 'requests', title: 'طلبات مكالمة', icon: 'call', color: '#4F46E5', bg: '#EEF0FF', hint: 'مشتركين طلبوا موعد اتصال' },
-  { key: 'today', title: 'مكالمات اليوم', icon: 'videocam', color: '#4F46E5', bg: '#EEF0FF', hint: 'مواعيد خلال ٢٤ ساعة' },
+  { key: 'today', title: 'مكالمات اليوم', icon: 'videocam', color: '#4F46E5', bg: '#EEF0FF', hint: 'مواعيد خلال 24 ساعة' },
   { key: 'needsReply', title: 'ينتظرون ردك', icon: 'chatbubble-ellipses', color: '#D92D20', bg: '#FDECEA', hint: 'رسائل ما رديت عليها' },
-  { key: 'noWorkout', title: 'ما تمرّنوا', icon: 'barbell', color: '#C2410C', bg: '#FFEDD5', hint: '٣ أيام أو أكثر بدون تسجيل تمرين' },
+  { key: 'noWorkout', title: 'ما تمرّنوا', icon: 'barbell', color: '#C2410C', bg: '#FFEDD5', hint: '3 أيام أو أكثر بدون تسجيل تمرين' },
   { key: 'waiting', title: 'ما ردّوا عليك', icon: 'hourglass', color: '#6E6E76', bg: '#F0F0F4', hint: 'راسلتهم وما ردّوا من يومين أو أكثر' },
-  { key: 'expiring', title: 'اشتراكهم قرب يخلص', icon: 'time', color: '#B54708', bg: '#FEF0C7', hint: 'خلال ٧ أيام' },
+  { key: 'expiring', title: 'اشتراكهم قرب يخلص', icon: 'time', color: '#B54708', bg: '#FEF0C7', hint: 'خلال 7 أيام' },
   { key: 'expired', title: 'انتهى اشتراكهم', icon: 'close-circle', color: '#D92D20', bg: '#FDECEA', hint: 'آخر أسبوعين وما جدّدوا' },
   { key: 'noCheckin', title: 'ما سجّلوا وزنهم', icon: 'scale', color: '#0E7C66', bg: '#E6F6F2', hint: 'أكثر من أسبوعين' },
   { key: 'notJoined', title: 'ما دخلوا التطبيق', icon: 'person-add', color: '#6E6E76', bg: '#F0F0F4', hint: 'أرسل لهم كود دخول جديد' }

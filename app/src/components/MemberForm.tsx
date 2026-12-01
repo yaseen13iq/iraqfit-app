@@ -9,7 +9,7 @@ import { colors } from '@/lib/theme';
 export type MemberFields = { name: string; instagram: string; phone: string; city: string; age: string; goal: string; startWeight: string; tags: string[] };
 export const emptyMember: MemberFields = { name: '', instagram: '', phone: '', city: '', age: '', goal: '', startWeight: '', tags: [] };
 const SUGGESTED = ['تنشيف', 'تضخيم', 'لياقة', 'VIP'];
-const toEn = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.');
+const toEn = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('.', '.');
 
 export function fieldsToBody(f: MemberFields) {
   return {
@@ -46,7 +46,7 @@ export function MemberForm({ value, onChange }: { value: MemberFields; onChange:
         <Field label="العمر" value={value.age} onChange={set('age')} keyboard="number-pad" />
         <Field label="الوزن (كغم)" value={value.startWeight} onChange={set('startWeight')} keyboard="decimal-pad" />
       </View>
-      <Field label="الهدف" value={value.goal} onChange={set('goal')} placeholder="مثال: ينزل ١٠ كيلو قبل الصيف" />
+      <Field label="الهدف" value={value.goal} onChange={set('goal')} placeholder="مثال: ينزل 10 كيلو قبل الصيف" />
       <View style={{ gap: 8 }}>
         <T w="semibold" size={13} color="#5F6068">التصنيف</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

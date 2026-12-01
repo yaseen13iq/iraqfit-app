@@ -79,7 +79,7 @@ export default function MemberProfile() {
     try { await api(`/coach/members/${id}`, { method: 'DELETE' }); router.replace('/coach'); } catch (e: any) { notice('ما انحذف', e.message); }
   };
   const savePay = async () => {
-    const amount = Number(pay.amount.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،٬\s]/g, ''));
+    const amount = Number(pay.amount.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،,\s]/g, ''));
     if (!(amount > 0)) return;
     try {
       await api(`/coach/members/${id}/payments`, { method: 'POST', body: { amount, currency: pay.currency, method: pay.method } });
@@ -187,13 +187,13 @@ export default function MemberProfile() {
         {/* التزامه هذا الشهر */}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Card style={{ flex: 1, gap: 2 }}>
-            <T size={12} color={colors.muted}>تمارين آخر ٣٠ يوم</T>
+            <T size={12} color={colors.muted}>تمارين آخر 30 يوم</T>
             <T w="bold" size={24}>{arNum(m.progress?.workouts30 || 0)}</T>
             <T size={11} color={colors.faint}>{m.progress?.lastWorkoutAt ? 'آخر تمرين ' + fmtRelative(m.progress.lastWorkoutAt) : 'ما سجّل تمرين'}</T>
           </Card>
           <Card style={{ flex: 1, gap: 2 }}>
             <T size={12} color={colors.muted}>الوزن الحالي</T>
-            <T w="bold" size={24}>{m.progress?.weight ? arNum(String(m.progress.weight)).replace('.', '٫') : '—'}</T>
+            <T w="bold" size={24}>{m.progress?.weight ? arNum(String(m.progress.weight)).replace('.', '.') : '—'}</T>
             <T size={11} color={colors.faint}>{m.progress?.lastCheckinAt ? fmtRelative(m.progress.lastCheckinAt) : m.startWeight ? 'البداية ' + arNum(m.startWeight) : 'ما سجّل'}</T>
           </Card>
         </View>
@@ -296,7 +296,7 @@ export default function MemberProfile() {
           </View>
           {payments.length ? payments.map((p, i) => (
             <View key={p.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
-              <T size={14}>{p.currency === 'USD' ? '$' + arNum(p.amount) : arNum(p.amount.toLocaleString('en-US')).replace(/,/g, '٬') + ' د.ع'}{p.method ? ' · ' + p.method : ''}</T>
+              <T size={14}>{p.currency === 'USD' ? '$' + arNum(p.amount) : arNum(p.amount.toLocaleString('en-US')).replace(/,/g, ',') + ' د.ع'}{p.method ? ' · ' + p.method : ''}</T>
               <T size={13} color={colors.muted}>{fmtDate(p.paidAt, true)}</T>
             </View>
           )) : <T size={14} color={colors.muted}>سجل الدفعات للمتابعة فقط، المشترك ما يشوفه.</T>}
@@ -355,7 +355,7 @@ export default function MemberProfile() {
                 <T size={14} color={colors.muted}>{l}</T>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Pressable key={n} onPress={() => setRate((r) => ({ ...r, [k]: n }))} accessibilityRole="radio" accessibilityState={{ selected: rate[k] === n }} accessibilityLabel={`${n} من ٥`} hitSlop={4}>
+                    <Pressable key={n} onPress={() => setRate((r) => ({ ...r, [k]: n }))} accessibilityRole="radio" accessibilityState={{ selected: rate[k] === n }} accessibilityLabel={`${n} من 5`} hitSlop={4}>
                       <Ionicons name="star" size={32} color={n <= rate[k] ? '#F5A524' : '#E4E4EA'} />
                     </Pressable>
                   ))}

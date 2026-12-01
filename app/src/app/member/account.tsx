@@ -77,6 +77,7 @@ export default function Account() {
         <SettingsRow icon="call" color={colors.success} label="سجل المكالمات" onPress={() => router.push('/calls')} last />
       </Card>
       <Card style={{ paddingVertical: 4 }}>
+        <SettingsRow icon="lock-closed" color="#0EA5E9" label="الخصوصية والمحادثة" onPress={() => router.push('/privacy')} />
         <SettingsRow icon="notifications" color="#FF3B30" label="الإشعارات" value="إعدادات الجهاز" onPress={() => Linking.openSettings().catch(() => {})} />
         <SettingsRow icon="shield-checkmark" color="#2563EB" label="سياسة الخصوصية" onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />
         <SettingsRow icon="document-text" color="#6E6E76" label="الشروط والأحكام" onPress={() => WebBrowser.openBrowserAsync(SITE + '/terms')} />
