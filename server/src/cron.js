@@ -1,6 +1,6 @@
 // المهام المجدولة: الرسائل الجماعية، والتذكيرات، وملخص الاشتراكات المنتهية للمدرب
 import { COACH_ID, DAY, now, newId, subStatus, pickSub, parseTags, preview, nextWeekly, baghdadParts } from './lib.js';
-import { hubPush, sendPush } from './notify.js';
+import { hubPush, sendPush, previewKey } from './notify.js';
 
 export async function audienceIds(env, a) {
   const t = now();
@@ -43,7 +43,7 @@ export async function sendBroadcast(env, origin, b) {
   const next = b.repeat_weekday !== null && b.repeat_weekday !== undefined ? nextWeekly(b.repeat_weekday, b.repeat_minute, t + 60000) : null;
   await env.DB.prepare('UPDATE broadcasts SET last_sent_at = ?, remind_sent_at = NULL, next_at = ?, active = ? WHERE id = ?').bind(t, next, next ? 1 : (b.remind_after_hours ? 1 : 0), b.id).run();
   if (ids.length) {
-    await sendPush(env, ids, { title: 'المدرب', body: b.kind === 'text' ? b.body.slice(0, 180) : preview(b.kind, b.body), data: { type: 'message' } });
+    await sendPush(env, ids, { title: 'المدرب', body: b.kind === 'text' ? b.body.slice(0, 180) : preview(b.kind, b.body), tk: { title: ['المدرب'], body: previewKey(b) }, data: { type: 'message' } });
     await hubPush(env, COACH_ID, { type: 'broadcast.sent', id: b.id, count: ids.length });
   }
   return ids.length;
@@ -58,7 +58,7 @@ async function sendReminders(env, b) {
   const ids = results.map((r) => r.member_id);
   if (ids.length) {
     await insertForMembers(env, ids, { kind: 'text', body: 'تذكير بالرسالة السابقة من المدرب.', mediaKey: null, mediaMeta: null, broadcastId: b.id });
-    await sendPush(env, ids, { title: 'تذكير من المدرب', body: 'المدرب ينتظر ردك على رسالته', data: { type: 'message' } });
+    await sendPush(env, ids, { title: 'تذكير من المدرب', body: 'المدرب ينتظر ردك على رسالته', tk: { title: ['تذكير من المدرب'], body: ['المدرب ينتظر ردك على رسالته'] }, data: { type: 'message' } });
   }
   await env.DB.prepare('UPDATE broadcasts SET remind_sent_at = ?, active = ? WHERE id = ?').bind(now(), b.next_at ? 1 : 0, b.id).run();
   return ids.length;
@@ -81,7 +81,7 @@ export async function runCron(env, origin = '') {
        WHERE u.deleted_at IS NULL AND s.paused_at IS NULL AND s.ends_at > ? AND s.ends_at <= ?
        AND s.id = (SELECT id FROM subscriptions WHERE user_id = s.user_id ORDER BY ends_at DESC LIMIT 1)`
     ).bind(t, t + 3 * DAY).first());
-    if (rows && rows.n) await sendPush(env, [COACH_ID], { title: 'اشتراكات قريبة من الانتهاء', body: `${rows.n} مشترك تنتهي اشتراكاتهم خلال 3 أيام`, data: { type: 'expiring' } });
+    if (rows && rows.n) await sendPush(env, [COACH_ID], { title: 'اشتراكات قريبة من الانتهاء', body: `${rows.n} مشترك تنتهي اشتراكاتهم خلال 3 أيام`, tk: { title: ['اشتراكات قريبة من الانتهاء'], body: ['{0} مشترك تنتهي اشتراكاتهم خلال 3 أيام', rows.n] }, data: { type: 'expiring' } });
   }
   // تنظيف رفعات الفيديو المتروكة (أقدم من يومين)
   const stale = (await env.DB.prepare('SELECT * FROM uploads WHERE created_at < ? LIMIT 20').bind(t - 2 * DAY).all()).results;

@@ -1,5 +1,6 @@
 // الإشعارات: لحظياً عبر WebSocket، وللأجهزة عبر خدمة إشعارات Expo
 import { COACH_ID } from './lib.js';
+import { langOf, tt } from './i18n.js';
 
 export async function hubPush(env, userId, event) {
   try {
@@ -15,14 +16,19 @@ export async function isOnline(env, userId) {
 }
 
 // يرسل إشعاراً لمجموعة مستخدمين بطلب واحد أو أكثر (100 إشعار لكل طلب)
-export async function sendPush(env, userIds, { title, body, data = {}, sound = 'default', channelId = 'messages', priority = 'high', ttl } = {}) {
+// tk: { title, body } مفاتيح للترجمة حسب لغة كل مستخدم (اختياري)
+export async function sendPush(env, userIds, { title, body, tk, data = {}, sound = 'default', channelId = 'messages', priority = 'high', ttl } = {}) {
   const ids = [...new Set(userIds)].filter(Boolean);
   if (!ids.length) return 0;
   const placeholders = ids.map(() => '?').join(',');
-  const { results } = await env.DB.prepare(`SELECT token FROM push_tokens WHERE user_id IN (${placeholders})`).bind(...ids).all();
-  const tokens = results.map((r) => r.token).filter((t) => /^(Expo|Exponent)PushToken\[.+\]$/.test(t));
-  if (!tokens.length) return 0;
-  const messages = tokens.map((to) => ({ to, title, body, data, sound, channelId, priority, ...(ttl ? { ttl } : {}) }));
+  const { results } = await env.DB.prepare(`SELECT p.token, u.prefs FROM push_tokens p LEFT JOIN users u ON u.id = p.user_id WHERE p.user_id IN (${placeholders})`).bind(...ids).all();
+  const rows = results.filter((r) => /^(Expo|Exponent)PushToken\[.+\]$/.test(r.token));
+  if (!rows.length) return 0;
+  const messages = rows.map((r) => {
+    const lang = langOf(r.prefs);
+    const cap = (x) => (lang === 'en' && typeof x === 'string' ? x.charAt(0).toUpperCase() + x.slice(1) : x);
+    return { to: r.token, title: tk && tk.title ? cap(tt(lang, tk.title)) : title, body: tk && tk.body ? cap(tt(lang, tk.body)) : body, data, sound, channelId, priority, ...(ttl ? { ttl } : {}) };
+  });
   const headers = { 'content-type': 'application/json', accept: 'application/json' };
   if (env.EXPO_ACCESS_TOKEN) headers.authorization = `Bearer ${env.EXPO_ACCESS_TOKEN}`;
   let sent = 0;
@@ -50,12 +56,31 @@ export async function notifyMessage(env, msg, memberName) {
   const event = { type: 'message', message: clean };
   await Promise.all([hubPush(env, msg.memberId, event), hubPush(env, COACH_ID, event)]);
   const body = msg.kind === 'text' ? msg.body.slice(0, 180) : msg._preview;
-  if (toMember) await sendPush(env, [msg.memberId], { title: 'المدرب', body, data: { type: 'message', memberId: msg.memberId } });
+  const bodyK = previewKey(msg);
+  if (toMember) await sendPush(env, [msg.memberId], { title: 'المدرب', body, tk: { title: ['المدرب'], body: bodyK }, data: { type: 'message', memberId: msg.memberId } });
   else {
     // المحادثة المكتومة عند المدرب ما يوصل إشعارها
     const conv = await env.DB.prepare('SELECT coach_muted_until FROM conversations WHERE member_id = ?').bind(msg.memberId).first().catch(() => null);
     const mu = conv && conv.coach_muted_until;
     if (mu && (mu === -1 || mu > Date.now())) return;
-    await sendPush(env, [COACH_ID], { title: memberName || 'مشترك', body, data: { type: 'message', memberId: msg.memberId } });
+    await sendPush(env, [COACH_ID], { title: memberName || 'مشترك', body, tk: memberName ? { body: bodyK } : { title: ['مشترك'], body: bodyK }, data: { type: 'message', memberId: msg.memberId } });
+  }
+}
+
+// نص الإشعار لأنواع الرسائل (يتترجم حسب لغة المستلم)
+export function previewKey(m) {
+  const b = (m.body || '').slice(0, 60);
+  switch (m.kind) {
+    case 'text': return [(m.body || '').slice(0, 180)];
+    case 'file': return b ? ['ملف: {0}', b] : ['ملف'];
+    case 'exercise': return b ? ['تمرين: {0}', b] : ['تمرين'];
+    case 'image': return ['صورة'];
+    case 'video': return ['فيديو'];
+    case 'audio': return ['بصمة صوتية'];
+    case 'call': return ['مكالمة'];
+    case 'location': return ['الموقع'];
+    case 'survey': return ['استبيان'];
+    case 'checkin': return ['تسجيل الوزن والقياسات'];
+    default: return [m._preview || b];
   }
 }

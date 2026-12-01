@@ -187,7 +187,7 @@ export type Me = {
   privacy?: Privacy; prefs?: Prefs; permissions?: { canCall: boolean; canSaveMedia: boolean };
 };
 export type Privacy = { lastSeen: boolean; online: boolean; readReceipts: boolean };
-export type Prefs = { quickReaction?: string; reactions?: string[] };
+export type Prefs = { quickReaction?: string; reactions?: string[]; lang?: string };
 export type Presence = { online: boolean; lastSeen: number | null; hidden?: boolean };
 export type ConvSettings = { pinned: boolean; mutedUntil: number | null; callsBlocked: boolean; saveMedia: boolean };
 export type InboxItem = {

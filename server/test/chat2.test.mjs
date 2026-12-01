@@ -179,6 +179,18 @@ up = r.data.id;
 r = await req('DELETE', `/coach/uploads/${up}`, { token: coach });
 ok(r.status === 200, 'إلغاء رفع بالنص');
 
+console.log('اللغة والمتابعة');
+r = await req('PATCH', '/me/prefs', { token: sara, body: { lang: 'ckb' } });
+ok(r.data.lang === 'ckb', 'حفظ لغة المشترك للإشعارات', r.data);
+r = await req('PATCH', '/me/prefs', { token: sara, body: { lang: 'xx' } });
+ok(r.data.lang === 'ckb', 'لغة غير مدعومة ما تنحفظ', r.data);
+await req('POST', '/messages', { token: sara, body: { body: 'سؤال للمتابعة' } });
+r = await req('GET', '/coach/followup', { token: coach });
+const fu = (r.data.sections.needsReply || []).find((x) => x.memberId === sid);
+ok(fu && Array.isArray(fu.tk) && fu.tk[0].includes('رس'), 'المتابعة ترجع مفتاح الترجمة', fu);
+const { tt } = await import('../src/i18n.js');
+ok(tt('en', ['{0} يتصل بك', 'سارة']) === 'سارة is calling you' && tt('ar', ['المدرب']) === 'المدرب' && tt('kmr', ['بعد {0} دقيقة تقريباً', 5]).includes('5'), 'ترجمة الإشعارات');
+
 cws.ws.close(); mws.ws.close();
 await wait(300);
 r = await req('GET', `/coach/members/${sid}/presence`, { token: coach });

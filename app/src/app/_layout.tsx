@@ -8,12 +8,13 @@ import * as Notifications from 'expo-notifications';
 import { useFonts, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { SessionProvider, useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
+import { api } from '@/lib/api';
 import { colors } from '@/lib/theme';
 import { ThemeProvider, useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 
 function Gate() {
-  const { rtl } = useTheme();
+  const { rtl, lang } = useTheme();
   const { ready, me, refresh } = useSession();
   const segments = useSegments();
 
@@ -30,6 +31,12 @@ function Gate() {
       router.replace('/member');
     }
   }, [ready, me, segments]);
+
+  // نبلّغ الخادم بلغة المستخدم حتى توصله الإشعارات بلغته
+  const meLang = (me?.prefs as any)?.lang;
+  useEffect(() => {
+    if (me && meLang !== lang) api('/me/prefs', { method: 'PATCH', body: { lang } }).catch(() => {});
+  }, [me, meLang, lang]);
 
   // مكالمة واردة أثناء فتح التطبيق (للمشترك وللمدرب) + تحديث الصلاحيات
   const role = me?.role;

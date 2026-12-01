@@ -121,7 +121,7 @@ export function registerFeatures(app, coach, h) {
     const out = apptOut(a, u.name);
     c.executionCtx.waitUntil(Promise.all([
       hubPush(c.env, COACH_ID, { type: 'appointment', appointment: out }),
-      sendPush(c.env, [COACH_ID], { title: `${u.name} يطلب موعد اتصال`, body: `${fmtWhen(at)}${a.note ? ' · ' + a.note : ''}`, data: { type: 'appointment', memberId: u.id } }),
+      sendPush(c.env, [COACH_ID], { title: `${u.name} يطلب موعد اتصال`, body: `${fmtWhen(at)}${a.note ? ' · ' + a.note : ''}`, tk: { title: ['{0} يطلب موعد اتصال', u.name], body: ['{0}{1}', { when: at }, a.note ? ' · ' + a.note : ''] }, data: { type: 'appointment', memberId: u.id } }),
       logEvent(c.env, u.id, 'appointment', `طلب موعد اتصال ${fmtWhen(at)}`)
     ]));
     return c.json(out, 201);
@@ -133,7 +133,7 @@ export function registerFeatures(app, coach, h) {
     await c.env.DB.prepare(`UPDATE appointments SET status = 'cancelled' WHERE id = ?`).bind(a.id).run();
     c.executionCtx.waitUntil(Promise.all([
       hubPush(c.env, COACH_ID, { type: 'appointment', appointment: apptOut({ ...a, status: 'cancelled' }, u.name) }),
-      a.status === 'scheduled' ? sendPush(c.env, [COACH_ID], { title: `${u.name} ألغى الموعد`, body: fmtWhen(a.at), data: { type: 'appointment', memberId: u.id } }) : null
+      a.status === 'scheduled' ? sendPush(c.env, [COACH_ID], { title: `${u.name} ألغى الموعد`, body: fmtWhen(a.at), tk: { title: ['{0} ألغى الموعد', u.name], body: ['{0}', { when: a.at }] }, data: { type: 'appointment', memberId: u.id } }) : null
     ]));
     return c.json({ ok: true });
   });
@@ -250,7 +250,7 @@ export function registerFeatures(app, coach, h) {
     if (b.notify !== false) {
       c.executionCtx.waitUntil(Promise.all([
         hubPush(c.env, m.id, { type: 'plan' }),
-        sendPush(c.env, [m.id], { title: 'جدولك الجديد جاهز', body: 'المدرب حدّث جدول تمرينك الأسبوعي', data: { type: 'schedule' } })
+        sendPush(c.env, [m.id], { title: 'جدولك الجديد جاهز', body: 'المدرب حدّث جدول تمرينك الأسبوعي', tk: { title: ['جدولك الجديد جاهز'], body: ['المدرب حدّث جدول تمرينك الأسبوعي'] }, data: { type: 'schedule' } })
       ]));
     }
     return c.json({ weekPlan: plan });
@@ -264,7 +264,7 @@ export function registerFeatures(app, coach, h) {
       const r = await c.env.DB.prepare(`UPDATE users SET week_plan = ? WHERE id = ? AND role = 'member' AND deleted_at IS NULL`).bind(JSON.stringify(plan), id).run();
       if (r.meta.changes) await logEvent(c.env, id, 'plan', 'تحديث جدول التمرين (جماعي)');
     }
-    c.executionCtx.waitUntil(sendPush(c.env, ids, { title: 'جدولك الجديد جاهز', body: 'المدرب حدّث جدول تمرينك الأسبوعي', data: { type: 'schedule' } }));
+    c.executionCtx.waitUntil(sendPush(c.env, ids, { title: 'جدولك الجديد جاهز', body: 'المدرب حدّث جدول تمرينك الأسبوعي', tk: { title: ['جدولك الجديد جاهز'], body: ['المدرب حدّث جدول تمرينك الأسبوعي'] }, data: { type: 'schedule' } }));
     return c.json({ ok: true, count: ids.length });
   });
 
@@ -501,7 +501,7 @@ export function registerFeatures(app, coach, h) {
       const r = await createMessage(c, mid, COACH_ID, { kind: 'survey', body: title }, { internal: true, meta: { surveyId: id, questions: questions.length } });
       if (r.message) { const { _preview, ...clean } = r.message; await hubPush(c.env, mid, { type: 'message', message: clean }); }
     }
-    c.executionCtx.waitUntil(sendPush(c.env, ids, { title: 'استبيان من المدرب', body: title, data: { type: 'message' } }));
+    c.executionCtx.waitUntil(sendPush(c.env, ids, { title: 'استبيان من المدرب', body: title, tk: { title: ['استبيان من المدرب'] }, data: { type: 'message' } }));
     return c.json({ id, sent: ids.length }, 201);
   });
   coach.get('/surveys', async (c) => {
@@ -672,8 +672,8 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
   for (const a of soon) {
     await env.DB.prepare('UPDATE appointments SET reminded_at = ? WHERE id = ?').bind(t, a.id).run();
     const mins = Math.max(1, Math.round((a.at - t) / 60000));
-    await sendPush(env, [a.member_id], { title: 'موعد مكالمتك مع المدرب', body: `بعد ${mins} دقيقة تقريباً`, data: { type: 'schedule' } });
-    await sendPush(env, [COACH_ID], { title: `موعد مكالمة مع ${a.name}`, body: `بعد ${mins} دقيقة تقريباً`, data: { type: 'appointment', memberId: a.member_id } });
+    await sendPush(env, [a.member_id], { title: 'موعد مكالمتك مع المدرب', body: `بعد ${mins} دقيقة تقريباً`, tk: { title: ['موعد مكالمتك مع المدرب'], body: ['بعد {0} دقيقة تقريباً', mins] }, data: { type: 'schedule' } });
+    await sendPush(env, [COACH_ID], { title: `موعد مكالمة مع ${a.name}`, body: `بعد ${mins} دقيقة تقريباً`, tk: { title: ['موعد مكالمة مع {0}', a.name], body: ['بعد {0} دقيقة تقريباً', mins] }, data: { type: 'appointment', memberId: a.member_id } });
   }
   out.appointments = soon.length;
 
@@ -681,7 +681,7 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
   const { results: rems } = await env.DB.prepare(`SELECT r.*, u.name FROM reminders r LEFT JOIN users u ON u.id = r.member_id WHERE r.done_at IS NULL AND r.notified_at IS NULL AND r.at <= ?`).bind(t).all();
   for (const r of rems) {
     await env.DB.prepare('UPDATE reminders SET notified_at = ? WHERE id = ?').bind(t, r.id).run();
-    await sendPush(env, [COACH_ID], { title: r.name ? `تذكير: ${r.name}` : 'تذكير', body: r.text, data: { type: 'followup', memberId: r.member_id } });
+    await sendPush(env, [COACH_ID], { title: r.name ? `تذكير: ${r.name}` : 'تذكير', body: r.text, tk: { title: r.name ? ['تذكير: {0}', r.name] : ['تذكير'] }, data: { type: 'followup', memberId: r.member_id } });
   }
   out.reminders = rems.length;
 
@@ -702,8 +702,8 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
       const st = subStatus(sub, t);
       // تنبيه المشترك قبل انتهاء الاشتراك بـ3 أيام ويوم الانتهاء
       if (slot(11) && st.state === 'active') {
-        if (st.daysLeft === 3 && await once(env, `exp3:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك قرب يخلص', body: 'باقي 3 أيام على نهاية اشتراكك. راسل المدرب للتجديد.', data: { type: 'message' } });
-        if (st.daysLeft === 1 && await once(env, `exp1:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك ينتهي باچر', body: 'حتى تبقى المتابعة مستمرة، راسل المدرب للتجديد.', data: { type: 'message' } });
+        if (st.daysLeft === 3 && await once(env, `exp3:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك قرب يخلص', body: 'باقي 3 أيام على نهاية اشتراكك. راسل المدرب للتجديد.', tk: { title: ['اشتراكك قرب يخلص'], body: ['باقي 3 أيام على نهاية اشتراكك. راسل المدرب للتجديد.'] }, data: { type: 'message' } });
+        if (st.daysLeft === 1 && await once(env, `exp1:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك ينتهي باچر', body: 'حتى تبقى المتابعة مستمرة، راسل المدرب للتجديد.', tk: { title: ['اشتراكك ينتهي باچر'], body: ['حتى تبقى المتابعة مستمرة، راسل المدرب للتجديد.'] }, data: { type: 'message' } });
       }
       if (st.state !== 'active') continue;
       const plan = parsePlan(u.week_plan);
@@ -711,12 +711,12 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
       if (slot(18) && plan[weekday] && !plan[weekday].rest && isTrainingPlan(plan)) {
         const since = u.last_workout || u.joined_at;
         if (t - since >= 3 * DAY && await once(env, `neglect:${u.id}:${Math.floor(t / (3 * DAY))}`)) {
-          await sendPush(env, [u.id], { title: 'وينك عن التمرين؟ 💪', body: `اليوم ${plan[weekday].title || 'يوم تمرين'}. خلّي نرجع للالتزام، وسجّل تمرينك بعد ما تخلص.`, data: { type: 'schedule' } });
+          await sendPush(env, [u.id], { title: 'وينك عن التمرين؟ 💪', body: `اليوم ${plan[weekday].title || 'يوم تمرين'}. خلّي نرجع للالتزام، وسجّل تمرينك بعد ما تخلص.`, tk: { title: ['وينك عن التمرين؟ 💪'], body: ['اليوم {0}. خلّي نرجع للالتزام، وسجّل تمرينك بعد ما تخلص.', plan[weekday].title || { t: 'يوم تمرين' }] }, data: { type: 'schedule' } });
         }
       }
       // تذكير أسبوعي بتسجيل الوزن (الجمعة الصبح)
       if (slot(10) && weekday === 5 && (!u.last_checkin || t - u.last_checkin > 6 * DAY) && await once(env, `weigh:${u.id}:${today}`)) {
-        await sendPush(env, [u.id], { title: 'وقت الوزن الأسبوعي ⚖️', body: 'سجّل وزنك على الريق من صفحة التقدّم حتى يتابعه المدرب.', data: { type: 'progress' } });
+        await sendPush(env, [u.id], { title: 'وقت الوزن الأسبوعي ⚖️', body: 'سجّل وزنك على الريق من صفحة التقدّم حتى يتابعه المدرب.', tk: { title: ['وقت الوزن الأسبوعي ⚖️'], body: ['سجّل وزنك على الريق من صفحة التقدّم حتى يتابعه المدرب.'] }, data: { type: 'progress' } });
       }
     }
   }
@@ -725,7 +725,8 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
     const req = await env.DB.prepare(`SELECT count(*) AS n FROM appointments WHERE status = 'requested'`).first();
     const due = await env.DB.prepare(`SELECT count(*) AS n FROM reminders WHERE done_at IS NULL AND at <= ?`).bind(t + DAY).first();
     const parts = [req.n ? `${req.n} طلب موعد` : null, due.n ? `${due.n} تذكير اليوم` : null].filter(Boolean);
-    if (parts.length) await sendPush(env, [COACH_ID], { title: 'متابعة اليوم', body: parts.join(' · '), data: { type: 'followup' } });
+    const pk = [req.n ? { k: ['{0} طلب موعد', req.n] } : null, due.n ? { k: ['{0} تذكير اليوم', due.n] } : null].filter(Boolean);
+    if (parts.length) await sendPush(env, [COACH_ID], { title: 'متابعة اليوم', body: parts.join(' · '), tk: { title: ['متابعة اليوم'], body: [pk.map((_, i) => '{' + i + '}').join(' · '), ...pk] }, data: { type: 'followup' } });
   }
   await env.DB.prepare('DELETE FROM notices WHERE created_at < ?').bind(t - 120 * DAY).run();
   await env.DB.prepare('DELETE FROM uploads WHERE created_at < ?').bind(t - 2 * DAY).run();

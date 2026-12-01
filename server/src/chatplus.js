@@ -58,6 +58,7 @@ export function registerChatPlus(app, coach, d) {
     let p = {};
     try { p = JSON.parse(((await myRow(c)) || {}).prefs || '{}'); } catch {}
     if (b.quickReaction !== undefined) p.quickReaction = clip(String(b.quickReaction || '❤️'), EMOJI_MAX) || '❤️';
+    if (['ar', 'ckb', 'kmr', 'en'].includes(b.lang)) p.lang = b.lang;
     if (Array.isArray(b.reactions)) p.reactions = b.reactions.slice(0, 8).map((e) => clip(String(e), EMOJI_MAX)).filter(Boolean);
     await c.env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), c.get('user').id).run();
     return c.json(p);
@@ -107,7 +108,7 @@ export function registerChatPlus(app, coach, d) {
     const incoming = { ...out, memberName: row ? row.name : 'مشترك', avatarUrl: await avatarUrl(c.env, row && row.avatar_key) };
     c.executionCtx.waitUntil(Promise.all([
       hubPush(c.env, COACH_ID, { type: 'call.incoming', call: incoming }),
-      sendPush(c.env, [COACH_ID], { title: `${incoming.memberName} يتصل بك`, body: kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد', data: { type: 'call', callId: call.id, kind, name: incoming.memberName }, channelId: 'calls', sound: 'default', ttl: 45 })
+      sendPush(c.env, [COACH_ID], { title: `${incoming.memberName} يتصل بك`, body: kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد', tk: { title: ['{0} يتصل بك', incoming.memberName], body: [kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد'] }, data: { type: 'call', callId: call.id, kind, name: incoming.memberName }, channelId: 'calls', sound: 'default', ttl: 45 })
     ]));
     return c.json(out, 201);
   });

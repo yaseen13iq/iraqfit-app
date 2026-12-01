@@ -566,10 +566,10 @@ export async function finishCall(env, call, status, t = now()) {
   const updated = callOut(await env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(call.id).first());
   const ev = { type: 'call.update', call: updated };
   await Promise.all([hubPush(env, call.member_id, ev), hubPush(env, COACH_ID, ev)]);
-  if (missed && !byMember) await sendPush(env, [call.member_id], { title: 'مكالمة فائتة', body: `فاتتك مكالمة ${kindLabel} من المدرب`, data: { type: 'message' }, channelId: 'messages' });
+  if (missed && !byMember) await sendPush(env, [call.member_id], { title: 'مكالمة فائتة', body: `فاتتك مكالمة ${kindLabel} من المدرب`, tk: { title: ['مكالمة فائتة'], body: ['فاتتك مكالمة {0} من المدرب', { t: kindLabel }] }, data: { type: 'message' }, channelId: 'messages' });
   if (missed && byMember) {
     const mem = await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(call.member_id).first();
-    await sendPush(env, [COACH_ID], { title: 'مكالمة فائتة', body: `فاتتك مكالمة ${kindLabel} من ${mem ? mem.name : 'مشترك'}`, data: { type: 'message', memberId: call.member_id }, channelId: 'messages' });
+    await sendPush(env, [COACH_ID], { title: 'مكالمة فائتة', body: `فاتتك مكالمة ${kindLabel} من ${mem ? mem.name : 'مشترك'}`, tk: { title: ['مكالمة فائتة'], body: ['فاتتك مكالمة {0} من {1}', { t: kindLabel }, mem ? mem.name : { t: 'مشترك' }] }, data: { type: 'message', memberId: call.member_id }, channelId: 'messages' });
   }
   return true;
 }
@@ -954,7 +954,7 @@ coach.post('/members/:id/calls', async (c) => {
   const out = callOut(call);
   c.executionCtx.waitUntil(Promise.all([
     hubPush(c.env, m.id, { type: 'call.incoming', call: out }),
-    sendPush(c.env, [m.id], { title: 'المدرب يتصل بك', body: kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد', data: { type: 'call', callId: call.id, kind }, channelId: 'calls', sound: 'default', ttl: 45 })
+    sendPush(c.env, [m.id], { title: 'المدرب يتصل بك', body: kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد', tk: { title: ['المدرب يتصل بك'], body: [kind === 'video' ? 'مكالمة فيديو · اضغط للرد' : 'مكالمة صوتية · اضغط للرد'] }, data: { type: 'call', callId: call.id, kind }, channelId: 'calls', sound: 'default', ttl: 45 })
   ]));
   return c.json(out, 201);
 });
