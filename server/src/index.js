@@ -8,6 +8,7 @@ import {
   signMedia, verifyMedia, rateLimit, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts
 } from './lib.js';
 import { registerFeatures, logEvent, runFeatureCron } from './features.js';
+import { ensureSchema } from './schema.js';
 import { hubPush, isOnline, sendPush, notifyMessage } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
 export { UserHub } from './hub.js';
@@ -28,7 +29,7 @@ const DEFAULT_SETTINGS = {
   workHours: { enabled: false, from: 16 * 60, to: 22 * 60, message: 'أهلاً بك، المدرب يرد من الساعة ٤ إلى ١٠ مساءً، وسيرد على رسالتك بأقرب وقت.' }
 };
 
-app.use('*', async (c, next) => { ORIGIN = origin(c); await next(); });
+app.use('*', async (c, next) => { ORIGIN = origin(c); await ensureSchema(c.env); await next(); });
 app.use('*', cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 }));
 
 const err = (c, status, code, message) => c.json({ error: code, message }, status);
@@ -86,6 +87,12 @@ app.post('/auth/redeem', async (c) => {
   const b = await c.req.json().catch(() => ({}));
   const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length < 4) return err(c, 400, 'bad_code', 'اكتب الكود كاملاً');
+  // حساب مراجعة متاجر أبل وقوقل: كود ثابت من السر REVIEW_CODE
+  if (c.env.REVIEW_CODE && safeEqual(code, String(c.env.REVIEW_CODE).toUpperCase())) {
+    await ensureReviewAccount(c.env);
+    const token = await createSession(c.env, REVIEW_ID, b.device);
+    return c.json({ token, user: await publicUser(c.env, REVIEW_ID) });
+  }
   const inv = await c.env.DB.prepare(
     `SELECT i.*, u.deleted_at FROM invites i JOIN users u ON u.id = i.user_id WHERE i.code = ?`
   ).bind(code).first();
@@ -105,6 +112,47 @@ app.post('/auth/logout', auth(), async (c) => {
   if (b.pushToken) await c.env.DB.prepare('DELETE FROM push_tokens WHERE token = ?').bind(String(b.pushToken)).run();
   return c.json({ ok: true });
 });
+
+// ---------- حساب المراجعة ----------
+const REVIEW_ID = 'review';
+async function ensureReviewAccount(env) {
+  const t = now();
+  const u = await env.DB.prepare('SELECT id, deleted_at FROM users WHERE id = ?').bind(REVIEW_ID).first();
+  if (!u) {
+    const plan = [{ rest: true }, { title: 'ظهر وباي' }, { title: 'أرجل' }, { rest: true }, { title: 'أكتاف وبطن' }, { title: 'كارديو' }, { title: 'صدر وتراي' }]
+      .map((d) => ({ rest: !!d.rest, title: d.title || '', note: '', exercises: [] }));
+    await env.DB.prepare(`INSERT INTO users (id, role, name, city, goal, tags, start_weight, height, week_plan, created_at) VALUES (?, 'member', ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(REVIEW_ID, 'حساب المراجعة', 'بغداد', 'نزول ٦ كيلو', JSON.stringify(['مراجعة']), 88, 176, JSON.stringify(plan), t - 30 * DAY).run();
+  } else if (u.deleted_at) {
+    // المراجع جرّب حذف الحساب: نرجعه من جديد
+    const plan = [{ rest: true }, { title: 'ظهر وباي' }, { title: 'أرجل' }, { rest: true }, { title: 'أكتاف وبطن' }, { title: 'كارديو' }, { title: 'صدر وتراي' }]
+      .map((d) => ({ rest: !!d.rest, title: d.title || '', note: '', exercises: [] }));
+    await env.DB.prepare(`UPDATE users SET deleted_at = NULL, name = 'حساب المراجعة', city = 'بغداد', goal = 'نزول ٦ كيلو', tags = ?, start_weight = 88, height = 176, week_plan = ? WHERE id = ?`)
+      .bind(JSON.stringify(['مراجعة']), JSON.stringify(plan), REVIEW_ID).run();
+  }
+  const has = await env.DB.prepare('SELECT count(*) AS n FROM messages WHERE member_id = ?').bind(REVIEW_ID).first();
+  if (!has.n) {
+    const msgs = [
+      [COACH_ID, 'هلا بيك بتطبيق عراق فيت 👋 هنا تتابع وياي يومياً: رسائل، بصمات، صور التقدّم، ومكالمات.', t - 3 * DAY],
+      [REVIEW_ID, 'هلا كوتش، هذا وزني اليوم على الريق.', t - 2 * DAY],
+      [COACH_ID, 'ممتاز! نازل كيلو ونص من البداية. كمّل على نفس البرنامج وسجّل وزنك كل جمعة من صفحة «تقدّمي».', t - 2 * DAY + 3600000],
+      [COACH_ID, 'جدولك الأسبوعي صار جاهز بصفحة «جدولي». بعد كل تمرين اضغط «تمرّنت اليوم».', t - DAY]
+    ];
+    for (const [sender, body, at] of msgs) {
+      await env.DB.prepare(`INSERT INTO messages (id, member_id, sender_id, kind, body, created_at) VALUES (?, ?, ?, 'text', ?, ?)`).bind(newId(), REVIEW_ID, sender, body, at).run();
+    }
+    await env.DB.prepare(`INSERT INTO conversations (member_id, last_message_at, last_preview, last_sender, coach_read_at, member_read_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(member_id) DO UPDATE SET last_message_at = excluded.last_message_at, last_preview = excluded.last_preview, last_sender = excluded.last_sender`)
+      .bind(REVIEW_ID, t - DAY, msgs[3][1].slice(0, 120), COACH_ID, t - DAY, t - 2 * DAY).run();
+    for (const [w, days] of [[88, 28], [87.2, 21], [86.9, 14], [86.1, 7]]) {
+      await env.DB.prepare(`INSERT INTO checkins (id, member_id, at, weight, note, added_by, created_at) VALUES (?, ?, ?, ?, '', ?, ?)`).bind(newId(), REVIEW_ID, t - days * DAY, w, REVIEW_ID, t).run();
+    }
+  }
+  // الاشتراك يبقى فعّال دائماً لهذا الحساب
+  const sub = await latestSub(env, REVIEW_ID);
+  if (!sub || subStatus(sub, t).state !== 'active') {
+    await env.DB.prepare('INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId(), REVIEW_ID, 'vip', t, t + 30 * DAY, t).run();
+  }
+}
 
 // ---------- بيانات المستخدم ----------
 async function latestSub(env, userId) {
@@ -1047,6 +1095,6 @@ app.onError((e, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut })]));
+    ctx.waitUntil(ensureSchema(env).then(() => Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut })])));
   }
 };

@@ -16,7 +16,9 @@
         "UIBackgroundModes": [
           "audio",
           "remote-notification"
-        ]
+        ],
+        "CFBundleDevelopmentRegion": "ar",
+        "CFBundleAllowMixedLocalizations": true
       },
       "associatedDomains": [
         "applinks:app.iraqfit.com"
@@ -29,7 +31,6 @@
         "monochromeImage": "./assets/android-icon-monochrome.png",
         "backgroundColor": "#111114"
       },
-      "edgeToEdgeEnabled": true,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -54,6 +55,12 @@
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.WAKE_LOCK"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -61,6 +68,7 @@
       "output": "single"
     },
     "plugins": [
+      "./plugins/withCallAudio",
       "expo-router",
       [
         "expo-localization",
@@ -93,12 +101,24 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "يحتاج التطبيق المايكروفون للبصمات الصوتية والمكالمات مع المدرب."
+          "microphonePermission": "يحتاج التطبيق المايكروفون للبصمات الصوتية والمكالمات مع المدرب.",
+          "enableBackgroundPlayback": false
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-font",
-      "expo-video",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
       "expo-web-browser",
       "expo-status-bar",
       "expo-image",
@@ -114,7 +134,11 @@
         {
           "locationWhenInUsePermission": "يستخدم التطبيق موقعك فقط لما تختار ترسله للمدرب بالمحادثة.",
           "isAndroidBackgroundLocationEnabled": false,
-          "isIosBackgroundLocationEnabled": false
+          "isIosBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
         }
       ]
     ],

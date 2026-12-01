@@ -4,7 +4,7 @@ import { hubPush, sendPush } from './notify.js';
 
 export async function audienceIds(env, a) {
   const t = now();
-  const { results } = await env.DB.prepare(`SELECT id, tags FROM users WHERE role = 'member' AND deleted_at IS NULL`).all();
+  const { results } = await env.DB.prepare(`SELECT id, tags FROM users WHERE role = 'member' AND deleted_at IS NULL AND id != 'review'`).all();
   const all = (await env.DB.prepare('SELECT * FROM subscriptions').all()).results;
   return results.filter((r) => {
     const st = subStatus(pickSub(all.filter((s) => s.user_id === r.id), t), t);

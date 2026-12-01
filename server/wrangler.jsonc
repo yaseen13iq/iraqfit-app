@@ -8,12 +8,13 @@
   "d1_databases": [
     {
       "binding": "DB",
+      // بدون رقم: Cloudflare ينشئ قاعدة البيانات تلقائياً بأول نشر، والجداول تنعمل بأول طلب
       "database_name": "iraqfit-app-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
+    // ينشأ تلقائياً بأول نشر إذا ما كان موجود
     { "binding": "MEDIA", "bucket_name": "iraqfit-app-media" }
   ],
   "durable_objects": {

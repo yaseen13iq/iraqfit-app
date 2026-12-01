@@ -320,6 +320,25 @@ r = await req('GET', '/__scheduled?cron=*/15+*+*+*+*');
 r = await req('GET', '/coach/reminders', { token: coach });
 ok(r.data.items.length === 1, 'التذكيرات');
 
+console.log('حساب مراجعة المتاجر');
+r = await req('POST', '/auth/redeem', { body: { code: 'apprv7' } });
+ok(r.status === 200 && r.data.user.id === 'review', 'دخول المراجع بالكود الثابت', r.data);
+const rev = r.data.token;
+r = await req('GET', '/me', { token: rev });
+ok(r.data.subscription.state === 'active', 'اشتراك المراجع فعّال');
+r = await req('GET', '/messages', { token: rev });
+ok(r.data.messages.length === 4, 'بيانات تجريبية للمراجع', r.data.messages.length);
+r = await req('GET', '/checkins', { token: rev });
+ok(r.data.items.length === 4, 'أوزان تجريبية للمراجع');
+r = await req('POST', '/auth/redeem', { body: { code: 'APPRV7' } });
+ok(r.status === 200, 'الكود يشتغل أكثر من مرة');
+r = await req('DELETE', '/me', { token: rev });
+ok(r.status === 200, 'المراجع يقدر يجرب حذف الحساب');
+r = await req('POST', '/auth/redeem', { body: { code: 'APPRV7' } });
+ok(r.status === 200, 'بعد الحذف يرجع الحساب');
+r = await req('GET', '/messages', { token: r.data.token });
+ok(r.data.messages.length === 4, 'وترجع بياناته التجريبية', r.data.messages.length);
+
 console.log('الإشعارات والحذف');
 r = await req('POST', '/push-token', { token: member, body: { token: 'ExponentPushToken[test123]', platform: 'ios' } });
 ok(r.status === 200, 'حفظ رمز الإشعارات');
