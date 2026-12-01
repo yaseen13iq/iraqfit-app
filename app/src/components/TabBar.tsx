@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { T } from './ui';
 import { colors, dir } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export const ICONS: Record<string, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
@@ -23,15 +24,16 @@ export const ICONS: Record<string, string> = {
 const FILLABLE = new Set(['home', 'chat', 'files', 'account']);
 
 export function TabBar({ state, descriptors, navigation, emitter, navigateToTab, badges = {} }: any) {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>
+    <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>
       {state.routes.map((route: any, i: number) => {
         const { options } = descriptors[route.key];
         if (options.href === null) return null;
         const focused = state.index === i;
         const icon = options.tabBarIconName as string;
-        const color = focused ? colors.ink : colors.faint;
+        const color = focused ? colors.text : colors.faint;
         const badge = badges[route.name];
         return (
           <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={options.title}

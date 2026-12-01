@@ -8,8 +8,10 @@ import * as WebBrowser from 'expo-web-browser';
 import { T, Card, Chip, Empty, Tag } from './ui';
 import { api, type Message } from '@/lib/api';
 import { colors, radius, fmtDate, fmtSize, arNum, dir } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export function FilesView({ path, top = 0, header }: { path: string; top?: number; header?: React.ReactNode }) {
+  useTheme();
   const [data, setData] = useState<{ pinnedId: string | null; items: Message[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'all' | 'file' | 'image' | 'video'>('all');
@@ -66,7 +68,7 @@ export function FilesView({ path, top = 0, header }: { path: string; top?: numbe
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {(tab === 'all' ? images.slice(0, 9) : images).map((m) => (
               <Pressable key={m.id} onPress={() => m.mediaUrl && setViewer(m.mediaUrl)} accessibilityLabel={`صورة ${fmtDate(m.createdAt)}`}>
-                <Image source={{ uri: m.mediaUrl }} style={{ width: tile, height: tile * 1.25, borderRadius: 14, backgroundColor: '#E4E4EA' }} contentFit="cover" transition={120} />
+                <Image source={{ uri: m.mediaUrl }} style={{ width: tile, height: tile * 1.25, borderRadius: 14, backgroundColor: colors.avatarBg }} contentFit="cover" transition={120} />
                 <View style={{ position: 'absolute', bottom: 6, ...dir.start(6), backgroundColor: 'rgba(17,17,20,0.6)', borderRadius: 8, paddingHorizontal: 6 }}>
                   <T w="medium" size={11} color="#fff">{fmtDate(m.createdAt)}</T>
                 </View>

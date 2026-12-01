@@ -11,24 +11,26 @@ import { realtime } from '@/lib/realtime';
 import { notice } from '@/lib/confirm';
 import { startCall } from '@/lib/startCall';
 import { colors, arNum, fmtRelative } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type Item = { memberId: string | null; name: string | null; avatarUrl: string | null; detail: string; at: number; appointmentId?: string; reminderId?: string; kind?: 'audio' | 'video'; overdue?: boolean; daysLeft?: number };
 type Data = { counts: Record<string, number>; sections: Record<string, Item[]> };
 
-const SECTIONS: { key: string; title: string; icon: any; color: string; bg: string; hint: string }[] = [
-  { key: 'reminders', title: 'تذكيراتك', icon: 'alarm', color: '#B54708', bg: '#FEF0C7', hint: 'تذكيرات كتبتها لنفسك' },
-  { key: 'requests', title: 'طلبات مكالمة', icon: 'call', color: '#4F46E5', bg: '#EEF0FF', hint: 'مشتركين طلبوا موعد اتصال' },
-  { key: 'today', title: 'مكالمات اليوم', icon: 'videocam', color: '#4F46E5', bg: '#EEF0FF', hint: 'مواعيد خلال 24 ساعة' },
-  { key: 'needsReply', title: 'ينتظرون ردك', icon: 'chatbubble-ellipses', color: '#D92D20', bg: '#FDECEA', hint: 'رسائل ما رديت عليها' },
-  { key: 'noWorkout', title: 'ما تمرّنوا', icon: 'barbell', color: '#C2410C', bg: '#FFEDD5', hint: '3 أيام أو أكثر بدون تسجيل تمرين' },
-  { key: 'waiting', title: 'ما ردّوا عليك', icon: 'hourglass', color: '#6E6E76', bg: '#F0F0F4', hint: 'راسلتهم وما ردّوا من يومين أو أكثر' },
-  { key: 'expiring', title: 'اشتراكهم قرب يخلص', icon: 'time', color: '#B54708', bg: '#FEF0C7', hint: 'خلال 7 أيام' },
-  { key: 'expired', title: 'انتهى اشتراكهم', icon: 'close-circle', color: '#D92D20', bg: '#FDECEA', hint: 'آخر أسبوعين وما جدّدوا' },
-  { key: 'noCheckin', title: 'ما سجّلوا وزنهم', icon: 'scale', color: '#0E7C66', bg: '#E6F6F2', hint: 'أكثر من أسبوعين' },
-  { key: 'notJoined', title: 'ما دخلوا التطبيق', icon: 'person-add', color: '#6E6E76', bg: '#F0F0F4', hint: 'أرسل لهم كود دخول جديد' }
+const sections = (): { key: string; title: string; icon: any; color: string; bg: string; hint: string }[] => [
+  { key: 'reminders', title: 'تذكيراتك', icon: 'alarm', color: colors.warn, bg: colors.warnSoft, hint: 'تذكيرات كتبتها لنفسك' },
+  { key: 'requests', title: 'طلبات مكالمة', icon: 'call', color: colors.accent, bg: colors.accentSoft, hint: 'مشتركين طلبوا موعد اتصال' },
+  { key: 'today', title: 'مكالمات اليوم', icon: 'videocam', color: colors.accent, bg: colors.accentSoft, hint: 'مواعيد خلال 24 ساعة' },
+  { key: 'needsReply', title: 'ينتظرون ردك', icon: 'chatbubble-ellipses', color: colors.danger, bg: colors.dangerSoft, hint: 'رسائل ما رديت عليها' },
+  { key: 'noWorkout', title: 'ما تمرّنوا', icon: 'barbell', color: colors.warn, bg: colors.warnSoft, hint: '3 أيام أو أكثر بدون تسجيل تمرين' },
+  { key: 'waiting', title: 'ما ردّوا عليك', icon: 'hourglass', color: colors.muted, bg: colors.bubble, hint: 'راسلتهم وما ردّوا من يومين أو أكثر' },
+  { key: 'expiring', title: 'اشتراكهم قرب يخلص', icon: 'time', color: colors.warn, bg: colors.warnSoft, hint: 'خلال 7 أيام' },
+  { key: 'expired', title: 'انتهى اشتراكهم', icon: 'close-circle', color: colors.danger, bg: colors.dangerSoft, hint: 'آخر أسبوعين وما جدّدوا' },
+  { key: 'noCheckin', title: 'ما سجّلوا وزنهم', icon: 'scale', color: colors.success, bg: colors.successSoft, hint: 'أكثر من أسبوعين' },
+  { key: 'notJoined', title: 'ما دخلوا التطبيق', icon: 'person-add', color: colors.muted, bg: colors.bubble, hint: 'أرسل لهم كود دخول جديد' }
 ];
 
 export default function Followup() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,9 +55,9 @@ export default function Followup() {
           <T w="semibold" size={13} color={colors.accent}>وضع المدرب</T>
           <T w="bold" size={32} style={{ lineHeight: 44 }}>المتابعة</T>
         </View>
-        <Pressable onPress={() => router.push('/c/reminders')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 999, height: 40, paddingHorizontal: 14, marginBottom: 4 }}>
-          <Ionicons name="add" size={18} color="#fff" />
-          <T w="semibold" size={14} color="#fff">تذكير</T>
+        <Pressable onPress={() => router.push('/c/reminders')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.strong, borderRadius: 999, height: 40, paddingHorizontal: 14, marginBottom: 4 }}>
+          <Ionicons name="add" size={18} color={colors.onStrong} />
+          <T w="semibold" size={14} color={colors.onStrong}>تذكير</T>
         </Pressable>
       </View>
 
@@ -68,14 +70,14 @@ export default function Followup() {
       ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {SECTIONS.filter((s) => data.counts[s.key]).map((s) => (
+            {sections().filter((s) => data.counts[s.key]).map((s) => (
               <View key={s.key} style={{ backgroundColor: s.bg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, minWidth: 96 }}>
                 <T w="bold" size={24} color={s.color} style={{ lineHeight: 32 }}>{arNum(data.counts[s.key])}</T>
                 <T w="medium" size={12} color={s.color}>{s.title}</T>
               </View>
             ))}
           </ScrollView>
-          {SECTIONS.filter((s) => data.sections[s.key]?.length).map((s) => {
+          {sections().filter((s) => data.sections[s.key]?.length).map((s) => {
             const items = data.sections[s.key];
             const closed = collapsed[s.key];
             return (
@@ -122,7 +124,7 @@ export default function Followup() {
                       <Pressable onPress={() => router.push({ pathname: '/c/member/[id]', params: { id: it.memberId! } })} accessibilityRole="button" hitSlop={6}>
                         <T w="semibold" size={13} color={colors.accent}>الكود</T>
                       </Pressable>
-                    ) : <Ionicons name="chevron-back" size={18} color="#C4C4CC" />}
+                    ) : <Ionicons name="chevron-back" size={18} color={colors.chevron} />}
                   </Pressable>
                 )) : null}
               </Card>

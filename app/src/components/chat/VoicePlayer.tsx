@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const RATES = [1, 1.5, 2];
 let current: { pause: () => void } | null = null; // بصمة وحدة تشتغل بنفس الوقت
@@ -24,6 +25,7 @@ export function waveFor(seed: string, n = 34) {
 }
 
 export function Wave({ bars, progress, fg, bg, height = 26 }: { bars: number[]; progress: number; fg: string; bg: string; height?: number }) {
+  useTheme();
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2, height, direction: 'ltr' }}>
       {bars.map((v, i) => (
@@ -34,6 +36,7 @@ export function Wave({ bars, progress, fg, bg, height = 26 }: { bars: number[]; 
 }
 
 export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: string; duration?: number; mine: boolean }) {
+  useTheme();
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
   const [loaded, setLoaded] = useState(false);

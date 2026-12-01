@@ -1,18 +1,33 @@
 import { Platform } from 'react-native';
 
 // هوية التطبيق: نفس هوية صفحة التطبيق app.iraqfit.com
-export const colors = {
+// فاتح وداكن. «colors» كائن واحد تتبدّل قيمه حسب الوضع (lib/appearance.tsx يبدّله ويعيد رسم الشاشات)
+export const light = {
   bg: '#F5F5F7',
   card: '#FFFFFF',
-  ink: '#111114',
+  ink: '#111114', // سطح داكن دائماً (المكالمة، الفيديو، البطاقات الداكنة)
   inkSoft: '#1E1E24',
   inkLine: '#2A2A33',
+  night: '#111114', // خلفية داكنة جداً بكل الأوضاع
+  strong: '#111114', // التحديد والأزرار الأساسية (يقلب بالداكن)
+  onStrong: '#FFFFFF',
   text: '#111114',
+  text2: '#3F3F46',
+  label: '#5F6068',
   muted: '#6E6E76',
   faint: '#8E8E96',
+  chevron: '#C4C4CC',
   line: '#EDEDF2',
   field: '#E8E8ED',
   bubble: '#F0F0F4',
+  avatarBg: '#E4E4EA',
+  placeholder: '#E8E8EE',
+  pressed: '#ECECF1',
+  barBg: '#F7F7FA',
+  pinnedBg: '#F3F3F8',
+  track: '#DCDCE3',
+  handle: '#D4D4DB',
+  sheetBg: '#F5F5F7',
   accent: '#4F46E5',
   accentSoft: '#EEF0FF',
   success: '#1F9D55',
@@ -26,6 +41,53 @@ export const colors = {
   dangerSoft: '#FDECEC',
   white: '#FFFFFF'
 };
+export type Palette = typeof light;
+export const dark: Palette = {
+  bg: '#000000',
+  card: '#1C1C1E',
+  ink: '#1C1C22',
+  inkSoft: '#26262E',
+  inkLine: '#33333D',
+  night: '#0B0B0D',
+  strong: '#F2F2F7',
+  onStrong: '#111114',
+  text: '#F2F2F7',
+  text2: '#D4D4D8',
+  label: '#A0A0A8',
+  muted: '#9A9AA2',
+  faint: '#7C7C85',
+  chevron: '#5A5A62',
+  line: '#2C2C30',
+  field: '#2A2A2E',
+  bubble: '#262629',
+  avatarBg: '#3A3A42',
+  placeholder: '#2A2A30',
+  pressed: '#2A2A30',
+  barBg: '#141416',
+  pinnedBg: '#141418',
+  track: '#3A3A40',
+  handle: '#48484F',
+  sheetBg: '#111113',
+  accent: '#7A72FF',
+  accentSoft: '#25234A',
+  success: '#30D158',
+  successSoft: '#12301D',
+  online: '#30D158',
+  warn: '#FFB340',
+  warnSoft: '#3A2A0B',
+  noteBg: '#2E2614',
+  noteText: '#F5D9A0',
+  danger: '#FF453A',
+  dangerSoft: '#3B1513',
+  white: '#FFFFFF'
+};
+export const colors: Palette = { ...light };
+let current: 'light' | 'dark' = 'light';
+export const currentScheme = () => current;
+export function applyPalette(scheme: 'light' | 'dark') {
+  current = scheme;
+  Object.assign(colors, scheme === 'dark' ? dark : light);
+}
 
 export const fonts = {
   regular: 'IBMPlexSansArabic_400Regular',

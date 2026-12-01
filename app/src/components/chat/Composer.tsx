@@ -18,6 +18,7 @@ import { ExercisePicker } from '../ExercisePicker';
 import { notice, confirm } from '@/lib/confirm';
 import { AttachSheet, MAX_MEDIA_MB, type PickedMedia } from './AttachSheet';
 import { Wave } from './VoicePlayer';
+import { useTheme } from '@/lib/appearance';
 
 const CANCEL_X = -110;
 const LOCK_Y = -80;
@@ -25,6 +26,7 @@ type RecState = 'idle' | 'holding' | 'locked' | 'paused' | 'preview';
 const tap = (s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => Haptics.impactAsync(s).catch(() => {});
 
 function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { icon: any; label: string; onPress: () => void; color?: string; size?: number }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
       style={({ pressed }) => ({ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
@@ -37,6 +39,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
   editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>; inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [attach, setAttach] = useState(false);
@@ -245,7 +248,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   const holding = rs === 'holding';
 
   return (
-    <View style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: '#DADAE0', paddingBottom: Math.max(8, insets.bottom) }}>
+    <View style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: colors.line, paddingBottom: Math.max(8, insets.bottom) }}>
       {extraTop}
       {topBar}
       {rs === 'locked' || rs === 'paused' || rs === 'preview' ? (
@@ -274,7 +277,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
           ) : (
             <>
               {editing ? <View style={{ width: 8 }} /> : <IconBtn icon="attach" label="إرفاق" onPress={() => setAttach(true)} size={28} />}
-              <View style={{ flex: 1, minHeight: 40, maxHeight: 140, borderRadius: 21, borderWidth: 1, borderColor: '#E2E2E8', backgroundColor: '#FAFAFC', flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, marginHorizontal: 2 }}>
+              <View style={{ flex: 1, minHeight: 40, maxHeight: 140, borderRadius: 21, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.barBg, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, marginHorizontal: 2 }}>
                 <TextInput ref={inputRef} value={editing ? editValue : text}
                   onChangeText={(v) => { if (editing) setEditText({ id: editing.id, text: v }); else { setText(v); onTyping(); } }}
                   placeholder="رسالة" placeholderTextColor={colors.faint} multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
@@ -335,6 +338,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
 }
 
 function Bar({ icon, title, body, onClose }: { icon: any; title: string; body: string; onClose: () => void }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 9 }}>
       <Ionicons name={icon} size={18} color={colors.accent} />
@@ -353,6 +357,7 @@ function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewD
   state: 'locked' | 'paused' | 'preview'; elapsed: number; liveBars: number[]; levels: number[]; previewUri: string | null; previewDur: number;
   onTrash: () => void; onPause: () => void; onListen: () => void; onSend: () => void;
 }) {
+  useTheme();
   const player = useAudioPlayer(previewUri ? { uri: previewUri } : null);
   const st = useAudioPlayerStatus(player);
   const bars = useMemo(() => {

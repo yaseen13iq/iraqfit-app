@@ -7,11 +7,13 @@ import { BackLink } from '@/components/BackLink';
 import { T, Card, Empty } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const MONTHS = ['كانون2', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين1', 'تشرين2', 'كانون1'];
 const num = (n: number) => arNum(n.toLocaleString('en-US')).replace(/,/g, ',');
 
 export default function Stats() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [s, setS] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);

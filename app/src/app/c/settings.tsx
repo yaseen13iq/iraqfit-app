@@ -11,23 +11,26 @@ import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtTime } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const fmtMinute = (m: number) => fmtTime(Date.UTC(2026, 0, 1, Math.floor(m / 60), m % 60) - 3 * 3600000);
 
 function TimeStepper({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  useTheme();
   return (
     <View style={{ flex: 1, gap: 6 }}>
       <T size={13} color={colors.muted}>{label}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 14, height: 46 }}>
-        <Pressable onPress={() => onChange((value + 1440 - 30) % 1440)} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أبكر"><Ionicons name="remove" size={18} color={colors.ink} /></Pressable>
+        <Pressable onPress={() => onChange((value + 1440 - 30) % 1440)} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أبكر"><Ionicons name="remove" size={18} color={colors.text} /></Pressable>
         <T w="semibold" size={15} style={{ flex: 1, textAlign: 'center' }}>{fmtMinute(value)}</T>
-        <Pressable onPress={() => onChange((value + 30) % 1440)} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أخّر"><Ionicons name="add" size={18} color={colors.ink} /></Pressable>
+        <Pressable onPress={() => onChange((value + 30) % 1440)} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أخّر"><Ionicons name="add" size={18} color={colors.text} /></Pressable>
       </View>
     </View>
   );
 }
 
 export default function CoachSettings() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const { logout } = useSession();
   const [s, setS] = useState<any>(null);
@@ -59,7 +62,7 @@ export default function CoachSettings() {
                   <T w="semibold" size={16}>ساعات العمل والرد التلقائي</T>
                   <T size={13} color={colors.muted}>إذا راسلك مشترك خارج الوقت، يوصله رد تلقائي (مرة كل 6 ساعات).</T>
                 </View>
-                <Switch value={wh.enabled} onValueChange={(v) => setS({ ...s, workHours: { ...wh, enabled: v } })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" />
+                <Switch value={wh.enabled} onValueChange={(v) => setS({ ...s, workHours: { ...wh, enabled: v } })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
               </View>
               {wh.enabled ? (
                 <>
@@ -80,14 +83,14 @@ export default function CoachSettings() {
                   <T w="medium" size={15}>المشتركين يتصلون بي مباشرة</T>
                   <T size={13} color={colors.muted}>إذا طفيتها، المشترك يقدر بس يطلب موعد مكالمة. وتقدر تمنع مشترك معيّن من داخل محادثته.</T>
                 </View>
-                <Switch value={s.memberCalls !== 'off'} onValueChange={(v) => setS({ ...s, memberCalls: v ? 'on' : 'off' })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" accessibilityLabel="المشتركين يتصلون بي مباشرة" />
+                <Switch value={s.memberCalls !== 'off'} onValueChange={(v) => setS({ ...s, memberCalls: v ? 'on' : 'off' })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel="المشتركين يتصلون بي مباشرة" />
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.line }}>
                 <View style={{ flex: 1 }}>
                   <T w="medium" size={15}>حفظ الصور والفيديو بجهاز المشترك</T>
                   <T size={13} color={colors.muted}>للكل. وتقدر تمنعه لمشترك معيّن من داخل محادثته.</T>
                 </View>
-                <Switch value={s.saveMedia !== false} onValueChange={(v) => setS({ ...s, saveMedia: v })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" accessibilityLabel="حفظ الصور والفيديو" />
+                <Switch value={s.saveMedia !== false} onValueChange={(v) => setS({ ...s, saveMedia: v })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel="حفظ الصور والفيديو" />
               </View>
             </Card>
 
@@ -108,6 +111,7 @@ export default function CoachSettings() {
             <Button title={saved ? 'انحفظت ✓' : 'حفظ الإعدادات'} onPress={save} loading={busy} kind="accent" />
 
             <Card style={{ paddingVertical: 4 }}>
+              <SettingsRow icon="color-palette" color="#8B5CF6" label="المظهر" onPress={() => router.push('/appearance')} />
               <SettingsRow icon="lock-closed" color="#0EA5E9" label="الخصوصية والمحادثة" onPress={() => router.push('/privacy')} />
               <SettingsRow icon="globe-outline" color="#2563EB" label="صفحة التطبيق" value="app.iraqfit.com" onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com')} />
               <SettingsRow icon="shield-checkmark" color="#6E6E76" label="سياسة الخصوصية" onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')} last />

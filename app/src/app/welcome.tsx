@@ -10,11 +10,13 @@ import { LogoMark } from '@/components/Logo';
 import { useSession } from '@/lib/session';
 import { colors, fonts, arNum, dir } from '@/lib/theme';
 import { cleanCode } from '@/lib/code';
+import { useTheme } from '@/lib/appearance';
 
 const BARS = [6, 10, 16, 9, 18, 13, 7, 15, 18, 11, 6, 13, 16, 9, 5, 12, 15, 8, 12, 6];
 const shadow = { shadowColor: '#111114', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 4 };
 
 export default function Welcome() {
+  useTheme();
   const { redeem } = useSession();
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState('');
@@ -57,11 +59,11 @@ export default function Welcome() {
 
         <View style={{ paddingHorizontal: 24, paddingTop: 28, gap: 6 }}>
           <T w="bold" size={34} style={{ lineHeight: 46 }}>مدربك، في جيبك.</T>
-          <T size={16} color="#5F6068">أدخل كود الدعوة الذي وصلك من المدرب لتبدأ.</T>
+          <T size={16} color={colors.label}>أدخل كود الدعوة الذي وصلك من المدرب لتبدأ.</T>
         </View>
 
         <View style={{ paddingHorizontal: 24, paddingTop: 22, gap: 10 }}>
-          <T w="semibold" size={13} color="#5F6068">كود الدعوة</T>
+          <T w="semibold" size={13} color={colors.label}>كود الدعوة</T>
           <Pressable onPress={() => input.current?.focus()} style={{ height: 64, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : focused ? colors.accent : 'transparent', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
             <TextInput
               ref={input}

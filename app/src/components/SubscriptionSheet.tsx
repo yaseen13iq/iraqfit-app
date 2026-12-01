@@ -3,10 +3,12 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { T, Button, inputStyle } from './ui';
 import { colors, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export const PLAN_OPTIONS: [string, string][] = [['3m', '3 أشهر'], ['6m', '6 أشهر'], ['12m', 'سنة'], ['vip', 'VIP شهر']];
 
 export function PlanPicker({ value, onChange, dark }: { value: string; onChange: (v: string) => void; dark?: boolean }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {PLAN_OPTIONS.map(([k, l]) => (
@@ -23,6 +25,7 @@ export function SubscriptionSheet({ visible, onClose, onSubmit, active }: {
   visible: boolean; onClose: () => void; active: boolean;
   onSubmit: (b: { action?: string; plan?: string; days?: number }) => Promise<void>;
 }) {
+  useTheme();
   const [mode, setMode] = useState<'renew' | 'extend'>('renew');
   const [plan, setPlan] = useState('6m');
   const [days, setDays] = useState('7');
@@ -35,7 +38,7 @@ export function SubscriptionSheet({ visible, onClose, onSubmit, active }: {
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' }} onPress={onClose}>
         <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 36, gap: 14 }}>
-          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#DCDCE3' }} />
+          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.track }} />
           <T w="bold" size={20}>تجديد أو تمديد</T>
           <View style={{ flexDirection: 'row', backgroundColor: colors.bg, borderRadius: 14, padding: 4 }}>
             {([['renew', 'تجديد بباقة'], ['extend', 'تمديد أيام']] as const).map(([k, l]) => (

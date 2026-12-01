@@ -13,6 +13,7 @@ import { realtime } from '@/lib/realtime';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
+import { useTheme } from '@/lib/appearance';
 
 const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const WD_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
@@ -29,6 +30,7 @@ const addMonth = (m: string, d: number) => { const [y, mo] = m.split('-').map(Nu
 const dayOf = (t: number) => new Date(t + 3 * 3600000).toISOString().slice(0, 10);
 
 export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boolean; memberId?: string; top?: number; header?: React.ReactNode }) {
+  useTheme();
   const base = coach ? `/coach/members/${memberId}` : '';
   const [month, setMonth] = useState<string | null>(null);
   const [s, setS] = useState<Sched | null>(null);
@@ -165,11 +167,11 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
           <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Pressable onPress={() => { const m = addMonth(curMonth, -1); setMonth(m); load(m); }} accessibilityRole="button" accessibilityLabel="الشهر السابق" hitSlop={10}>
-                <Ionicons name="chevron-forward" size={22} color={colors.ink} />
+                <Ionicons name="chevron-forward" size={22} color={colors.text} />
               </Pressable>
               <T w="bold" size={17}>{MONTHS[Number(curMonth.slice(5)) - 1]} {arNum(curMonth.slice(0, 4))}</T>
               <Pressable onPress={() => { const m = addMonth(curMonth, 1); setMonth(m); load(m); }} accessibilityRole="button" accessibilityLabel="الشهر التالي" hitSlop={10}>
-                <Ionicons name="chevron-back" size={22} color={colors.ink} />
+                <Ionicons name="chevron-back" size={22} color={colors.text} />
               </Pressable>
             </View>
             <View style={{ flexDirection: 'row' }}>
@@ -188,9 +190,9 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
                   <Pressable key={d} onPress={() => setSelected(d)} accessibilityRole="button" accessibilityLabel={d}
                     style={{ width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' }}>
                     <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-                      backgroundColor: isDone ? colors.success : isSel ? colors.ink : 'transparent',
+                      backgroundColor: isDone ? colors.success : isSel ? colors.strong : 'transparent',
                       borderWidth: planned && !isDone ? 1.5 : 0, borderColor: missed ? '#F5B4AE' : isToday ? colors.accent : '#C7C9F5' }}>
-                      <T w={isToday || isDone ? 'bold' : 'regular'} size={14} color={isDone || isSel ? '#fff' : isToday ? colors.accent : colors.text} style={{ lineHeight: 20 }}>{arNum(Number(d.slice(8)))}</T>
+                      <T w={isToday || isDone ? 'bold' : 'regular'} size={14} color={isDone ? '#fff' : isSel ? colors.onStrong : isToday ? colors.accent : colors.text} style={{ lineHeight: 20 }}>{arNum(Number(d.slice(8)))}</T>
                     </View>
                     {apptDays.has(d) ? <View style={{ position: 'absolute', bottom: 2, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent }} /> : null}
                   </Pressable>

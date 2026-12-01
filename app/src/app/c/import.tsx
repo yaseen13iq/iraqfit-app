@@ -10,6 +10,7 @@ import { PlanPicker } from '@/components/SubscriptionSheet';
 import { inviteMessage } from '@/components/InviteCard';
 import { api } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const en = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
@@ -25,6 +26,7 @@ function parse(text: string) {
 }
 
 export default function ImportMembers() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [plan, setPlan] = useState('3m');
@@ -72,7 +74,7 @@ export default function ImportMembers() {
             <TextInput value={text} onChangeText={setText} multiline placeholder="الصق القائمة هنا" placeholderTextColor={colors.faint}
               style={[inputStyle, { minHeight: 200, backgroundColor: colors.card, borderRadius: 18, padding: 14, textAlignVertical: 'top' }]} />
             <View style={{ gap: 8 }}>
-              <T w="semibold" size={13} color="#5F6068">الباقة (لمن ما كتبت له أيام، تبدأ من اليوم)</T>
+              <T w="semibold" size={13} color={colors.label}>الباقة (لمن ما كتبت له أيام، تبدأ من اليوم)</T>
               <PlanPicker value={plan} onChange={setPlan} />
             </View>
             {rows.length ? (

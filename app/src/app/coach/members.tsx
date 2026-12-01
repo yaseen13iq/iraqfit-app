@@ -8,6 +8,7 @@ import { T, Card, Avatar, Chip, Empty, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
 import { api, type InboxItem } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type F = 'all' | 'active' | 'expiring' | 'expired' | 'paused';
 
@@ -22,6 +23,7 @@ function subLine(i: InboxItem) {
 }
 
 export default function Members() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [f, setF] = useState<F>('all');
@@ -65,11 +67,11 @@ export default function Members() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
           <Pressable onPress={() => router.push('/c/import')} style={{ height: 40, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="cloud-upload-outline" size={18} color={colors.ink} />
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.text} />
             <T w="semibold" size={14}>نقل جماعي</T>
           </Pressable>
-          <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={24} color="#fff" />
+          <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="add" size={24} color={colors.onStrong} />
           </Pressable>
         </View>
       </View>
@@ -77,7 +79,7 @@ export default function Members() {
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18 }}>
         {([['active', 'فعّال', colors.text], ['expiring', 'ينتهي قريباً', colors.warn], ['expired', 'منتهي', colors.danger]] as const).map(([k, l, c]) => (
           <Pressable key={k} onPress={() => setF(f === k ? 'all' : k)} style={{ flex: 1 }}>
-            <Card style={{ padding: 14, borderWidth: 2, borderColor: f === k ? colors.ink : 'transparent' }}>
+            <Card style={{ padding: 14, borderWidth: 2, borderColor: f === k ? colors.strong : 'transparent' }}>
               <T w="bold" size={28} color={c} style={{ lineHeight: 36 }}>{arNum(counts[k])}</T>
               <T size={13} color={colors.muted}>{l}</T>
             </Card>
@@ -114,7 +116,7 @@ export default function Members() {
                   </View>
                   <T size={13} color={color}>{line}</T>
                 </View>
-                <Ionicons name="chevron-back" size={18} color="#C4C4CC" />
+                <Ionicons name="chevron-back" size={18} color={colors.chevron} />
               </Pressable>
             );
           })}

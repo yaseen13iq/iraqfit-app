@@ -10,9 +10,12 @@ import { api, type Exercise } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 import { ExercisePlayer } from '@/components/ExercisePlayer';
+import { useTheme } from '@/lib/appearance';
+import { StatusBar } from 'expo-status-bar';
 
 
 export default function ExerciseDetail() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { me } = useSession();
   const insets = useSafeAreaInsets();
@@ -24,7 +27,8 @@ export default function ExerciseDetail() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.ink }}>
+      <StatusBar style="light" />
+      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.night }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="رجوع" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
           <Ionicons name="chevron-forward" size={26} color="#fff" />
           <T size={16} color="#fff">رجوع</T>
@@ -37,7 +41,7 @@ export default function ExerciseDetail() {
       </View>
       {!ex ? (error ? <Empty title="ما قدرنا نفتح التمرين" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
-          <View style={{ backgroundColor: colors.ink, alignItems: 'center' }}>
+          <View style={{ backgroundColor: colors.night, alignItems: 'center' }}>
             {ex.videoUrl ? <ExercisePlayer url={ex.videoUrl} width={w} poster={ex.coverUrl} /> : (
               <View style={{ width: w, height: w * 0.62, alignItems: 'center', justifyContent: 'center' }}>
                 {ex.coverUrl ? <Image source={{ uri: ex.coverUrl }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
@@ -67,7 +71,7 @@ export default function ExerciseDetail() {
             {ex.description ? (
               <Card style={{ gap: 6 }}>
                 <T w="semibold" size={16}>طريقة الأداء</T>
-                <T size={15} color="#3F3F46" style={{ lineHeight: 26 }}>{ex.description}</T>
+                <T size={15} color={colors.text2} style={{ lineHeight: 26 }}>{ex.description}</T>
               </Card>
             ) : null}
           </View>

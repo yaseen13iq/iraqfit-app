@@ -8,10 +8,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { T, Empty } from '@/components/ui';
 import { api, type Message } from '@/lib/api';
 import { colors, fmtDate, arNum, ltr } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
+import { StatusBar } from 'expo-status-bar';
 
 const DAY = 86400000;
 
 function Label({ text, side }: { text: string; side: 'left' | 'right' }) {
+  useTheme();
 return (
   <View style={{ position: 'absolute', top: 10, ...(side === 'left' ? ltr.left(10) : ltr.right(10)), backgroundColor: 'rgba(17,17,20,0.7)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
     <T w="semibold" size={12} color="#fff">{text}</T>
@@ -20,6 +23,7 @@ return (
 }
 
 export default function Compare() {
+  useTheme();
   const { memberId, after: afterParam } = useLocalSearchParams<{ memberId?: string; after?: string }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -55,7 +59,8 @@ export default function Compare() {
   }), [boxW]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ink }}>
+    <View style={{ flex: 1, backgroundColor: colors.night }}>
+      <StatusBar style="light" />
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="رجوع" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
           <Ionicons name="chevron-forward" size={26} color="#fff" />

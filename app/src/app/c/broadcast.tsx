@@ -12,6 +12,7 @@ import { T, Card, Button, inputStyle } from '@/components/ui';
 import { api, uploadFile, type InboxItem } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate, fmtTime, fmtDuration } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 type Audience = { type: 'all' | 'tags' | 'expiring'; tags: string[] };
@@ -19,6 +20,7 @@ type Attach = { kind: 'image' | 'video' | 'audio' | 'file'; uri: string; type: s
 const fmtMinute = (m: number) => fmtTime(Date.UTC(2026, 0, 1, Math.floor(m / 60), m % 60) - 3 * 3600000);
 
 export default function Broadcast() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [members, setMembers] = useState<InboxItem[]>([]);
   const [list, setList] = useState<any[]>([]);
@@ -128,7 +130,7 @@ export default function Broadcast() {
               return (
                 <Pressable key={k} onPress={() => toggleGroup(a)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                   style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? colors.accent : colors.bg }}>
-                  <T w="semibold" size={14} color={on ? '#fff' : '#3F3F46'}>{l}</T>
+                  <T w="semibold" size={14} color={on ? '#fff' : colors.text2}>{l}</T>
                   <T w="medium" size={13} color={on ? '#E0E0FF' : colors.faint}>{arNum(n)}</T>
                 </Pressable>
               );
@@ -157,8 +159,8 @@ export default function Broadcast() {
               ['document-outline', 'ملف', pickFile, false]
             ].map(([icon, label, fn, hot]: any) => (
               <Pressable key={icon} onPress={fn} style={{ flex: 1, height: 42, borderRadius: 12, backgroundColor: hot ? colors.dangerSoft : colors.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <Ionicons name={icon} size={18} color={hot ? colors.danger : colors.ink} />
-                <T w="semibold" size={13} color={hot ? colors.danger : colors.ink}>{label}</T>
+                <Ionicons name={icon} size={18} color={hot ? colors.danger : colors.text} />
+                <T w="semibold" size={13} color={hot ? colors.danger : colors.text}>{label}</T>
               </Pressable>
             ))}
           </View>
@@ -170,21 +172,21 @@ export default function Broadcast() {
               <T w="semibold" size={15}>تكرار تلقائي</T>
               <T size={13} color={colors.muted}>{repeat ? `كل ${DAYS[weekday]} · ${fmtMinute(minute)}` : 'ترسل مرة وحدة الآن'}</T>
             </View>
-            <Switch value={repeat} onValueChange={setRepeat} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" />
+            <Switch value={repeat} onValueChange={setRepeat} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
           </View>
           {repeat ? (
             <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 {DAYS.map((d, i) => (
-                  <Pressable key={d} onPress={() => setWeekday(i)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: weekday === i ? colors.ink : colors.bg }}>
-                    <T w="semibold" size={13} color={weekday === i ? '#fff' : colors.text}>{d}</T>
+                  <Pressable key={d} onPress={() => setWeekday(i)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: weekday === i ? colors.strong : colors.bg }}>
+                    <T w="semibold" size={13} color={weekday === i ? colors.onStrong : colors.text}>{d}</T>
                   </Pressable>
                 ))}
               </ScrollView>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Pressable onPress={() => setMinute((m) => (m + 1440 - 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أبكر نص ساعة"><Ionicons name="remove" size={20} color={colors.ink} /></Pressable>
+                <Pressable onPress={() => setMinute((m) => (m + 1440 - 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أبكر نص ساعة"><Ionicons name="remove" size={20} color={colors.text} /></Pressable>
                 <T w="bold" size={20} style={{ flex: 1, textAlign: 'center' }}>{fmtMinute(minute)}</T>
-                <Pressable onPress={() => setMinute((m) => (m + 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أخّر نص ساعة"><Ionicons name="add" size={20} color={colors.ink} /></Pressable>
+                <Pressable onPress={() => setMinute((m) => (m + 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أخّر نص ساعة"><Ionicons name="add" size={20} color={colors.text} /></Pressable>
               </View>
             </>
           ) : null}
@@ -194,7 +196,7 @@ export default function Broadcast() {
               <T w="semibold" size={15}>تذكير من لم يرد</T>
               <T size={13} color={colors.muted}>بعد 24 ساعة، فقط للي ما ردّوا</T>
             </View>
-            <Switch value={remind} onValueChange={setRemind} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" />
+            <Switch value={remind} onValueChange={setRemind} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
           </View>
         </Card>
 

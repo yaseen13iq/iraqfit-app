@@ -7,9 +7,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { T, Chip, Empty, inputStyle } from './ui';
 import { api, type Exercise } from '@/lib/api';
 import { colors, arNum, dir } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 
 export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
+  useTheme();
   return (
     <Pressable onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } })} accessibilityRole="button" accessibilityLabel={ex.name}
       style={({ pressed }) => ({ width, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.card, opacity: pressed ? 0.85 : 1 })}>
@@ -31,6 +33,7 @@ export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
 }
 
 export function LibraryView({ coach, top = 0, header }: { coach?: boolean; top?: number; header?: React.ReactNode }) {
+  useTheme();
   const { width } = useWindowDimensions();
   const [data, setData] = useState<{ muscles: string[]; types: string[]; items: Exercise[] } | null>(null);
   const [error, setError] = useState<string | null>(null);

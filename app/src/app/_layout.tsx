@@ -9,6 +9,7 @@ import { useFonts, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IB
 import { SessionProvider, useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
 import { colors } from '@/lib/theme';
+import { ThemeProvider, useTheme } from '@/lib/appearance';
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.documentElement.dir = 'rtl';
@@ -19,6 +20,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 }
 
 function Gate() {
+  useTheme();
   const { ready, me, refresh } = useSession();
   const segments = useSegments();
 
@@ -63,7 +65,7 @@ function Gate() {
   }, [me]);
 
   if (!ready) {
-    return <View style={{ flex: 1, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View>;
+    return <View style={{ flex: 1, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View>;
   }
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_left' }}>
@@ -77,12 +79,17 @@ function Gate() {
 }
 
 export default function Root() {
+  return <ThemeProvider><App /></ThemeProvider>;
+}
+
+function App() {
+  const { scheme } = useTheme();
   const [loaded] = useFonts({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.ink }} />;
+  if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.night }} />;
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Gate />
       </SessionProvider>
     </SafeAreaProvider>

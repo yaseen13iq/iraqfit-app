@@ -5,8 +5,10 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from './ui';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export function BackLink({ label = 'رجوع', fallback = '/' }: { label?: string; fallback?: string }) {
+  useTheme();
   return (
     <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback as any))} accessibilityRole="button" accessibilityLabel={label}
       style={{ flexDirection: 'row', alignItems: 'center', height: 40, alignSelf: 'flex-start', marginStart: -8 }}>

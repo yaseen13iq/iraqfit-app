@@ -8,8 +8,10 @@ import { T, Avatar } from './ui';
 import { colors, fmtTime } from '@/lib/theme';
 import { api, type InboxItem, type Message } from '@/lib/api';
 import { kindLabel } from './MessageCards';
+import { useTheme } from '@/lib/appearance';
 
 function Act({ icon, mci, label, danger, onPress }: { icon?: any; mci?: any; label: string; danger?: boolean; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 13, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: 0.5, borderTopColor: colors.line })}>
@@ -20,6 +22,7 @@ function Act({ icon, mci, label, danger, onPress }: { icon?: any; mci?: any; lab
 }
 
 export function ChatPeek({ item, onClose, onPin, onMute, onRemove }: { item: InboxItem; onClose: () => void; onPin: () => void; onMute: () => void; onRemove: () => void }) {
+  useTheme();
   const [msgs, setMsgs] = useState<Message[] | null>(null);
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {

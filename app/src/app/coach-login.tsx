@@ -8,8 +8,10 @@ import { T, Button, inputStyle } from '@/components/ui';
 import { LogoMark } from '@/components/Logo';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function CoachLogin() {
+  useTheme();
   const { coachLogin } = useSession();
   const insets = useSafeAreaInsets();
   const [pw, setPw] = useState('');
@@ -35,7 +37,7 @@ export default function CoachLogin() {
           <T size={15} color={colors.muted}>هذا الدخول خاص بحساب المدرب. المشترك يدخل بكود الدعوة.</T>
         </View>
         <View style={{ marginTop: 28, gap: 10 }}>
-          <T w="semibold" size={13} color="#5F6068">كلمة السر</T>
+          <T w="semibold" size={13} color={colors.label}>كلمة السر</T>
           <View style={{ height: 60, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : 'transparent', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 }}>
             <TextInput value={pw} onChangeText={(v) => { setPw(v); setError(null); }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false}
               autoComplete="password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" accessibilityLabel="كلمة السر"

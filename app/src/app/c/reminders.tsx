@@ -11,10 +11,12 @@ import { ReminderSheet } from '@/components/ReminderSheet';
 import { api } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type R = { id: string; memberId: string | null; memberName: string | null; at: number; text: string; done: boolean };
 
 export default function Reminders() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ memberId?: string; name?: string }>();
   const [items, setItems] = useState<R[] | null>(null);
@@ -32,9 +34,9 @@ export default function Reminders() {
         <BackLink fallback="/coach/followup" />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T w="bold" size={30} style={{ lineHeight: 42 }}>تذكيراتي</T>
-          <Pressable onPress={() => setSheet(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 999, height: 40, paddingHorizontal: 14 }}>
-            <Ionicons name="add" size={18} color="#fff" />
-            <T w="semibold" size={14} color="#fff">جديد</T>
+          <Pressable onPress={() => setSheet(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.strong, borderRadius: 999, height: 40, paddingHorizontal: 14 }}>
+            <Ionicons name="add" size={18} color={colors.onStrong} />
+            <T w="semibold" size={14} color={colors.onStrong}>جديد</T>
           </Pressable>
         </View>
         <T size={14} color={colors.muted}>توصلك إشعار بوقتها، وتظهر بلوحة المتابعة.</T>

@@ -9,6 +9,7 @@ import { T, Avatar } from './ui';
 import { TagPill } from './TagPill';
 import { colors, arNum, fmtRelative } from '@/lib/theme';
 import type { InboxItem } from '@/lib/api';
+import { useTheme } from '@/lib/appearance';
 
 const ACTION_W = 74;
 const OPEN = ACTION_W * 3;
@@ -16,6 +17,7 @@ const OPEN = ACTION_W * 3;
 export type RowActions = { pin: (i: InboxItem) => void; mute: (i: InboxItem) => void; remove: (i: InboxItem) => void; peek: (i: InboxItem) => void };
 
 function Btn({ bg, icon, mci, label, onPress }: { bg: string; icon?: any; mci?: any; label: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ width: ACTION_W, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
       {mci ? <MaterialCommunityIcons name={mci} size={24} color="#fff" /> : <Ionicons name={icon} size={23} color="#fff" />}
@@ -25,6 +27,7 @@ function Btn({ bg, icon, mci, label, onPress }: { bg: string; icon?: any; mci?: 
 }
 
 export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem; actions: RowActions; openId: string | null; setOpenId: React.Dispatch<React.SetStateAction<string | null>> }) {
+  useTheme();
   const x = useRef(new Animated.Value(0)).current;
   const base = useRef(0);
   // إذا انفتح صف ثاني نسكّر هذا
@@ -59,10 +62,10 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
         <Btn bg="#F59E0B" icon={item.muted ? 'notifications' : 'notifications-off'} label={item.muted ? 'إلغاء الكتم' : 'كتم'} onPress={act(actions.mute)} />
         <Btn bg={colors.accent} mci={item.pinned ? 'pin-off' : 'pin'} label={item.pinned ? 'إلغاء' : 'تثبيت'} onPress={act(actions.pin)} />
       </View>
-      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: item.pinned ? '#F3F3F8' : colors.bg }}>
+      <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: item.pinned ? colors.pinnedBg : colors.bg }}>
         <Pressable onPress={() => (base.current !== 0 ? settle(0) : router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } }))}
           onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); actions.peek(item); }} delayLongPress={320}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: pressed ? '#ECECF1' : 'transparent' })}>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: pressed ? colors.pressed : 'transparent' })}>
           <Avatar name={item.name} uri={item.avatarUrl} size={52} />
           <View style={{ flex: 1, gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -74,7 +77,7 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
               <T size={12} color={item.unread && !item.muted ? colors.accent : colors.faint}>{item.lastMessageAt ? fmtRelative(item.lastMessageAt) : ''}</T>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <T size={14} color={item.unread ? '#3F3F46' : colors.muted} numberOfLines={1} style={{ flex: 1 }}>
+              <T size={14} color={item.unread ? colors.text2 : colors.muted} numberOfLines={1} style={{ flex: 1 }}>
                 {item.preview ? (item.lastFromCoach ? 'أنت: ' : '') + item.preview : 'لا توجد رسائل'}
               </T>
               {item.pinned && !item.unread ? <MaterialCommunityIcons name="pin" size={16} color={colors.faint} style={{ transform: [{ rotate: '45deg' }] }} /> : null}

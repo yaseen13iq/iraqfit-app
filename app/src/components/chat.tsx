@@ -19,10 +19,12 @@ import { shareFile, videoThumb } from '@/lib/media';
 import { Composer } from './chat/Composer';
 import { VoicePlayer } from './chat/VoicePlayer';
 import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
+import { useTheme } from '@/lib/appearance';
 
 export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '💪'];
 
 function VideoThumb({ m, onOpen }: { m: Message; onOpen: (poster: string | null) => void }) {
+  useTheme();
   const [thumb, setThumb] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -48,6 +50,7 @@ function VideoThumb({ m, onOpen }: { m: Message; onOpen: (poster: string | null)
 }
 
 function Reactions({ r, mine, onPress }: { r?: Message['reactions']; mine: boolean; onPress: (e: string) => void }) {
+  useTheme();
   const list = [r?.coach, r?.member].filter(Boolean) as string[];
   if (!list.length) return null;
   const grouped = list.reduce((a: Record<string, number>, e) => { a[e] = (a[e] || 0) + 1; return a; }, {});
@@ -68,6 +71,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   m: Message; mine: boolean; quoted?: Message | null; read: boolean; receipts: boolean; highlight?: boolean;
   onLong: (m: Message) => void; onOpen: (v: ViewerItem) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void; onDouble: (m: Message) => void; onReact: (m: Message, e: string) => void;
 }) {
+  useTheme();
   const lastTap = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pop = useRef(new Animated.Value(1)).current;
@@ -110,7 +114,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
     open = () => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'image', mime: m.media?.type });
     content = (
       <View>
-        <Image source={{ uri: m.mediaUrl }} style={{ width: w, height: h, borderRadius: 18, backgroundColor: '#E8E8EE' }} contentFit="cover" transition={150} recyclingKey={m.id} />
+        <Image source={{ uri: m.mediaUrl }} style={{ width: w, height: h, borderRadius: 18, backgroundColor: colors.placeholder }} contentFit="cover" transition={150} recyclingKey={m.id} />
         <View style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
       </View>
     );
@@ -148,7 +152,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
         <Pressable onPress={() => press(open)} onLongPress={() => !m.pending && onLong(m)} delayLongPress={280}
           style={[{ backgroundColor: media ? 'transparent' : bg, borderRadius: 20, paddingHorizontal: media ? 0 : 12, paddingTop: media ? 0 : 7, paddingBottom: media ? 0 : 6, opacity: m.pending ? 0.75 : 1 }, media ? null : corner]}>
           {quoted ? (
-            <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : 'rgba(79,70,229,0.08)', borderRadius: 10, padding: 7, marginBottom: 6, marginTop: media ? 0 : 2 }}>
+            <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : colors.accentSoft, borderRadius: 10, padding: 7, marginBottom: 6, marginTop: media ? 0 : 2 }}>
               <View style={{ width: 3, borderRadius: 2, backgroundColor: mine ? colors.white : colors.accent }} />
               <View style={{ flex: 1 }}>
                 <T w="semibold" size={12} color={mine ? colors.white : colors.accent}>{quoted.fromCoach ? 'المدرب' : 'المشترك'}</T>
@@ -172,6 +176,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
 }
 
 function TypingDots() {
+  useTheme();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(a, { toValue: 3, duration: 1100, easing: Easing.linear, useNativeDriver: true }));
@@ -192,6 +197,7 @@ type Action = { label: string; icon: any; danger?: boolean; run: () => void };
 
 // قائمة الضغطة المطولة: شريط التفاعلات + الأوامر
 function MessageMenu({ m, mine, actions, reactions, current, onReact, onClose }: { m: Message; mine: boolean; actions: Action[]; reactions: string[]; current?: string; onReact: (e: string) => void; onClose: () => void }) {
+  useTheme();
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => { Animated.spring(a, { toValue: 1, useNativeDriver: true, damping: 18, stiffness: 260 }).start(); }, [a]);
   const preview = m.kind === 'text' ? m.body : kindLabel(m);
@@ -232,6 +238,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   extraActions?: (m: Message, helpers: { setPinned: (id: string | null) => void; markDeleted: (id: string) => void }) => { label: string; danger?: boolean; run: () => void; icon?: any }[];
   savedReplies?: (h: { upsert: (m: Message) => void; replyTo: Message | null; clearReply: () => void }) => React.ReactNode; disabled?: boolean; disabledText?: string; pinnedLabel?: string; canSave?: boolean;
 }) {
+  useTheme();
   const chat = useChat(mode, memberId);
   const { me } = useSession();
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -301,11 +308,11 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       {searchOpen ? <ChatSearch search={chat.search} onClose={() => setSearchOpen(false)} onPick={(m) => { setSearchOpen(false); chat.jumpTo(m).catch(() => {}); }} /> : null}
       {pinned ? (
         <Pressable onPress={() => chat.jumpTo(pinned).catch(() => {})}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: '#F7F7FA', borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.barBg, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
           <View style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
           <View style={{ flex: 1 }}>
             <T w="semibold" size={12} color={colors.accent}>{pinnedLabel || 'رسالة مثبّتة'}</T>
-            <T size={13} color="#3F3F46" numberOfLines={1}>{pinned.kind === 'text' ? pinned.body : pinned.body || pinned.media?.name || 'مرفق'}</T>
+            <T size={13} color={colors.text2} numberOfLines={1}>{pinned.kind === 'text' ? pinned.body : pinned.body || pinned.media?.name || 'مرفق'}</T>
           </View>
           <MaterialCommunityIcons name="pin-outline" size={18} color={colors.faint} />
         </Pressable>
@@ -343,7 +350,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
             return (
               <View style={{ marginBottom: sameAsNext ? 0 : 5 }}>
                 {newDay ? (
-                  <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: 'rgba(17,17,20,0.06)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+                  <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: colors.bubble, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
                     <T w="semibold" size={12} color={colors.muted}>{fmtDay(item.createdAt)}</T>
                   </View>
                 ) : null}
@@ -357,7 +364,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       )}
       {showDown || chat.detached ? (
         <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel="آخر المحادثة"
-          style={({ pressed }) => ({ position: 'absolute', bottom: 96, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: '#D4D4DB', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
+          style={({ pressed }) => ({ position: 'absolute', bottom: 96, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
           <Ionicons name="chevron-down" size={24} color={colors.text} />
         </Pressable>
       ) : null}
@@ -371,6 +378,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
 }
 
 function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promise<Message[]>; onClose: () => void; onPick: (m: Message) => void }) {
+  useTheme();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Message[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -414,9 +422,10 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
 export function ChatHeader({ title, subtitle, subtitleColor, onBack, avatar, right, onPressTitle }: {
   title: string; subtitle?: string; subtitleColor?: string; onBack?: () => void; avatar: React.ReactNode; right?: React.ReactNode; onPressTitle?: () => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 0.5, borderBottomColor: '#DADAE0', backgroundColor: colors.card }}>
+    <View style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 0.5, borderBottomColor: colors.line, backgroundColor: colors.card }}>
       {onBack ? (
         <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="chevron-forward" size={26} color={colors.accent} />

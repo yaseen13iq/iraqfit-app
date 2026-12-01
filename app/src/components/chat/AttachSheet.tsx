@@ -10,6 +10,7 @@ import * as MediaLibrary from 'expo-media-library/legacy';
 import * as Haptics from 'expo-haptics';
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export type PickedMedia = { uri: string; type: 'image' | 'video'; mimeType?: string; width?: number; height?: number; duration?: number; size?: number; name?: string };
 type Tab = 'gallery' | 'file' | 'location' | 'exercise';
@@ -19,6 +20,7 @@ const MAX_MB = 50;
 export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onExercise }: {
   visible: boolean; onClose: () => void; onMedia: (items: PickedMedia[]) => void; onFile: () => void; onLocation: () => void; onExercise?: () => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [perm, setPerm] = useState<'unknown' | 'granted' | 'limited' | 'denied'>('unknown');
@@ -101,7 +103,7 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)' }} onPress={onClose} accessibilityLabel="إغلاق" />
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: sheetH + insets.bottom, backgroundColor: colors.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', transform: [{ translateY }] }}>
         <View style={{ alignItems: 'center', paddingTop: 8 }}>
-          <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: '#D4D4DB' }} />
+          <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 8 }}>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}
@@ -193,6 +195,7 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
 }
 
 function BigAction({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ width: 120, height: 110, borderRadius: 22, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={32} color={colors.accent} />

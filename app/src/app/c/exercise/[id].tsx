@@ -12,14 +12,16 @@ import { api, uploadAvatar, uploadLarge, newUploadHandle, type Exercise, type Up
 import { videoThumb } from '@/lib/media';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtSize, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 function Pills({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
+  useTheme();
 return (
   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
     {items.map((m) => (
       <Pressable key={m} onPress={() => onChange(m)} accessibilityRole="radio" accessibilityState={{ selected: value === m }}
-        style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: value === m ? colors.ink : colors.card }}>
-        <T w="semibold" size={14} color={value === m ? '#fff' : colors.text}>{m}</T>
+        style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: value === m ? colors.strong : colors.card }}>
+        <T w="semibold" size={14} color={value === m ? colors.onStrong : colors.text}>{m}</T>
       </Pressable>
     ))}
   </View>
@@ -27,6 +29,7 @@ return (
 }
 
 export default function ExerciseEditor() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'new';
   const insets = useSafeAreaInsets();
@@ -192,25 +195,25 @@ export default function ExerciseEditor() {
           </Pressable>
 
           <View style={{ gap: 6 }}>
-            <T w="semibold" size={13} color="#5F6068">اسم التمرين *</T>
+            <T w="semibold" size={13} color={colors.label}>اسم التمرين *</T>
             <TextInput value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="مثال: بنش برس بالبار" placeholderTextColor={colors.faint} maxLength={80}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 50 }]} />
           </View>
           <View style={{ gap: 8 }}>
-            <T w="semibold" size={13} color="#5F6068">العضلة</T>
+            <T w="semibold" size={13} color={colors.label}>العضلة</T>
             <Pills items={meta.muscles} value={f.muscle} onChange={(v) => setF({ ...f, muscle: v })} />
           </View>
           <View style={{ gap: 8 }}>
-            <T w="semibold" size={13} color="#5F6068">نوع التمرين</T>
+            <T w="semibold" size={13} color={colors.label}>نوع التمرين</T>
             <Pills items={meta.types} value={f.type} onChange={(v) => setF({ ...f, type: v })} />
           </View>
           <View style={{ gap: 6 }}>
-            <T w="semibold" size={13} color="#5F6068">المجموعات والتكرار</T>
+            <T w="semibold" size={13} color={colors.label}>المجموعات والتكرار</T>
             <TextInput value={f.sets} onChangeText={(v) => setF({ ...f, sets: v })} placeholder="مثال: 4 × 8-12" placeholderTextColor={colors.faint} maxLength={80}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 50 }]} />
           </View>
           <View style={{ gap: 6 }}>
-            <T w="semibold" size={13} color="#5F6068">طريقة الأداء والملاحظات</T>
+            <T w="semibold" size={13} color={colors.label}>طريقة الأداء والملاحظات</T>
             <TextInput value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline placeholder="الوضعية، التنفس، الأخطاء الشائعة…" placeholderTextColor={colors.faint} maxLength={3000}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, padding: 14, minHeight: 130, textAlignVertical: 'top' }]} />
           </View>

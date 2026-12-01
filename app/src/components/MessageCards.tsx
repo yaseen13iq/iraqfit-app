@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { T } from './ui';
 import type { Message } from '@/lib/api';
 import { colors, radius, fmtTime, fmtDuration, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export function kindLabel(m: Message) {
   if (m.deleted) return 'رسالة محذوفة';
@@ -28,6 +29,7 @@ export function kindLabel(m: Message) {
 const n1 = (v?: number | null) => (v === null || v === undefined ? '' : arNum(String(v)).replace('.', '.'));
 
 export function CallPill({ m, onCallBack }: { m: Message; onCallBack?: (kind: 'audio' | 'video') => void }) {
+  useTheme();
   const st = m.media?.status;
   const missed = st === 'missed' || st === 'declined';
   const video = (m.media?.kind || (m.body.includes('فيديو') ? 'video' : 'audio')) === 'video';
@@ -45,12 +47,13 @@ export function CallPill({ m, onCallBack }: { m: Message; onCallBack?: (kind: 'a
 }
 
 export function SystemCard({ m }: { m: Message }) {
+  useTheme();
   const isAppt = m.body.startsWith('📅');
   return (
     <View style={{ alignSelf: 'center', maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: isAppt ? colors.accentSoft : colors.card, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, marginVertical: 6 }}>
       {isAppt ? <Ionicons name="calendar" size={18} color={colors.accent} /> : <Ionicons name="information-circle-outline" size={18} color={colors.muted} />}
       <View style={{ flexShrink: 1 }}>
-        <T w={isAppt ? 'semibold' : 'regular'} size={14} color={isAppt ? '#3730A3' : colors.muted}>{m.body.replace(/^📅\s*/, '')}</T>
+        <T w={isAppt ? 'semibold' : 'regular'} size={14} color={isAppt ? colors.accent : colors.muted}>{m.body.replace(/^📅\s*/, '')}</T>
         <T size={11} color={colors.faint}>{fmtTime(m.createdAt)}</T>
       </View>
     </View>
@@ -72,13 +75,14 @@ export async function openMaps(lat: number, lng: number, label?: string) {
 }
 
 export function LocationCard({ m, mine }: { m: Message; mine: boolean }) {
+  useTheme();
   const lat = m.media?.lat || 0, lng = m.media?.lng || 0;
   return (
     <Pressable onPress={() => openMaps(lat, lng, m.media?.label)} accessibilityRole="button" accessibilityLabel="فتح الموقع بالخرائط" style={{ width: 230, gap: 8 }}>
-      <View style={{ height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: mine ? 'rgba(255,255,255,0.18)' : '#E7EEF7' }}>
+      <View style={{ height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: mine ? 'rgba(255,255,255,0.18)' : colors.placeholder }}>
         {/* شكل خريطة مبسّط */}
-        {[0.2, 0.45, 0.72].map((y, i) => <View key={'h' + i} style={{ position: 'absolute', left: 0, right: 0, top: `${y * 100}%`, height: i === 1 ? 7 : 3, backgroundColor: mine ? 'rgba(255,255,255,0.35)' : '#FFFFFF' }} />)}
-        {[0.3, 0.62].map((x, i) => <View key={'v' + i} style={{ position: 'absolute', top: 0, bottom: 0, left: `${x * 100}%`, width: i === 0 ? 6 : 3, backgroundColor: mine ? 'rgba(255,255,255,0.35)' : '#FFFFFF' }} />)}
+        {[0.2, 0.45, 0.72].map((y, i) => <View key={'h' + i} style={{ position: 'absolute', left: 0, right: 0, top: `${y * 100}%`, height: i === 1 ? 7 : 3, backgroundColor: mine ? 'rgba(255,255,255,0.35)' : colors.card }} />)}
+        {[0.3, 0.62].map((x, i) => <View key={'v' + i} style={{ position: 'absolute', top: 0, bottom: 0, left: `${x * 100}%`, width: i === 0 ? 6 : 3, backgroundColor: mine ? 'rgba(255,255,255,0.35)' : colors.card }} />)}
         <View style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -16, marginTop: -30 }}>
           <Ionicons name="location" size={34} color={mine ? '#fff' : colors.danger} />
         </View>
@@ -93,6 +97,7 @@ export function LocationCard({ m, mine }: { m: Message; mine: boolean }) {
 }
 
 export function ExerciseCard({ m, mine }: { m: Message; mine: boolean }) {
+  useTheme();
   const id = m.media?.exerciseId;
   return (
     <Pressable onPress={() => id && router.push({ pathname: '/exercise/[id]', params: { id } })} accessibilityRole="button" accessibilityLabel={`فتح تمرين ${m.body}`}
@@ -112,6 +117,7 @@ export function ExerciseCard({ m, mine }: { m: Message; mine: boolean }) {
 }
 
 export function SurveyCard({ m, mine }: { m: Message; mine: boolean }) {
+  useTheme();
   const id = m.media?.surveyId;
   return (
     <Pressable onPress={() => id && router.push({ pathname: '/survey/[id]', params: { id } })} accessibilityRole="button"
@@ -133,6 +139,7 @@ export function SurveyCard({ m, mine }: { m: Message; mine: boolean }) {
 }
 
 export function CheckinCard({ m, mine }: { m: Message; mine: boolean }) {
+  useTheme();
   const d = m.media || {};
   const diff = d.weight !== null && d.weight !== undefined && d.prevWeight !== null && d.prevWeight !== undefined ? Math.round((d.weight - d.prevWeight) * 10) / 10 : null;
   const rows: [string, number | null | undefined][] = [['الخصر', d.waist], ['الصدر', d.chest], ['الورك', d.hips], ['الذراع', d.arm], ['الفخذ', d.thigh], ['الدهون%', d.bodyFat]];

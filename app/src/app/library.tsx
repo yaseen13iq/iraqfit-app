@@ -7,8 +7,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { LibraryView } from '@/components/LibraryView';
 import { T } from '@/components/ui';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function Library() {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

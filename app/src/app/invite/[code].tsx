@@ -6,8 +6,10 @@ import { T, Button } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { cleanCode } from '@/lib/code';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function InviteLink() {
+  useTheme();
   const { code } = useLocalSearchParams<{ code: string }>();
   const { me, redeem } = useSession();
   const [failed, setFailed] = useState<string | null>(null);

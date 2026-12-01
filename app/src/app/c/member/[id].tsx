@@ -19,8 +19,10 @@ import { RequestCallSheet } from '@/components/RequestCallSheet';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate, fmtTime, fmtDuration, fmtRelative } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
+import { useTheme } from '@/lib/appearance';
 
 function Action({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 64, borderRadius: 18, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 2, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={22} color={colors.accent} />
@@ -30,6 +32,7 @@ function Action({ icon, label, onPress }: { icon: any; label: string; onPress: (
 }
 
 export default function MemberProfile() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [m, setM] = useState<any>(null);
@@ -96,7 +99,7 @@ export default function MemberProfile() {
           <T w="bold" size={24}>{m.name}</T>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>{m.tags.map((t: string) => <TagPill key={t} tag={t} />)}</View>
           {meta ? <T size={14} color={colors.muted}>{meta}</T> : null}
-          {m.goal ? <T size={14} color="#3F3F46" style={{ textAlign: 'center' }}>الهدف: {m.goal}</T> : null}
+          {m.goal ? <T size={14} color={colors.text2} style={{ textAlign: 'center' }}>الهدف: {m.goal}</T> : null}
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -209,7 +212,7 @@ export default function MemberProfile() {
               {([['الالتزام', m.rating.commitment], ['النتائج', m.rating.results]] as const).map(([l, v]) => (
                 <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <T size={14} style={{ width: 64 }}>{l}</T>
-                  <View style={{ flexDirection: 'row', gap: 3 }}>{[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name="star" size={18} color={n <= v ? '#F5A524' : '#E4E4EA'} />)}</View>
+                  <View style={{ flexDirection: 'row', gap: 3 }}>{[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name="star" size={18} color={n <= v ? '#F5A524' : colors.avatarBg} />)}</View>
                 </View>
               ))}
               <T size={12} color={colors.muted}>{fmtRelative(m.rating.createdAt)}{m.rating.note ? ' · ' + m.rating.note : ''}</T>
@@ -218,8 +221,8 @@ export default function MemberProfile() {
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button title="موعد مكالمة" kind="light" style={{ flex: 1 }} icon={<Ionicons name="calendar" size={18} color={colors.ink} />} onPress={() => setApptOpen(true)} />
-          <Button title="تذكير" kind="light" style={{ flex: 1 }} icon={<Ionicons name="alarm" size={18} color={colors.ink} />} onPress={() => setRemOpen(true)} />
+          <Button title="موعد مكالمة" kind="light" style={{ flex: 1 }} icon={<Ionicons name="calendar" size={18} color={colors.text} />} onPress={() => setApptOpen(true)} />
+          <Button title="تذكير" kind="light" style={{ flex: 1 }} icon={<Ionicons name="alarm" size={18} color={colors.text} />} onPress={() => setRemOpen(true)} />
         </View>
 
         {/* الاشتراك */}
@@ -317,7 +320,7 @@ export default function MemberProfile() {
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 10 }}>
             <T w="bold" size={22}>تعديل البيانات</T>
-            <Pressable onPress={() => setEdit(null)} accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.ink} /></Pressable>
+            <Pressable onPress={() => setEdit(null)} accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 0, gap: 16 }} keyboardShouldPersistTaps="handled">
             {edit ? <MemberForm value={edit} onChange={setEdit} /> : null}
@@ -334,8 +337,8 @@ export default function MemberProfile() {
               <TextInput value={pay.amount} onChangeText={(v) => setPay({ ...pay, amount: v })} keyboardType="number-pad" placeholder="المبلغ" placeholderTextColor={colors.faint}
                 style={[inputStyle, { flex: 1, backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
               {['IQD', 'USD'].map((cur) => (
-                <Pressable key={cur} onPress={() => setPay({ ...pay, currency: cur })} style={{ width: 64, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pay.currency === cur ? colors.ink : colors.bg }}>
-                  <T w="semibold" size={14} color={pay.currency === cur ? '#fff' : colors.text}>{cur === 'IQD' ? 'دينار' : 'دولار'}</T>
+                <Pressable key={cur} onPress={() => setPay({ ...pay, currency: cur })} style={{ width: 64, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pay.currency === cur ? colors.strong : colors.bg }}>
+                  <T w="semibold" size={14} color={pay.currency === cur ? colors.onStrong : colors.text}>{cur === 'IQD' ? 'دينار' : 'دولار'}</T>
                 </Pressable>
               ))}
             </View>
@@ -356,7 +359,7 @@ export default function MemberProfile() {
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[1, 2, 3, 4, 5].map((n) => (
                     <Pressable key={n} onPress={() => setRate((r) => ({ ...r, [k]: n }))} accessibilityRole="radio" accessibilityState={{ selected: rate[k] === n }} accessibilityLabel={`${n} من 5`} hitSlop={4}>
-                      <Ionicons name="star" size={32} color={n <= rate[k] ? '#F5A524' : '#E4E4EA'} />
+                      <Ionicons name="star" size={32} color={n <= rate[k] ? '#F5A524' : colors.avatarBg} />
                     </Pressable>
                   ))}
                 </View>

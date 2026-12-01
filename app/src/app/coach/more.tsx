@@ -9,8 +9,10 @@ import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { pickAvatar } from '@/lib/avatar';
 import { colors, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 function Tool({ icon, color, bg, title, sub, onPress }: { icon: any; color: string; bg: string; title: string; sub: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ width: '48.4%', opacity: pressed ? 0.8 : 1 })}>
       <Card style={{ gap: 10, minHeight: 132 }}>
@@ -27,6 +29,7 @@ function Tool({ icon, color, bg, title, sub, onPress }: { icon: any; color: stri
 }
 
 export default function More() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const { me, refresh } = useSession();
   const [stats, setStats] = useState<any>(null);
@@ -40,8 +43,8 @@ export default function More() {
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel="تغيير صورتك">
           <Avatar name={me?.name} uri={me?.avatarUrl} size={60} bg={colors.accent} color="#fff" />
-          <View style={{ position: 'absolute', bottom: -2, right: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card }}>
-            <Ionicons name="camera" size={12} color="#fff" />
+          <View style={{ position: 'absolute', bottom: -2, right: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card }}>
+            <Ionicons name="camera" size={12} color={colors.onStrong} />
           </View>
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -50,12 +53,12 @@ export default function More() {
         </View>
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Tool icon="megaphone" color="#4F46E5" bg="#EEF0FF" title="رسالة جماعية" sub="لكل المشتركين أو حسب التصنيف، مع التكرار" onPress={() => router.push('/c/broadcast')} />
+        <Tool icon="megaphone" color="#4F46E5" bg={colors.accentSoft} title="رسالة جماعية" sub="لكل المشتركين أو حسب التصنيف، مع التكرار" onPress={() => router.push('/c/broadcast')} />
         <Tool icon="clipboard" color="#9333EA" bg="#F5EBFF" title="الاستبيانات" sub="رأي المشتركين ورضاهم عن المتابعة" onPress={() => router.push('/c/surveys')} />
-        <Tool icon="alarm" color="#B54708" bg="#FEF0C7" title="تذكيراتي" sub="مهام خاصة إلك عن مشتركين معيّنين" onPress={() => router.push('/c/reminders')} />
+        <Tool icon="alarm" color="#B54708" bg={colors.warnSoft} title="تذكيراتي" sub="مهام خاصة إلك عن مشتركين معيّنين" onPress={() => router.push('/c/reminders')} />
         <Tool icon="call" color="#1F9D55" bg="#EAF7EF" title="سجل المكالمات" sub="كل المكالمات ومدتها والفائتة" onPress={() => router.push('/calls')} />
         <Tool icon="stats-chart" color="#2563EB" bg="#E8F0FF" title="الإحصائيات" sub="المشتركين، التجديد، سرعة ردك" onPress={() => router.push('/c/stats')} />
-        <Tool icon="settings" color="#3F3F46" bg="#F0F0F4" title="الإعدادات" sub="ساعات العمل، بعد انتهاء الاشتراك" onPress={() => router.push('/c/settings')} />
+        <Tool icon="settings" color={colors.text2} bg={colors.bubble} title="الإعدادات" sub="ساعات العمل، بعد انتهاء الاشتراك" onPress={() => router.push('/c/settings')} />
       </View>
     </ScrollView>
   );

@@ -5,8 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { T } from './ui';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 function Row({ icon, mci, title, sub, onPress, onClose, color = colors.accent }: { icon?: any; mci?: any; title: string; sub: string; onPress: () => void; onClose: () => void; color?: string }) {
+  useTheme();
   return (
   <Pressable onPress={() => { onClose(); setTimeout(onPress, 200); }} accessibilityRole="button" accessibilityLabel={title}
     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, backgroundColor: pressed ? colors.bg : colors.card })}>
@@ -25,12 +27,13 @@ function Row({ icon, mci, title, sub, onPress, onClose, color = colors.accent }:
 export function CallChoiceSheet({ visible, canCall, coachName, onClose, onCall, onSchedule }: {
   visible: boolean; canCall: boolean; coachName: string; onClose: () => void; onCall: (k: 'audio' | 'video') => void; onSchedule: () => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 14, paddingBottom: 18 + insets.bottom, gap: 8 }}>
-        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: '#D4D4DB', marginBottom: 4 }} />
+        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle, marginBottom: 4 }} />
         <T w="bold" size={18} style={{ textAlign: 'center' }}>الاتصال بـ{coachName}</T>
         {canCall ? (
           <>

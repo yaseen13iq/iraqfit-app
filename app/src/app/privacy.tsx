@@ -11,20 +11,23 @@ import { useSession } from '@/lib/session';
 import { notice } from '@/lib/confirm';
 import { colors } from '@/lib/theme';
 import { REACTIONS } from '@/components/chat';
+import { useTheme } from '@/lib/appearance';
 
 function Toggle({ label, sub, value, onChange, last }: { label: string; sub: string; value: boolean; onChange: (v: boolean) => void; last?: boolean }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: last ? 0 : 0.5, borderBottomColor: colors.line }}>
       <View style={{ flex: 1 }}>
         <T w="medium" size={16}>{label}</T>
         <T size={13} color={colors.muted}>{sub}</T>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" accessibilityLabel={label} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={label} />
     </View>
   );
 }
 
 export default function PrivacyScreen() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const { me, refresh } = useSession();
   const [p, setP] = useState<Privacy | null>(null);

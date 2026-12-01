@@ -5,6 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { T, Card } from './ui';
 import { colors, fmtDate } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export const inviteLink = (code: string) => `https://app.iraqfit.com/invite/${code}`;
 
@@ -13,6 +14,7 @@ export function inviteMessage(name: string, code: string) {
 }
 
 export function InviteCard({ name, code, expiresAt }: { name: string; code: string; expiresAt?: number }) {
+  useTheme();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await Clipboard.setStringAsync(inviteMessage(name, code));

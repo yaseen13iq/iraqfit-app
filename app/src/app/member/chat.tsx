@@ -10,8 +10,10 @@ import { ChatView, ChatHeader } from '@/components/chat';
 import { RequestCallSheet } from '@/components/RequestCallSheet';
 import { Avatar } from '@/components/ui';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function MemberChat() {
+  useTheme();
   const { me, refresh } = useSession();
   const [request, setRequest] = useState(false);
   const [choice, setChoice] = useState(false);

@@ -9,6 +9,7 @@ import { BackLink } from '@/components/BackLink';
 import { api } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type Q = { type: 'rating' | 'text' | 'choice'; text: string; options?: string[] };
 const TEMPLATE: { title: string; questions: Q[] } = {
@@ -23,6 +24,7 @@ const TEMPLATE: { title: string; questions: Q[] } = {
 const TYPE_LABEL = { rating: 'تقييم 1-5', choice: 'اختيارات', text: 'نص' };
 
 export default function Surveys() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<any[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -49,20 +51,20 @@ export default function Surveys() {
         <BackLink label="المزيد" fallback="/coach/more" />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T w="bold" size={30} style={{ lineHeight: 42 }}>الاستبيانات</T>
-          <Pressable onPress={() => { setTitle(TEMPLATE.title); setQs(TEMPLATE.questions); setOpen(true); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 999, height: 40, paddingHorizontal: 14 }}>
-            <Ionicons name="add" size={18} color="#fff" />
-            <T w="semibold" size={14} color="#fff">استبيان</T>
+          <Pressable onPress={() => { setTitle(TEMPLATE.title); setQs(TEMPLATE.questions); setOpen(true); }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.strong, borderRadius: 999, height: 40, paddingHorizontal: 14 }}>
+            <Ionicons name="add" size={18} color={colors.onStrong} />
+            <T w="semibold" size={14} color={colors.onStrong}>استبيان</T>
           </Pressable>
         </View>
         {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title="ما أرسلت استبيان بعد" body="اعرف رأي المشتركين بالمتابعة. جهزنالك نموذج جاهز تقدر تعدّله." /> : items.map((s) => (
           <Pressable key={s.id} onPress={() => router.push({ pathname: '/survey/[id]', params: { id: s.id } })} accessibilityRole="button">
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: '#F5EBFF', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="clipboard" size={22} color="#9333EA" /></View>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="clipboard" size={22} color={colors.accent} /></View>
               <View style={{ flex: 1 }}>
                 <T w="semibold" size={15} numberOfLines={1}>{s.title}</T>
                 <T size={13} color={colors.muted}>{fmtDate(s.createdAt, true)} · جاوب {arNum(s.responses)} من {arNum(s.sent)}</T>
               </View>
-              <Ionicons name="chevron-back" size={18} color="#C4C4CC" />
+              <Ionicons name="chevron-back" size={18} color={colors.chevron} />
             </Card>
           </Pressable>
         ))}
@@ -71,7 +73,7 @@ export default function Surveys() {
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }}>
             <T w="bold" size={22}>استبيان جديد</T>
-            <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.ink} /></Pressable>
+            <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 12 }} keyboardShouldPersistTaps="handled">
             <TextInput value={title} onChangeText={setTitle} placeholder="عنوان الاستبيان" placeholderTextColor={colors.faint} maxLength={100}
@@ -82,8 +84,8 @@ export default function Surveys() {
                   <T w="bold" size={15} color={colors.accent}>{arNum(i + 1)}</T>
                   <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
                     {(['rating', 'choice', 'text'] as const).map((t) => (
-                      <Pressable key={t} onPress={() => setQ(i, { type: t, options: t === 'choice' ? q.options || ['', ''] : q.options })} style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: q.type === t ? colors.ink : colors.bg }}>
-                        <T w="medium" size={12} color={q.type === t ? '#fff' : colors.text}>{TYPE_LABEL[t]}</T>
+                      <Pressable key={t} onPress={() => setQ(i, { type: t, options: t === 'choice' ? q.options || ['', ''] : q.options })} style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, justifyContent: 'center', backgroundColor: q.type === t ? colors.strong : colors.bg }}>
+                        <T w="medium" size={12} color={q.type === t ? colors.onStrong : colors.text}>{TYPE_LABEL[t]}</T>
                       </Pressable>
                     ))}
                   </View>

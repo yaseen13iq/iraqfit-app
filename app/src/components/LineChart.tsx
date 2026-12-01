@@ -3,11 +3,13 @@ import React, { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { colors, arNum, fonts } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export type Pt = { t: number; v: number };
 const fmt = (v: number) => arNum(String(Math.round(v * 10) / 10)).replace('.', '.');
 
 export function LineChart({ points, height = 170, dark, unit = '', goal }: { points: Pt[]; height?: number; dark?: boolean; unit?: string; goal?: number | null }) {
+  useTheme();
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const padX = 14, padTop = 22, padBottom = 20;

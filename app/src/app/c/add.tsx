@@ -10,8 +10,10 @@ import { PlanPicker } from '@/components/SubscriptionSheet';
 import { InviteCard } from '@/components/InviteCard';
 import { api } from '@/lib/api';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function AddMember() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<1 | 2>(1);
   const [f, setF] = useState<MemberFields>(emptyMember);
@@ -45,18 +47,18 @@ export default function AddMember() {
           <T w="bold" size={24} style={{ lineHeight: 34 }}>{step === 1 ? 'إضافة مشترك' : `تمت إضافة ${f.name.split(' ')[0]}`}</T>
         </View>
         <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="إغلاق" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={22} color={colors.ink} />
+          <Ionicons name="close" size={22} color={colors.text} />
         </Pressable>
       </View>
       {step === 1 ? (
         <ScrollView contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
           <MemberForm value={f} onChange={setF} />
           <View style={{ gap: 10 }}>
-            <T w="semibold" size={13} color="#5F6068">الباقة</T>
+            <T w="semibold" size={13} color={colors.label}>الباقة</T>
             <PlanPicker value={plan} onChange={setPlan} />
           </View>
           <View style={{ gap: 10 }}>
-            <T w="semibold" size={13} color="#5F6068">بداية الاشتراك</T>
+            <T w="semibold" size={13} color={colors.label}>بداية الاشتراك</T>
             <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 14, padding: 4 }}>
               {([['today', 'يبدأ اليوم'], ['existing', 'مشترك حالي (عنده أيام باقية)']] as const).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setStarted(k)} style={{ flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: started === k ? colors.card : 'transparent', paddingHorizontal: 6 }}>
@@ -89,6 +91,7 @@ export default function AddMember() {
 }
 
 function MemberDays({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  useTheme();
   return <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" placeholder="مثال 45" placeholderTextColor={colors.faint}
     style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} accessibilityLabel="الأيام الباقية" />;
 }

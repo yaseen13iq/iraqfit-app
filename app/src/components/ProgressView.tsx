@@ -11,6 +11,7 @@ import { api, type Checkin, type Message } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
+import { useTheme } from '@/lib/appearance';
 
 const DAY = 86400000;
 const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
@@ -20,9 +21,10 @@ const MEASURES: [keyof Checkin, string, string][] = [['waist', 'الخصر', 'س
 type Data = { items: Checkin[]; startWeight: number | null; height: number | null; since: number | null };
 
 function Field({ label, unit, placeholder, value, onChange }: { label: string; unit: string; placeholder?: string; value: string; onChange: (v: string) => void }) {
+  useTheme();
   return (
     <View style={{ width: '48%', gap: 4 }}>
-      <T w="semibold" size={13} color="#5F6068">{label}</T>
+      <T w="semibold" size={13} color={colors.label}>{label}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 12, height: 50 }}>
         <TextInput value={value} onChangeText={onChange} keyboardType="decimal-pad" placeholder={placeholder} placeholderTextColor={colors.faint} accessibilityLabel={label}
           style={[inputStyle, { flex: 1, fontSize: 18, paddingVertical: 0 }]} />
@@ -33,6 +35,7 @@ function Field({ label, unit, placeholder, value, onChange }: { label: string; u
 }
 
 export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: { visible: boolean; onClose: () => void; onSaved: () => void; path: string; height: number | null; last?: Checkin | null }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [f, setF] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -48,14 +51,14 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }}>
           <T w="bold" size={22}>تسجيل الوزن والقياسات</T>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}><Ionicons name="close" size={26} color={colors.ink} /></Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 14 }} keyboardShouldPersistTaps="handled">
           <T size={14} color={colors.muted}>الأفضل تتوزن الصبح على الريق وبنفس الميزان كل مرة. اكتب بس اللي عندك.</T>
           <View style={{ backgroundColor: colors.bg, borderRadius: 18, padding: 16, alignItems: 'center', gap: 4 }}>
-            <T w="semibold" size={13} color="#5F6068">الوزن</T>
+            <T w="semibold" size={13} color={colors.label}>الوزن</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '00.0'} placeholderTextColor="#C4C4CC" accessibilityLabel="الوزن" autoFocus
+              <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '00.0'} placeholderTextColor={colors.chevron} accessibilityLabel="الوزن" autoFocus
                 style={[inputStyle, { fontSize: 44, fontFamily: undefined, fontWeight: '700', width: 170, textAlign: 'center', writingDirection: 'ltr', paddingVertical: 0 }]} />
               <T w="semibold" size={18} color={colors.muted}>كغم</T>
             </View>
@@ -84,6 +87,7 @@ function periodKey(t: number, mode: 'week' | 'month') {
 const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
 
 export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: string; top?: number; header?: React.ReactNode; coach?: boolean }) {
+  useTheme();
   const { width } = useWindowDimensions();
   const base = coach ? `/coach/members/${memberId}` : '';
   const [data, setData] = useState<Data | null>(null);
@@ -179,7 +183,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
           </Card>
 
           {!coach ? <Button title="سجّل وزنك وقياساتك" kind="accent" icon={<Ionicons name="add-circle" size={20} color="#fff" />} onPress={() => setSheet(true)} /> : (
-            <Button title="تسجيل قياس للمشترك" kind="light" icon={<Ionicons name="add" size={20} color={colors.ink} />} onPress={() => setSheet(true)} />
+            <Button title="تسجيل قياس للمشترك" kind="light" icon={<Ionicons name="add" size={20} color={colors.text} />} onPress={() => setSheet(true)} />
           )}
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -257,7 +261,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {photos.slice(0, 6).map((p) => (
                   <Pressable key={p.id} onPress={() => router.push({ pathname: '/compare', params: coach ? { memberId, after: p.id } : { after: p.id } })}>
-                    <Image source={{ uri: p.mediaUrl }} style={{ width: tile, height: tile * 1.25, borderRadius: 12, backgroundColor: '#E4E4EA' }} contentFit="cover" />
+                    <Image source={{ uri: p.mediaUrl }} style={{ width: tile, height: tile * 1.25, borderRadius: 12, backgroundColor: colors.avatarBg }} contentFit="cover" />
                     <View style={{ position: 'absolute', bottom: 5, right: 5, backgroundColor: 'rgba(17,17,20,0.6)', borderRadius: 7, paddingHorizontal: 5 }}><T size={10} color="#fff">{fmtDate(p.createdAt)}</T></View>
                   </Pressable>
                 ))}

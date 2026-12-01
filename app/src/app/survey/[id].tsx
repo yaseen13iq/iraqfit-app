@@ -9,10 +9,12 @@ import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type Q = { id: string; type: 'rating' | 'text' | 'choice'; text: string; options?: string[] };
 
 function Results({ id }: { id: string }) {
+  useTheme();
   const [r, setR] = useState<any>(null);
   useEffect(() => { api(`/coach/surveys/${id}`).then(setR).catch(() => setR(false)); }, [id]);
   if (r === null) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />;
@@ -68,6 +70,7 @@ function Results({ id }: { id: string }) {
 }
 
 export default function Survey() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { me } = useSession();
   const insets = useSafeAreaInsets();
@@ -118,7 +121,7 @@ export default function Survey() {
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Pressable key={n} onPress={() => setAnswers((a) => ({ ...a, [q.id]: n }))} accessibilityRole="radio" accessibilityState={{ selected: answers[q.id] === n }} accessibilityLabel={`${n} من 5`}
                         style={{ width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: answers[q.id] >= n ? colors.accent : colors.bg }}>
-                        <Ionicons name="star" size={24} color={answers[q.id] >= n ? '#fff' : '#C4C4CC'} />
+                        <Ionicons name="star" size={24} color={answers[q.id] >= n ? '#fff' : colors.chevron} />
                       </Pressable>
                     ))}
                   </View>

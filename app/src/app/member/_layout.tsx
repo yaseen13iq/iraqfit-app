@@ -4,9 +4,11 @@ import { Tabs } from 'expo-router';
 import { TabBar } from '@/components/TabBar';
 import { useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
-import { arNum } from '@/lib/theme';
+import { arNum, colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function MemberTabs() {
+  useTheme();
   const { me, refresh } = useSession();
   // الشارة = غير المقروء من الخادم + اللي وصل لحظياً، وتختفي داخل المحادثة
   const [extra, setExtra] = useState(0);
@@ -19,7 +21,7 @@ export default function MemberTabs() {
   }), [refresh]);
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#F5F5F7' } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       screenListeners={({ route }) => ({ focus: () => {
         const wasChat = current.current === 'chat';
         current.current = route.name;

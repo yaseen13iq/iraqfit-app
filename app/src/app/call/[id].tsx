@@ -12,10 +12,13 @@ import { useSession } from '@/lib/session';
 import { CallSession, type CallState } from '@/lib/rtc/session';
 import { audio } from '@/lib/rtc/webrtc';
 import { colors, fmtDuration, dir } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
+import { StatusBar } from 'expo-status-bar';
 
 const ENDED: Record<string, string> = { ended: 'انتهت المكالمة', declined: 'المكالمة مرفوضة', missed: 'ما أحد رد', cancelled: 'أُلغيت المكالمة' };
 
 function Ctl({ icon, label, on = true, danger, onPress, big, hangup }: { icon: any; label: string; on?: boolean; danger?: boolean; onPress: () => void; big?: boolean; hangup?: boolean }) {
+  useTheme();
   const size = big ? 72 : 58;
   return (
     <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
@@ -30,6 +33,7 @@ function Ctl({ icon, label, on = true, danger, onPress, big, hangup }: { icon: a
 }
 
 export default function CallScreen() {
+  useTheme();
   const { id, kind: kindParam, name } = useLocalSearchParams<{ id: string; kind?: string; name?: string }>();
   const { me } = useSession();
   const insets = useSafeAreaInsets();
@@ -166,7 +170,8 @@ export default function CallScreen() {
   const small = swap ? rtc?.remote : rtc?.local;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ink }}>
+    <View style={{ flex: 1, backgroundColor: colors.night }}>
+      <StatusBar style="light" />
       {/* الخلفية: صورة الطرف الثاني، أو كاميرتي قبل الربط */}
       {showRemoteVideo ? <VideoStream stream={big} muted={swap} mirror={swap && rtc?.front} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} /> : null}
       {showLocalBig ? <VideoStream stream={rtc!.local} muted mirror={rtc!.front} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.55 }} /> : null}

@@ -3,17 +3,21 @@ import React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextProps, View, ViewStyle, StyleProp, TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { colors, fonts, radius, initial, dir } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type W = 'regular' | 'medium' | 'semibold' | 'bold';
 export function T({ w = 'regular', size = 16, color = colors.text, style, ...p }: TextProps & { w?: W; size?: number; color?: string }) {
+  useTheme();
   return <Text {...p} style={[{ fontFamily: fonts[w], fontSize: size, color, lineHeight: Math.round(size * 1.6), writingDirection: 'rtl' }, style]} />;
 }
 
 export function Card({ style, children, dark }: { style?: StyleProp<ViewStyle>; children: React.ReactNode; dark?: boolean }) {
+  useTheme();
   return <View style={[{ backgroundColor: dark ? colors.ink : colors.card, borderRadius: radius.lg, padding: 16 }, style]}>{children}</View>;
 }
 
-export function Avatar({ name, size = 44, bg = '#E4E4EA', color = colors.text, online, uri }: { name?: string; size?: number; bg?: string; color?: string; online?: boolean; uri?: string | null }) {
+export function Avatar({ name, size = 44, bg = colors.avatarBg, color = colors.text, online, uri }: { name?: string; size?: number; bg?: string; color?: string; online?: boolean; uri?: string | null }) {
+  useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       {uri ? <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" transition={120} recyclingKey={uri} />
@@ -26,8 +30,9 @@ export function Avatar({ name, size = 44, bg = '#E4E4EA', color = colors.text, o
 export function Button({ title, onPress, kind = 'primary', loading, disabled, style, icon }: {
   title: string; onPress?: () => void; kind?: 'primary' | 'accent' | 'light' | 'ghost' | 'danger'; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; icon?: React.ReactNode;
 }) {
-  const bg = { primary: colors.ink, accent: colors.accent, light: colors.card, ghost: 'transparent', danger: colors.dangerSoft }[kind];
-  const fg = { primary: colors.white, accent: colors.white, light: colors.ink, ghost: colors.accent, danger: colors.danger }[kind];
+  useTheme();
+  const bg = { primary: colors.strong, accent: colors.accent, light: colors.card, ghost: 'transparent', danger: colors.dangerSoft }[kind];
+  const fg = { primary: colors.onStrong, accent: colors.white, light: colors.text, ghost: colors.accent, danger: colors.danger }[kind];
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled || loading}
       style={({ pressed }) => [{ height: 54, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.85 : 1, paddingHorizontal: 18 }, style]}>
@@ -37,23 +42,27 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled, st
 }
 
 export function Chip({ label, count, active, onPress, tone = 'dark' }: { label: string; count?: string | number; active?: boolean; onPress?: () => void; tone?: 'dark' | 'accent' }) {
-  const onBg = tone === 'accent' ? colors.accent : colors.ink;
+  useTheme();
+  const onBg = tone === 'accent' ? colors.accent : colors.strong;
+  const onFg = tone === 'accent' ? colors.white : colors.onStrong;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }}
       style={{ height: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: active ? onBg : colors.card, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <T w="semibold" size={14} color={active ? colors.white : '#3F3F46'}>{label}</T>
-      {count !== undefined ? <T w="medium" size={13} color={active ? '#D4D4D8' : colors.faint}>{String(count)}</T> : null}
+      <T w="semibold" size={14} color={active ? onFg : colors.text2}>{label}</T>
+      {count !== undefined ? <T w="medium" size={13} color={active ? onFg : colors.faint} style={active ? { opacity: 0.7 } : undefined}>{String(count)}</T> : null}
     </Pressable>
   );
 }
 
 export function Tag({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'warn' | 'success' | 'danger' | 'accent' }) {
-  const map = { neutral: ['#F0F0F4', '#3F3F46'], warn: [colors.warnSoft, colors.warn], success: [colors.successSoft, colors.success], danger: [colors.dangerSoft, colors.danger], accent: [colors.accentSoft, colors.accent] } as const;
+  useTheme();
+  const map = { neutral: [colors.bubble, colors.text2], warn: [colors.warnSoft, colors.warn], success: [colors.successSoft, colors.success], danger: [colors.dangerSoft, colors.danger], accent: [colors.accentSoft, colors.accent] } as const;
   const [bg, fg] = map[tone];
   return <View style={{ backgroundColor: bg, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 1 }}><T w="semibold" size={12} color={fg}>{label}</T></View>;
 }
 
 export function LargeTitle({ title, kicker, right }: { title: string; kicker?: string; right?: React.ReactNode }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
       <View>
@@ -66,6 +75,7 @@ export function LargeTitle({ title, kicker, right }: { title: string; kicker?: s
 }
 
 export function Empty({ title, body }: { title: string; body?: string }) {
+  useTheme();
   return (
     <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 6 }}>
       <T w="semibold" size={17} style={{ textAlign: 'center' }}>{title}</T>
@@ -75,6 +85,7 @@ export function Empty({ title, body }: { title: string; body?: string }) {
 }
 
 export function Row({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  useTheme();
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>{children}</View>;
 }
 
@@ -84,4 +95,8 @@ export const s = StyleSheet.create({
 });
 
 // بالويب نشيل إطار التركيز الأسود ونخلي الحقل يصغر داخل الصف
-export const inputStyle: TextStyle = { fontFamily: fonts.regular, fontSize: 16, color: colors.text, writingDirection: 'rtl', minWidth: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) };
+// لون النص يُقرأ وقت الرسم (getter) حتى يتبع الوضع الداكن
+export const inputStyle: TextStyle = Object.defineProperty(
+  { fontFamily: fonts.regular, fontSize: 16, writingDirection: 'rtl', minWidth: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) },
+  'color', { get: () => colors.text, enumerable: true }
+);

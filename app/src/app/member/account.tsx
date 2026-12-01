@@ -13,10 +13,12 @@ import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtDate, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const SITE = 'https://app.iraqfit.com';
 
 export default function Account() {
+  useTheme();
   const { me, logout, refresh } = useSession();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
@@ -77,6 +79,7 @@ export default function Account() {
         <SettingsRow icon="call" color={colors.success} label="سجل المكالمات" onPress={() => router.push('/calls')} last />
       </Card>
       <Card style={{ paddingVertical: 4 }}>
+        <SettingsRow icon="color-palette" color="#8B5CF6" label="المظهر" onPress={() => router.push('/appearance')} />
         <SettingsRow icon="lock-closed" color="#0EA5E9" label="الخصوصية والمحادثة" onPress={() => router.push('/privacy')} />
         <SettingsRow icon="notifications" color="#FF3B30" label="الإشعارات" value="إعدادات الجهاز" onPress={() => Linking.openSettings().catch(() => {})} />
         <SettingsRow icon="shield-checkmark" color="#2563EB" label="سياسة الخصوصية" onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />

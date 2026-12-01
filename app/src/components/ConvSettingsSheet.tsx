@@ -8,6 +8,7 @@ import { T } from './ui';
 import { colors, fmtDay, fmtTime } from '@/lib/theme';
 import { api, type ConvSettings } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
+import { useTheme } from '@/lib/appearance';
 
 export const MUTES: [string, number][] = [['ساعة', 3600000], ['8 ساعات', 8 * 3600000], ['يوم', 86400000], ['أسبوع', 7 * 86400000], ['للأبد', -1]];
 
@@ -18,6 +19,7 @@ export function muteLabel(until: number | null | undefined) {
 }
 
 function Row({ icon, label, sub, right, onPress, danger }: { icon: any; label: string; sub?: string; right?: React.ReactNode; onPress?: () => void; danger?: boolean }) {
+  useTheme();
   const inner = (
     <>
       <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: danger ? colors.dangerSoft : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -43,6 +45,7 @@ function Row({ icon, label, sub, right, onPress, danger }: { icon: any; label: s
 export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged, onCleared }: {
   memberId: string; name: string; visible: boolean; onClose: () => void; onChanged?: (s: ConvSettings) => void; onCleared?: () => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [s, setS] = useState<ConvSettings | null>(null);
   const [muteOpen, setMuteOpen] = useState(false);
@@ -66,7 +69,7 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 12, paddingBottom: 16 + insets.bottom, gap: 10 }}>
-        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: '#D4D4DB' }} />
+        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         <T w="bold" size={17} style={{ textAlign: 'center' }}>{name}</T>
         {!s ? <ActivityIndicator color={colors.accent} style={{ padding: 30 }} /> : (
           <>
@@ -103,12 +106,13 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
 
 // اختيار مدة الكتم (من السحب أو المعاينة)
 export function MuteSheet({ name, onPick, onClose }: { name: string; onPick: (until: number) => void; onClose: () => void }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 12, paddingBottom: 16 + insets.bottom, gap: 10 }}>
-        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: '#D4D4DB' }} />
+        <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         <T w="bold" size={17} style={{ textAlign: 'center' }}>كتم إشعارات {name}</T>
         <View style={{ backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden' }}>
           {MUTES.map(([l, ms], i) => (

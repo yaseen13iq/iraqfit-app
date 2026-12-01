@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { T, Chip, Empty, inputStyle } from './ui';
 import { api, type Exercise } from '@/lib/api';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export function useExercises(enabled = true) {
   const [data, setData] = useState<{ muscles: string[]; types: string[]; items: Exercise[] } | null>(null);
@@ -17,6 +18,7 @@ export function useExercises(enabled = true) {
 }
 
 export function ExerciseRow({ ex, onPress, selected, right }: { ex: Exercise; onPress?: () => void; selected?: boolean; right?: React.ReactNode }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4, opacity: pressed ? 0.7 : 1 })}>
@@ -28,7 +30,7 @@ export function ExerciseRow({ ex, onPress, selected, right }: { ex: Exercise; on
         <T w="semibold" size={15} numberOfLines={1}>{ex.name}</T>
         <T size={12} color={colors.muted} numberOfLines={1}>{[ex.muscle, ex.type, ex.sets].filter(Boolean).join(' · ')}</T>
       </View>
-      {right ?? (selected ? <Ionicons name="checkmark-circle" size={24} color={colors.accent} /> : <Ionicons name="chevron-back" size={18} color="#C4C4CC" />)}
+      {right ?? (selected ? <Ionicons name="checkmark-circle" size={24} color={colors.accent} /> : <Ionicons name="chevron-back" size={18} color={colors.chevron} />)}
     </Pressable>
   );
 }
@@ -36,6 +38,7 @@ export function ExerciseRow({ ex, onPress, selected, right }: { ex: Exercise; on
 export function ExercisePicker({ visible, onClose, onPick, title = 'اختر تمرين', multi, selected = [], onDone }: {
   visible: boolean; onClose: () => void; onPick?: (ex: Exercise) => void; title?: string; multi?: boolean; selected?: string[]; onDone?: (ids: string[]) => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const { data, error } = useExercises(visible);
   const [q, setQ] = useState('');
@@ -58,7 +61,7 @@ export function ExercisePicker({ visible, onClose, onPick, title = 'اختر ت�
           {multi ? (
             <Pressable onPress={() => onDone?.(picked)} accessibilityRole="button" hitSlop={8}><T w="semibold" size={16} color={colors.accent}>تم ({picked.length})</T></Pressable>
           ) : (
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}><Ionicons name="close" size={26} color={colors.ink} /></Pressable>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           )}
         </View>
         <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>

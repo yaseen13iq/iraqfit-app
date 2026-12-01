@@ -13,6 +13,7 @@ import { useNow } from '@/lib/useNow';
 import { api, type Appointment, type Checkin, type DayPlan } from '@/lib/api';
 import { notice } from '@/lib/confirm';
 import { colors, radius, arNum, fmtDate, fmtDay, fmtRelative } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type Today = {
   today: string; weekday: number; plan: DayPlan | null; hasPlan: boolean; done: boolean;
@@ -23,6 +24,7 @@ const WD_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
 const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
 
 function Quick({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 14, backgroundColor: colors.inkLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: pressed ? 0.75 : 1 })}>
       <Ionicons name={icon} size={17} color="#fff" />
@@ -32,6 +34,7 @@ function Quick({ icon, label, onPress }: { icon: any; label: string; onPress: ()
 }
 
 export default function MemberHome() {
+  useTheme();
   const { me, refresh } = useSession();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
@@ -157,8 +160,8 @@ export default function MemberHome() {
       {/* الوزن */}
       <Pressable onPress={() => router.push('/member/progress')} accessibilityRole="button">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: weighOld ? colors.warnSoft : '#F0F0F4', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="scale-outline" size={22} color={weighOld ? colors.warn : colors.ink} />
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: weighOld ? colors.warnSoft : colors.bubble, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="scale-outline" size={22} color={weighOld ? colors.warn : colors.text} />
           </View>
           <View style={{ flex: 1 }}>
             <T w="semibold" size={16}>{today?.lastCheckin?.weight ? `${n1(today.lastCheckin.weight)} كغم` : 'سجّل وزنك'}</T>
@@ -205,8 +208,8 @@ export default function MemberHome() {
 
       <Pressable onPress={() => router.push('/member/files')} accessibilityRole="button">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: '#F0F0F4', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="folder-open-outline" size={22} color={colors.ink} />
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.bubble, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="folder-open-outline" size={22} color={colors.text} />
           </View>
           <View style={{ flex: 1 }}>
             <T w="semibold" size={16}>ملفاتي</T>

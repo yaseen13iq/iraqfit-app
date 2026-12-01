@@ -6,10 +6,12 @@ import { T, Button, inputStyle } from './ui';
 import { api, type Message } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, radius } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 type Reply = { id: string; kind: 'text' | 'audio'; label: string; body: string };
 
 export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (m: Message) => void }) {
+  useTheme();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Reply[]>([]);
   const [adding, setAdding] = useState(false);
@@ -45,9 +47,9 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, gap: 8 }}>
         <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: open ? colors.ink : colors.bg, borderRadius: radius.pill, paddingHorizontal: 12, height: 32 }}>
-          <Ionicons name="flash" size={14} color={open ? '#fff' : colors.accent} />
-          <T w="semibold" size={13} color={open ? '#fff' : colors.text}>ردود جاهزة</T>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: open ? colors.strong : colors.bg, borderRadius: radius.pill, paddingHorizontal: 12, height: 32 }}>
+          <Ionicons name="flash" size={14} color={open ? colors.onStrong : colors.accent} />
+          <T w="semibold" size={13} color={open ? colors.onStrong : colors.text}>ردود جاهزة</T>
         </Pressable>
       </View>
       {open ? (
@@ -59,7 +61,7 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
               <T w="medium" size={14} color={colors.accent} numberOfLines={1}>{r.label}</T>
             </Pressable>
           ))}
-          <Pressable onPress={() => setAdding(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#DCDCE3', borderStyle: 'dashed', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}>
+          <Pressable onPress={() => setAdding(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.track, borderStyle: 'dashed', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}>
             <Ionicons name="add" size={16} color={colors.muted} />
             <T size={14} color={colors.muted}>رد جديد</T>
           </Pressable>

@@ -8,8 +8,10 @@ import { WhenPicker, fmtWhen } from './WhenPicker';
 import { api, type InboxItem } from '@/lib/api';
 import { notice } from '@/lib/confirm';
 import { colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export function ReminderSheet({ visible, onClose, onSaved, memberId, memberName }: { visible: boolean; onClose: () => void; onSaved: () => void; memberId?: string; memberName?: string }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [at, setAt] = useState<number | null>(null);
@@ -29,7 +31,7 @@ export function ReminderSheet({ visible, onClose, onSaved, memberId, memberName 
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }}>
           <T w="bold" size={22}>تذكير جديد</T>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.ink} /></Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.text} /></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 14 }} keyboardShouldPersistTaps="handled">
           <TextInput value={text} onChangeText={setText} placeholder="مثال: اتصل بعلي واسأله عن الركبة" placeholderTextColor={colors.faint} multiline maxLength={300} autoFocus

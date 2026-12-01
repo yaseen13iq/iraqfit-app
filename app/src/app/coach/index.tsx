@@ -12,11 +12,13 @@ import { InboxRow } from '@/components/InboxRow';
 import { ChatPeek } from '@/components/ChatPeek';
 import { MuteSheet } from '@/components/ConvSettingsSheet';
 import { confirm, notice } from '@/lib/confirm';
+import { useTheme } from '@/lib/appearance';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
 const FILTERS: [Filter, string][] = [['all', 'الكل'], ['needsReply', 'يحتاج رد'], ['new', 'جدد'], ['expiring', 'قريب ينتهي'], ['expired', 'منتهي']];
 
 export default function Inbox() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -88,10 +90,10 @@ export default function Inbox() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
                 <Pressable onPress={() => router.push('/c/settings')} accessibilityLabel="الإعدادات" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="settings-outline" size={21} color={colors.ink} />
+                  <Ionicons name="settings-outline" size={21} color={colors.text} />
                 </Pressable>
-                <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="person-add-outline" size={19} color="#fff" />
+                <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="person-add-outline" size={19} color={colors.onStrong} />
                 </Pressable>
               </View>
             </View>

@@ -9,10 +9,12 @@ import { api, type Call } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { startCall } from '@/lib/startCall';
 import { colors, fmtDuration, fmtRelative, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const LABEL: Record<string, string> = { ended: 'مكتملة', missed: 'فائتة', cancelled: 'فائتة', declined: 'مرفوضة', answered: 'جارية', ringing: 'ترن' };
 
 export default function CallLog() {
+  useTheme();
   const { me } = useSession();
   const coach = me?.role === 'coach';
   const insets = useSafeAreaInsets();

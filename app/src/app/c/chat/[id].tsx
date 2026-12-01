@@ -12,8 +12,10 @@ import { notice } from '@/lib/confirm';
 import { colors, arNum } from '@/lib/theme';
 import { usePresence, presenceText } from '@/lib/presence';
 import { ConvSettingsSheet } from '@/components/ConvSettingsSheet';
+import { useTheme } from '@/lib/appearance';
 
 export default function CoachChat() {
+  useTheme();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const [member, setMember] = useState<any>(null);
   const [settings, setSettings] = useState(false);

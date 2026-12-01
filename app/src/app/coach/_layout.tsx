@@ -4,9 +4,11 @@ import { Tabs } from 'expo-router';
 import { TabBar } from '@/components/TabBar';
 import { realtime } from '@/lib/realtime';
 import { api } from '@/lib/api';
-import { arNum } from '@/lib/theme';
+import { arNum, colors } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 export default function CoachTabs() {
+  useTheme();
   const [needs, setNeeds] = useState(0);
   const [urgent, setUrgent] = useState(0);
   const load = useCallback(() => {
@@ -22,7 +24,7 @@ export default function CoachTabs() {
     return () => { off(); if (t) clearTimeout(t); };
   }, [load]);
   return (
-    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#F5F5F7' } }}
+    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       tabBar={(p) => <TabBar {...p} badges={{ index: needs ? arNum(needs) : null, followup: urgent ? arNum(urgent) : null }} />}>
       <Tabs.Screen name="index" options={{ title: 'الرسائل', tabBarIconName: 'chat' } as any} />
       <Tabs.Screen name="followup" options={{ title: 'المتابعة', tabBarIconName: 'followup' } as any} />

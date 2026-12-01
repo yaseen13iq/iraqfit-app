@@ -9,6 +9,7 @@ import { ExercisePicker, ExerciseRow } from '@/components/ExercisePicker';
 import { api, type DayPlan, type Exercise, type InboxItem } from '@/lib/api';
 import { notice } from '@/lib/confirm';
 import { colors, arNum } from '@/lib/theme';
+import { useTheme } from '@/lib/appearance';
 
 const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const ORDER = [6, 0, 1, 2, 3, 4, 5];
@@ -16,6 +17,7 @@ const PRESETS = ['صدر وتراي', 'ظهر وباي', 'أرجل', 'أكتاف
 const empty = (): DayPlan => ({ rest: true, title: '', note: '', exercises: [] });
 
 export default function PlanEditor() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [plan, setPlan] = useState<DayPlan[] | null>(null);
@@ -94,7 +96,7 @@ export default function PlanEditor() {
                   <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 12 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <T size={15}>يوم تمرين</T>
-                      <Switch value={!d.rest} onValueChange={(v) => setDay(i, { rest: !v, title: v && !d.title ? PRESETS[0] : d.title })} trackColor={{ true: colors.accent, false: '#DCDCE3' }} thumbColor="#fff" />
+                      <Switch value={!d.rest} onValueChange={(v) => setDay(i, { rest: !v, title: v && !d.title ? PRESETS[0] : d.title })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
                     </View>
                     {!d.rest ? (
                       <>
@@ -102,8 +104,8 @@ export default function PlanEditor() {
                           style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} accessibilityLabel="عنوان التمرين" />
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                           {PRESETS.map((p) => (
-                            <Pressable key={p} onPress={() => setDay(i, { title: p })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: d.title === p ? colors.ink : colors.bg }}>
-                              <T w="medium" size={13} color={d.title === p ? '#fff' : colors.text}>{p}</T>
+                            <Pressable key={p} onPress={() => setDay(i, { title: p })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: d.title === p ? colors.strong : colors.bg }}>
+                              <T w="medium" size={13} color={d.title === p ? colors.onStrong : colors.text}>{p}</T>
                             </Pressable>
                           ))}
                         </ScrollView>
@@ -140,7 +142,7 @@ export default function PlanEditor() {
         <View style={{ flex: 1, backgroundColor: colors.bg, padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12, gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T w="bold" size={20}>نفس الجدول لـ</T>
-            <Pressable onPress={() => setApplyOpen(false)} accessibilityRole="button" accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.ink} /></Pressable>
+            <Pressable onPress={() => setApplyOpen(false)} accessibilityRole="button" accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ gap: 2 }}>
             {members.map((m) => {
