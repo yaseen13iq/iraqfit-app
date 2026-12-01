@@ -7,7 +7,7 @@ on:
       api_url:
         description: رابط الخادم (workers.dev)
         required: true
-        default: https://REPLACE.workers.dev
+        default: https://iraqfit-app-api.yaseen7iq.workers.dev
 
 permissions:
   contents: write
