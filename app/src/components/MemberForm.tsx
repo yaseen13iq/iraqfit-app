@@ -6,10 +6,11 @@ import { T, inputStyle } from './ui';
 import { tagColors } from '@/lib/tags';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export type MemberFields = { name: string; instagram: string; phone: string; city: string; age: string; goal: string; startWeight: string; tags: string[] };
 export const emptyMember: MemberFields = { name: '', instagram: '', phone: '', city: '', age: '', goal: '', startWeight: '', tags: [] };
-const SUGGESTED = ['تنشيف', 'تضخيم', 'لياقة', 'VIP'];
+const SUGGESTED = [tr('تنشيف'), tr('تضخيم'), tr('لياقة'), 'VIP'];
 const toEn = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('.', '.');
 
 export function fieldsToBody(f: MemberFields) {
@@ -39,19 +40,19 @@ export function MemberForm({ value, onChange }: { value: MemberFields; onChange:
   const allTags = [...new Set([...SUGGESTED, ...value.tags])];
   return (
     <View style={{ gap: 12 }}>
-      <Field label="الاسم *" value={value.name} onChange={set('name')} placeholder="مثال: علي حسين" />
+      <Field label={tr('الاسم *')} value={value.name} onChange={set('name')} placeholder={tr('مثال: علي حسين')} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Field label="إنستغرام" value={value.instagram} onChange={set('instagram')} placeholder="username" ltr />
-        <Field label="الموبايل" value={value.phone} onChange={set('phone')} placeholder="07xx" keyboard="phone-pad" ltr />
+        <Field label={tr('إنستغرام')} value={value.instagram} onChange={set('instagram')} placeholder="username" ltr />
+        <Field label={tr('الموبايل')} value={value.phone} onChange={set('phone')} placeholder="07xx" keyboard="phone-pad" ltr />
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Field label="المدينة" value={value.city} onChange={set('city')} placeholder="بغداد" />
-        <Field label="العمر" value={value.age} onChange={set('age')} keyboard="number-pad" />
-        <Field label="الوزن (كغم)" value={value.startWeight} onChange={set('startWeight')} keyboard="decimal-pad" />
+        <Field label={tr('المدينة')} value={value.city} onChange={set('city')} placeholder={tr('بغداد')} />
+        <Field label={tr('العمر')} value={value.age} onChange={set('age')} keyboard="number-pad" />
+        <Field label={tr('الوزن (كغم)')} value={value.startWeight} onChange={set('startWeight')} keyboard="decimal-pad" />
       </View>
-      <Field label="الهدف" value={value.goal} onChange={set('goal')} placeholder="مثال: ينزل 10 كيلو قبل الصيف" />
+      <Field label={tr('الهدف')} value={value.goal} onChange={set('goal')} placeholder={tr('مثال: ينزل 10 كيلو قبل الصيف')} />
       <View style={{ gap: 8 }}>
-        <T w="semibold" size={13} color={colors.label}>التصنيف</T>
+        <T w="semibold" size={13} color={colors.label}>{tr('التصنيف')}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {allTags.map((t) => {
             const on = value.tags.includes(t);
@@ -64,10 +65,10 @@ export function MemberForm({ value, onChange }: { value: MemberFields; onChange:
             );
           })}
           <View style={{ flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 999, backgroundColor: colors.card, paddingStart: 12, paddingEnd: 4 }}>
-            <TextInput value={custom} onChangeText={setCustom} placeholder="تصنيف جديد" placeholderTextColor={colors.faint} maxLength={20}
+            <TextInput value={custom} onChangeText={setCustom} placeholder={tr('تصنيف جديد')} placeholderTextColor={colors.faint} maxLength={20}
               onSubmitEditing={() => { if (custom.trim()) { toggle(custom.trim()); setCustom(''); } }}
               style={[inputStyle, { fontSize: 14, width: 96, paddingVertical: 0 }]} />
-            <Pressable onPress={() => { if (custom.trim()) { toggle(custom.trim()); setCustom(''); } }} hitSlop={8} accessibilityLabel="إضافة تصنيف">
+            <Pressable onPress={() => { if (custom.trim()) { toggle(custom.trim()); setCustom(''); } }} hitSlop={8} accessibilityLabel={tr('إضافة تصنيف')}>
               <Ionicons name="add-circle" size={24} color={colors.accent} />
             </Pressable>
           </View>

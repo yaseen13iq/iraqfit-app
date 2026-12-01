@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // قائمة الإرفاق مثل تيليجرام: آخر الصور والفيديوهات مع اختيار متعدد، والملف، والموقع، والتمرين
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, FlatList, Linking, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Linking, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export type PickedMedia = { uri: string; type: 'image' | 'video'; mimeType?: string; width?: number; height?: number; duration?: number; size?: number; name?: string };
 type Tab = 'gallery' | 'file' | 'location' | 'exercise';
@@ -88,10 +90,10 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
   };
 
   const tabs: { key: Tab; icon: any; label: string; run: () => void }[] = useMemo(() => [
-    { key: 'gallery', icon: 'images', label: 'الصور', run: () => {} },
-    { key: 'file', icon: 'document', label: 'ملف', run: () => { onClose(); setTimeout(onFile, 250); } },
-    { key: 'location', icon: 'location', label: 'الموقع', run: () => { onClose(); setTimeout(onLocation, 250); } },
-    ...(onExercise ? [{ key: 'exercise' as Tab, icon: 'barbell', label: 'تمرين', run: () => { onClose(); setTimeout(onExercise, 250); } }] : [])
+    { key: 'gallery', icon: 'images', label: tr('الصور'), run: () => {} },
+    { key: 'file', icon: 'document', label: tr('ملف'), run: () => { onClose(); setTimeout(onFile, 250); } },
+    { key: 'location', icon: 'location', label: tr('الموقع'), run: () => { onClose(); setTimeout(onLocation, 250); } },
+    ...(onExercise ? [{ key: 'exercise' as Tab, icon: 'barbell', label: tr('تمرين'), run: () => { onClose(); setTimeout(onExercise, 250); } }] : [])
   ], [onClose, onFile, onLocation, onExercise]);
 
   const sheetH = Math.min(height * 0.72, 620);
@@ -100,17 +102,17 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)' }} onPress={onClose} accessibilityLabel="إغلاق" />
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.38)' }} onPress={onClose} accessibilityLabel={tr('إغلاق')} />
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: sheetH + insets.bottom, backgroundColor: colors.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', transform: [{ translateY }] }}>
         <View style={{ alignItems: 'center', paddingTop: 8 }}>
           <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('إغلاق')} hitSlop={8}
             style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.field, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="close" size={20} color={colors.text} />
           </Pressable>
-          <T w="bold" size={17}>{selected.length ? `تم اختيار ${selected.length}` : 'الأخيرة'}</T>
+          <T w="bold" size={17}>{selected.length ? tr('تم اختيار {0}', selected.length) : tr('الأخيرة')}</T>
           <View style={{ width: 36 }} />
         </View>
 
@@ -123,22 +125,22 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
               contentContainerStyle={{ paddingBottom: 90, paddingHorizontal: 1 }}
               ListHeaderComponent={perm === 'limited' ? (
                 <Pressable onPress={() => MediaLibrary.presentPermissionsPickerAsync().then(load).catch(() => Linking.openSettings())} style={{ padding: 10, marginHorizontal: 8, marginBottom: 6, borderRadius: 12, backgroundColor: colors.accentSoft }}>
-                  <T size={13} color={colors.accent}>سمحت بصور محددة فقط. اضغط هنا لاختيار صور أكثر</T>
+                  <T size={13} color={colors.accent}>{tr('سمحت بصور محددة فقط. اضغط هنا لاختيار صور أكثر')}</T>
                 </Pressable>
               ) : undefined}
               renderItem={({ item }) => {
                 if (item === 'camera') {
                   return (
-                    <Pressable onPress={() => fromSystem(true)} accessibilityRole="button" accessibilityLabel="الكاميرا"
+                    <Pressable onPress={() => fromSystem(true)} accessibilityRole="button" accessibilityLabel={tr('الكاميرا')}
                       style={{ width: cell, height: cell, margin: 0.66, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                       <Ionicons name="camera" size={30} color="#fff" />
-                      <T size={12} color="#E4E4E7">الكاميرا</T>
+                      <T size={12} color="#E4E4E7">{tr('الكاميرا')}</T>
                     </Pressable>
                   );
                 }
                 const i = selected.indexOf(item.id);
                 return (
-                  <Pressable onPress={() => toggle(item)} onLongPress={() => sendSelected([item.id])} accessibilityRole="checkbox" accessibilityState={{ checked: i >= 0 }} accessibilityLabel={item.mediaType === 'video' ? 'فيديو' : 'صورة'}
+                  <Pressable onPress={() => toggle(item)} onLongPress={() => sendSelected([item.id])} accessibilityRole="checkbox" accessibilityState={{ checked: i >= 0 }} accessibilityLabel={item.mediaType === 'video' ? tr('فيديو') : tr('صورة')}
                     style={{ width: cell, height: cell, margin: 0.66, backgroundColor: colors.field }}>
                     <Image source={{ uri: item.uri }} style={{ width: '100%', height: '100%', opacity: i >= 0 ? 0.75 : 1 }} contentFit="cover" recyclingKey={item.id} transition={120} />
                     {item.mediaType === 'video' ? (
@@ -159,10 +161,10 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}>
               <View style={{ flexDirection: 'row', gap: 12 }}>
-                <BigAction icon="images" label="الألبوم" onPress={() => fromSystem(false)} />
-                <BigAction icon="camera" label="الكاميرا" onPress={() => fromSystem(true)} />
+                <BigAction icon="images" label={tr('الألبوم')} onPress={() => fromSystem(false)} />
+                <BigAction icon="camera" label={tr('الكاميرا')} onPress={() => fromSystem(true)} />
               </View>
-              {native ? <Pressable onPress={() => Linking.openSettings()}><T size={13} color={colors.accent}>اسمح بالوصول للصور من الإعدادات حتى تظهر هنا</T></Pressable> : null}
+              {native ? <Pressable onPress={() => Linking.openSettings()}><T size={13} color={colors.accent}>{tr('اسمح بالوصول للصور من الإعدادات حتى تظهر هنا')}</T></Pressable> : null}
             </View>
           )}
         </View>
@@ -172,7 +174,7 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
             <Pressable onPress={() => sendSelected()} disabled={sending} accessibilityRole="button"
               style={({ pressed }) => ({ height: 54, borderRadius: 27, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: pressed || sending ? 0.85 : 1, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } })}>
               {sending ? <ActivityIndicator color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}
-              <T w="bold" size={16} color="#fff">إرسال {selected.length}</T>
+              <T w="bold" size={16} color="#fff">{tr('إرسال {0}', selected.length)}</T>
             </Pressable>
           </View>
         ) : (

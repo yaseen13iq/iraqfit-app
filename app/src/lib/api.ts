@@ -1,6 +1,7 @@
 // الاتصال بخادم التطبيق
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { tr } from './i18n';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8788').replace(/\/+$/, '');
 const TOKEN_KEY = 'iqf_session';
@@ -29,7 +30,8 @@ export const getToken = () => token;
 
 export class ApiError extends Error {
   status: number; code: string;
-  constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
+  // رسائل الخادم تتترجم حسب لغة المستخدم (إذا موجودة بالقاموس)
+  constructor(status: number, code: string, message: string) { super(tr(message)); this.status = status; this.code = code; }
 }
 
 let onUnauthorized: (() => void) | null = null;
@@ -43,12 +45,12 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   try {
     res = await fetch(API_URL + path, { method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
   } catch {
-    throw new ApiError(0, 'offline', 'تأكد من اتصالك بالإنترنت');
+    throw new ApiError(0, 'offline', tr('تأكد من اتصالك بالإنترنت'));
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
-    throw new ApiError(res.status, data.error || 'error', data.message || 'صار خطأ، جرّب مرة ثانية');
+    throw new ApiError(res.status, data.error || 'error', data.message || tr('صار خطأ، جرّب مرة ثانية'));
   }
   return data as T;
 }
@@ -63,10 +65,10 @@ export async function uploadFile(path: string, uri: string, contentType: string,
   try {
     res = await fetch(API_URL + path, { method: 'POST', headers, body: blob });
   } catch {
-    throw new ApiError(0, 'offline', 'فشل الرفع، تأكد من الإنترنت');
+    throw new ApiError(0, 'offline', tr('فشل الرفع، تأكد من الإنترنت'));
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || 'فشل رفع الملف');
+  if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الملف'));
   return data;
 }
 
@@ -74,9 +76,9 @@ export async function uploadFile(path: string, uri: string, contentType: string,
 export async function uploadAvatar(path: string, uri: string, contentType: string): Promise<{ avatarUrl: string }> {
   const blob = await (await fetch(uri)).blob();
   const res = await fetch(API_URL + path, { method: 'POST', headers: { 'content-type': contentType, authorization: `Bearer ${token}` }, body: blob }).catch(() => null);
-  if (!res) throw new ApiError(0, 'offline', 'تأكد من اتصالك بالإنترنت');
+  if (!res) throw new ApiError(0, 'offline', tr('تأكد من اتصالك بالإنترنت'));
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || 'فشل رفع الصورة');
+  if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الصورة'));
   return data;
 }
 
@@ -99,7 +101,7 @@ export function newUploadHandle(): UploadHandle {
 const CONCURRENCY = 4;
 export async function uploadLarge(uri: string, contentType: string, size: number, exerciseId: string | null, onProgress?: (p: number) => void, handle?: UploadHandle): Promise<any> {
   const cancelled = () => !!handle?.cancelled;
-  const stop = () => new ApiError(0, 'cancelled', 'أُلغي الرفع');
+  const stop = () => new ApiError(0, 'cancelled', tr('أُلغي الرفع'));
   const start = await api<{ id: string; partSize: number; parts: number }>('/coach/uploads', { method: 'POST', body: { contentType, size } });
   if (handle) handle.uploadId = start.id;
   if (cancelled()) { api(`/coach/uploads/${start.id}`, { method: 'DELETE' }).catch(() => {}); throw stop(); }
@@ -115,7 +117,7 @@ export async function uploadLarge(uri: string, contentType: string, size: number
       try {
         const res = await fetch(`${API_URL}/coach/uploads/${start.id}/${i + 1}`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/octet-stream' }, body: chunk as any, signal });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || 'فشل رفع جزء من الفيديو');
+        if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع جزء من الفيديو'));
         parts.push({ partNumber: data.partNumber, etag: data.etag });
         return;
       } catch (e) {

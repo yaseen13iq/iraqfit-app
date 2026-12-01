@@ -13,6 +13,7 @@ import { colors, arNum } from '@/lib/theme';
 import { usePresence, presenceText } from '@/lib/presence';
 import { ConvSettingsSheet } from '@/components/ConvSettingsSheet';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function CoachChat() {
   useTheme();
@@ -28,9 +29,9 @@ export default function CoachChat() {
   const title = member?.name || String(name || '');
   const sub = member?.subscription;
   const pres = presenceText(presence);
-  const subtitle = presence?.online ? 'متصل الآن'
+  const subtitle = presence?.online ? tr('متصل الآن')
     : pres ? pres
-    : !sub ? '' : sub.state === 'active' ? `باقي ${arNum(sub.daysLeft)} يوم · ${sub.planLabel}` : sub.state === 'expired' ? 'الاشتراك منتهي' : sub.state === 'paused' ? 'الاشتراك موقوف' : 'اشتراك قادم';
+    : !sub ? '' : sub.state === 'active' ? tr('باقي {0} يوم · {1}', arNum(sub.daysLeft), tr(sub.planLabel)) : sub.state === 'expired' ? tr('الاشتراك منتهي') : sub.state === 'paused' ? tr('الاشتراك موقوف') : tr('اشتراك قادم');
   const subColor = presence?.online ? colors.success : sub?.state === 'expired' ? colors.danger : sub?.state === 'active' && sub.daysLeft <= 7 ? colors.warn : colors.muted;
 
   const call = (kind: 'audio' | 'video') => startCall(String(id), title, kind);
@@ -43,22 +44,22 @@ export default function CoachChat() {
       memberId={String(id)}
       onCallBack={call}
       header={({ openSearch, typing }) => (
-        <ChatHeader title={title} subtitle={typing ? 'يكتب الآن…' : subtitle} subtitleColor={typing ? colors.success : subColor} onBack={() => (router.canGoBack() ? router.back() : router.replace('/coach'))}
+        <ChatHeader title={title} subtitle={typing ? tr('يكتب الآن…') : subtitle} subtitleColor={typing ? colors.success : subColor} onBack={() => (router.canGoBack() ? router.back() : router.replace('/coach'))}
           onPressTitle={() => router.push({ pathname: '/c/member/[id]', params: { id: String(id) } })}
           avatar={<Avatar name={title} uri={member?.avatarUrl} size={40} online={!!presence?.online} />}
           right={
             <View style={{ flexDirection: 'row' }}>
-              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel="بحث بالمحادثة" style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
-              <Pressable onPress={() => call('audio')} accessibilityRole="button" accessibilityLabel="مكالمة صوتية" style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="call-outline" size={23} color={colors.accent} /></Pressable>
-              <Pressable onPress={() => call('video')} accessibilityRole="button" accessibilityLabel="مكالمة فيديو" style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={25} color={colors.accent} /></Pressable>
-              <Pressable onPress={() => setSettings(true)} accessibilityRole="button" accessibilityLabel="إعدادات المحادثة" style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ellipsis-vertical" size={20} color={colors.accent} /></Pressable>
+              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث بالمحادثة')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
+              <Pressable onPress={() => call('audio')} accessibilityRole="button" accessibilityLabel={tr('مكالمة صوتية')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="call-outline" size={23} color={colors.accent} /></Pressable>
+              <Pressable onPress={() => call('video')} accessibilityRole="button" accessibilityLabel={tr('مكالمة فيديو')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={25} color={colors.accent} /></Pressable>
+              <Pressable onPress={() => setSettings(true)} accessibilityRole="button" accessibilityLabel={tr('إعدادات المحادثة')} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ellipsis-vertical" size={20} color={colors.accent} /></Pressable>
             </View>
           } />
       )}
-      pinnedLabel="مثبّت للمشترك"
+      pinnedLabel={tr('مثبّت للمشترك')}
       extraActions={(m, { setPinned }) => [
-        { label: 'تثبيت للمشترك', icon: 'mci:pin-outline', run: async () => { try { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: m.id } }); setPinned(m.id); } catch (e: any) { notice('ما انثبتت', e.message); } } },
-        { label: 'إلغاء التثبيت', icon: 'mci:pin-off-outline', run: async () => { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: null } }).catch(() => {}); setPinned(null); } }
+        { label: tr('تثبيت للمشترك'), icon: 'mci:pin-outline', run: async () => { try { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: m.id } }); setPinned(m.id); } catch (e: any) { notice(tr('ما انثبتت'), e.message); } } },
+        { label: tr('إلغاء التثبيت'), icon: 'mci:pin-off-outline', run: async () => { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: null } }).catch(() => {}); setPinned(null); } }
 
       ]}
       savedReplies={({ upsert }) => <SavedReplies memberId={String(id)} upsert={upsert} />}

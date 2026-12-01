@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { T } from './ui';
-import { colors } from '@/lib/theme';
+import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 
 export function SettingsRow({ icon, color, label, value, onPress, last }: { icon: any; color: string; label: string; value?: string; onPress?: () => void; last?: boolean }) {
@@ -15,7 +15,7 @@ export function SettingsRow({ icon, color, label, value, onPress, last }: { icon
         <T size={16}>{label}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {value ? <T size={14} color={colors.muted}>{value}</T> : null}
-          <Ionicons name="chevron-back" size={18} color={colors.chevron} />
+          <Ionicons name={chev.next} size={18} color={colors.chevron} />
         </View>
       </View>
     </Pressable>

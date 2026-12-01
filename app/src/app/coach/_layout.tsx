@@ -6,6 +6,7 @@ import { realtime } from '@/lib/realtime';
 import { api } from '@/lib/api';
 import { arNum, colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function CoachTabs() {
   useTheme();
@@ -26,11 +27,11 @@ export default function CoachTabs() {
   return (
     <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       tabBar={(p) => <TabBar {...p} badges={{ index: needs ? arNum(needs) : null, followup: urgent ? arNum(urgent) : null }} />}>
-      <Tabs.Screen name="index" options={{ title: 'الرسائل', tabBarIconName: 'chat' } as any} />
-      <Tabs.Screen name="followup" options={{ title: 'المتابعة', tabBarIconName: 'followup' } as any} />
-      <Tabs.Screen name="members" options={{ title: 'المشتركين', tabBarIconName: 'members' } as any} />
-      <Tabs.Screen name="library" options={{ title: 'المكتبة', tabBarIconName: 'library' } as any} />
-      <Tabs.Screen name="more" options={{ title: 'المزيد', tabBarIconName: 'more' } as any} />
+      <Tabs.Screen name="index" options={{ title: tr('الرسائل'), tabBarIconName: 'chat' } as any} />
+      <Tabs.Screen name="followup" options={{ title: tr('المتابعة'), tabBarIconName: 'followup' } as any} />
+      <Tabs.Screen name="members" options={{ title: tr('المشتركين'), tabBarIconName: 'members' } as any} />
+      <Tabs.Screen name="library" options={{ title: tr('المكتبة'), tabBarIconName: 'library' } as any} />
+      <Tabs.Screen name="more" options={{ title: tr('المزيد'), tabBarIconName: 'more' } as any} />
     </Tabs>
   );
 }

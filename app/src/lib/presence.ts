@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, type Presence } from './api';
 import { realtime } from './realtime';
 import { fmtRelative } from './theme';
+import { tr } from './i18n';
 
 export function usePresence(path: string | null) {
   const [p, setP] = useState<Presence | null>(null);
@@ -19,12 +20,12 @@ export function usePresence(path: string | null) {
 }
 
 export function presenceText(p: Presence | null, typing?: boolean) {
-  if (typing) return 'يكتب الآن…';
+  if (typing) return tr('يكتب الآن…');
   if (!p) return '';
-  if (p.online) return 'متصل الآن';
+  if (p.online) return tr('متصل الآن');
   if (p.lastSeen) {
     const r = fmtRelative(p.lastSeen);
-    return r === 'الآن' ? 'آخر ظهور قبل قليل' : `آخر ظهور ${r}`;
+    return r === tr('الآن') ? tr('آخر ظهور قبل قليل') : tr('آخر ظهور {0}', r);
   }
   return '';
 }

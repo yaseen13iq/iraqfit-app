@@ -10,6 +10,7 @@ import { api, type Message } from '@/lib/api';
 import { colors, fmtDate, arNum, ltr } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { StatusBar } from 'expo-status-bar';
+import { tr } from '@/lib/i18n';
 
 const DAY = 86400000;
 
@@ -62,12 +63,12 @@ export default function Compare() {
     <View style={{ flex: 1, backgroundColor: colors.night }}>
       <StatusBar style="light" />
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="رجوع" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel={tr('رجوع')} style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
           <Ionicons name="chevron-forward" size={26} color="#fff" />
-          <T size={16} color="#fff">رجوع</T>
+          <T size={16} color="#fff">{tr('رجوع')}</T>
         </Pressable>
         <View style={{ flexDirection: 'row', backgroundColor: colors.inkSoft, borderRadius: 12, padding: 3, marginEnd: 8 }}>
-          {([['side', 'جنب بعض'], ['slide', 'بالسحب']] as const).map(([k, l]) => (
+          {([['side', tr('جنب بعض')], ['slide', tr('بالسحب')]] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => setMode(k)} accessibilityRole="button" accessibilityState={{ selected: mode === k }} style={{ paddingHorizontal: 12, height: 32, borderRadius: 10, justifyContent: 'center', backgroundColor: mode === k ? colors.inkLine : 'transparent' }}>
               <T w="semibold" size={13} color={mode === k ? '#fff' : '#A1A1AA'}>{l}</T>
             </Pressable>
@@ -75,19 +76,19 @@ export default function Compare() {
         </View>
       </View>
       {!photos ? <ActivityIndicator color="#fff" style={{ marginTop: 60 }} /> : photos.length < 2 ? (
-        <Empty title="تحتاج صورتين على الأقل" body="أرسل صور التقدّم بالمحادثة وتقدر تقارنها هنا." />
+        <Empty title={tr('تحتاج صورتين على الأقل')} body={tr('أرسل صور التقدّم بالمحادثة وتقدر تقارنها هنا.')} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
           <View style={{ alignItems: 'center', gap: 2 }}>
-            <T w="bold" size={22} color="#fff">قبل وبعد</T>
-            {b && a ? <T size={14} color="#A1A1AA">{fmtDate(b.createdAt, true)} ← {fmtDate(a.createdAt, true)} · {arNum(days)} يوم</T> : null}
+            <T w="bold" size={22} color="#fff">{tr('قبل وبعد')}</T>
+            {b && a ? <T size={14} color="#A1A1AA">{tr('{0} ← {1} · {2} يوم', fmtDate(b.createdAt, true), fmtDate(a.createdAt, true), arNum(days))}</T> : null}
           </View>
           {mode === 'side' ? (
             <View style={{ flexDirection: 'row', gap: 8, direction: 'ltr' }}>
               {[b, a].map((p, i) => (
                 <View key={i} style={{ flex: 1, height: boxH * 0.7, borderRadius: 18, overflow: 'hidden', backgroundColor: '#222' }}>
                   {p ? <Image source={{ uri: p.mediaUrl }} style={{ flex: 1 }} contentFit="cover" /> : null}
-                  <Label text={i === 0 ? 'قبل' : 'بعد'} side="left" />
+                  <Label text={i === 0 ? tr('قبل') : tr('بعد')} side="left" />
                 </View>
               ))}
             </View>
@@ -102,13 +103,13 @@ export default function Compare() {
                 <Ionicons name="chevron-back" size={14} color={colors.ink} />
                 <Ionicons name="chevron-forward" size={14} color={colors.ink} />
               </View>
-              <Label text="قبل" side="left" />
-              <Label text="بعد" side="right" />
+              <Label text={tr('قبل')} side="left" />
+              <Label text={tr('بعد')} side="right" />
             </View>
           )}
 
           <View style={{ flexDirection: 'row', backgroundColor: colors.inkSoft, borderRadius: 12, padding: 3 }}>
-            {([['before', 'اختر صورة «قبل»'], ['after', 'اختر صورة «بعد»']] as const).map(([k, l]) => (
+            {([['before', tr('اختر صورة «قبل»')], ['after', tr('اختر صورة «بعد»')]] as const).map(([k, l]) => (
               <Pressable key={k} onPress={() => setPick(k)} accessibilityRole="button" accessibilityState={{ selected: pick === k }} style={{ flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: pick === k ? colors.accent : 'transparent' }}>
                 <T w="semibold" size={13} color="#fff">{l}</T>
               </Pressable>

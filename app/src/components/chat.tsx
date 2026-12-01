@@ -1,14 +1,15 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // شاشة المحادثة المشتركة بين المشترك والمدرب
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { T, Avatar, inputStyle } from './ui';
-import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize } from '@/lib/theme';
+import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import type { Message } from '@/lib/api';
 import { useChat } from '@/lib/useChat';
@@ -20,6 +21,7 @@ import { Composer } from './chat/Composer';
 import { VoicePlayer } from './chat/VoicePlayer';
 import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '💪'];
 
@@ -34,7 +36,7 @@ function VideoThumb({ m, onOpen }: { m: Message; onOpen: (poster: string | null)
   const w = 230;
   const h = m.media?.width && m.media?.height ? Math.min(300, Math.max(130, (w * m.media.height) / m.media.width)) : 160;
   return (
-    <Pressable onPress={() => m.mediaUrl && onOpen(thumb)} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو"
+    <Pressable onPress={() => m.mediaUrl && onOpen(thumb)} accessibilityRole="button" accessibilityLabel={tr('تشغيل الفيديو')}
       style={{ width: w, height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1C1C22', alignItems: 'center', justifyContent: 'center' }}>
       {thumb ? <Image source={{ uri: thumb }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
       <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' }}>
@@ -57,7 +59,7 @@ function Reactions({ r, mine, onPress }: { r?: Message['reactions']; mine: boole
   return (
     <View style={{ flexDirection: 'row', gap: 4, marginTop: -6, alignSelf: mine ? 'flex-start' : 'flex-end', ...(mine ? dir.start(6) : dir.end(6)) }}>
       {Object.entries(grouped).map(([e, n]) => (
-        <Pressable key={e} onPress={() => onPress(e)} accessibilityRole="button" accessibilityLabel={`تفاعل ${e}`}
+        <Pressable key={e} onPress={() => onPress(e)} accessibilityRole="button" accessibilityLabel={tr('تفاعل {0}', e)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: colors.card, borderRadius: 13, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1, borderColor: colors.line, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
           <T size={14}>{e}</T>
           {n > 1 ? <T w="semibold" size={11} color={colors.muted}>{n}</T> : null}
@@ -100,7 +102,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
 
   const meta = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2, direction: 'ltr' }}>
-      {m.editedAt ? <T size={11} color={mine ? 'rgba(255,255,255,0.75)' : colors.faint}>معدّلة</T> : null}
+      {m.editedAt ? <T size={11} color={mine ? 'rgba(255,255,255,0.75)' : colors.faint}>{tr('معدّلة')}</T> : null}
       <T size={11} color={media ? '#fff' : mine ? 'rgba(255,255,255,0.8)' : colors.faint}>{fmtTime(m.createdAt)}</T>
       {mine ? (m.pending ? <Ionicons name="time-outline" size={12} color="#E0E0FF" /> : m.failed ? null
         : <Ionicons name={receipts && read ? 'checkmark-done' : 'checkmark'} size={15} color={receipts && read ? '#A5F3FC' : media ? '#fff' : 'rgba(255,255,255,0.85)'} />) : null}
@@ -135,8 +137,8 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
           <T w="bold" size={9} color={mine ? colors.white : colors.accent}>PDF</T>
         </View>
         <View style={{ flex: 1 }}>
-          <T w="semibold" size={14} color={fg} numberOfLines={2}>{m.body || m.media?.name || 'ملف'}</T>
-          <T size={12} color={mine ? 'rgba(255,255,255,0.8)' : colors.muted}>{fmtSize(m.media?.size)} · اضغط للفتح</T>
+          <T w="semibold" size={14} color={fg} numberOfLines={2}>{m.body || m.media?.name || tr('ملف')}</T>
+          <T size={12} color={mine ? 'rgba(255,255,255,0.8)' : colors.muted}>{tr('{0} · اضغط للفتح', fmtSize(m.media?.size))}</T>
         </View>
       </View>
     );
@@ -155,7 +157,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
             <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : colors.accentSoft, borderRadius: 10, padding: 7, marginBottom: 6, marginTop: media ? 0 : 2 }}>
               <View style={{ width: 3, borderRadius: 2, backgroundColor: mine ? colors.white : colors.accent }} />
               <View style={{ flex: 1 }}>
-                <T w="semibold" size={12} color={mine ? colors.white : colors.accent}>{quoted.fromCoach ? 'المدرب' : 'المشترك'}</T>
+                <T w="semibold" size={12} color={mine ? colors.white : colors.accent}>{quoted.fromCoach ? tr('المدرب') : tr('المشترك')}</T>
                 <T size={12} color={mine ? 'rgba(255,255,255,0.85)' : colors.muted} numberOfLines={1}>{kindLabel(quoted)}</T>
               </View>
             </View>
@@ -168,7 +170,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
       {m.failed ? (
         <Pressable onPress={() => onRetry(m)} style={{ alignSelf: mine ? 'flex-start' : 'flex-end', flexDirection: 'row', gap: 4, alignItems: 'center', paddingVertical: 4 }}>
           <Ionicons name="alert-circle" size={14} color={colors.danger} />
-          <T size={12} color={colors.danger}>لم تُرسل، اضغط للمحاولة مرة ثانية</T>
+          <T size={12} color={colors.danger}>{tr('لم تُرسل، اضغط للمحاولة مرة ثانية')}</T>
         </Pressable>
       ) : null}
     </View>
@@ -184,7 +186,7 @@ function TypingDots() {
     return () => loop.stop();
   }, [a]);
   return (
-    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', gap: 4, backgroundColor: colors.bubble, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 13, marginTop: 4 }} accessibilityLabel="يكتب الآن">
+    <View style={{ alignSelf: 'flex-end', flexDirection: 'row', gap: 4, backgroundColor: colors.bubble, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 13, marginTop: 4 }} accessibilityLabel={tr('يكتب الآن')}>
       {[0, 1, 2].map((i) => (
         <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.faint,
           opacity: a.interpolate({ inputRange: [0, 1, 2, 3], outputRange: i === 0 ? [1, 0.35, 0.35, 1] : i === 1 ? [0.35, 1, 0.35, 0.35] : [0.35, 0.35, 1, 0.35] }) }} />
@@ -207,7 +209,7 @@ function MessageMenu({ m, mine, actions, reactions, current, onReact, onClose }:
         <Animated.View style={{ gap: 10, alignItems: mine ? 'flex-start' : 'flex-end', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: a }}>
           <View style={{ flexDirection: 'row', gap: 2, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 8, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, direction: 'ltr' }}>
             {reactions.map((e) => (
-              <Pressable key={e} onPress={() => { onClose(); onReact(e); }} accessibilityRole="button" accessibilityLabel={`تفاعل ${e}`}
+              <Pressable key={e} onPress={() => { onClose(); onReact(e); }} accessibilityRole="button" accessibilityLabel={tr('تفاعل {0}', e)}
                 style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: current === e ? colors.accentSoft : 'transparent', transform: [{ scale: pressed ? 1.25 : 1 }] })}>
                 <T size={25}>{e}</T>
               </Pressable>
@@ -292,13 +294,13 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   const own = menu ? mineOf(menu) && !['call', 'system', 'survey', 'checkin'].includes(menu.kind) : false;
   const editable = !!menu && own && menu.kind === 'text' && now - menu.createdAt < 48 * 3600000;
   const actions: Action[] = menu ? [
-    { label: 'رد', icon: 'arrow-undo-outline', run: () => { setReplyTo(menu); setTimeout(() => inputRef.current?.focus(), 150); } },
-    ...(menu.kind === 'text' ? [{ label: 'نسخ', icon: 'copy-outline', run: () => { Clipboard.setStringAsync(menu.body); Haptics.selectionAsync().catch(() => {}); } }] : []),
-    ...(editable ? [{ label: 'تعديل', icon: 'pencil-outline', run: () => { setReplyTo(null); setEditing(menu); setTimeout(() => inputRef.current?.focus(), 150); } }] : []),
-    ...((menu.kind === 'image' || menu.kind === 'video') && canSave && menu.mediaUrl ? [{ label: 'فتح وحفظ', icon: 'download-outline', run: () => setViewer({ url: menu.mediaUrl!, type: menu.kind as 'image' | 'video', mime: menu.media?.type }) }] : []),
+    { label: tr('ردّ'), icon: 'arrow-undo-outline', run: () => { setReplyTo(menu); setTimeout(() => inputRef.current?.focus(), 150); } },
+    ...(menu.kind === 'text' ? [{ label: tr('نسخ'), icon: 'copy-outline', run: () => { Clipboard.setStringAsync(menu.body); Haptics.selectionAsync().catch(() => {}); } }] : []),
+    ...(editable ? [{ label: tr('تعديل'), icon: 'pencil-outline', run: () => { setReplyTo(null); setEditing(menu); setTimeout(() => inputRef.current?.focus(), 150); } }] : []),
+    ...((menu.kind === 'image' || menu.kind === 'video') && canSave && menu.mediaUrl ? [{ label: tr('فتح وحفظ'), icon: 'download-outline', run: () => setViewer({ url: menu.mediaUrl!, type: menu.kind as 'image' | 'video', mime: menu.media?.type }) }] : []),
     ...(extraActions ? extraActions(menu, { setPinned: chat.setPinnedId, markDeleted: chat.markDeleted }).map((x) => ({ icon: x.icon || (x.label.includes('تثبيت') || x.label.includes('ثبّت') ? 'mci:pin-outline' : 'ellipsis-horizontal'), ...x })) : []),
-    ...(own ? [{ label: 'حذف للطرفين', icon: 'trash-outline', danger: true, run: async () => {
-      if (await confirm('حذف الرسالة', 'راح تنحذف نهائياً عندك وعند ' + (mode === 'member' ? 'المدرب' : 'المشترك') + '.', 'حذف', true)) chat.remove(menu.id).catch((e) => notice('ما انحذفت', e.message));
+    ...(own ? [{ label: tr('حذف للطرفين'), icon: 'trash-outline', danger: true, run: async () => {
+      if (await confirm(tr('حذف الرسالة'), tr('راح تنحذف نهائياً عندك وعند ') + (mode === 'member' ? tr('المدرب') : tr('المشترك')) + '.', tr('حذف'), true)) chat.remove(menu.id).catch((e) => notice(tr('ما انحذفت'), e.message));
     } }] : [])
   ] : [];
 
@@ -311,8 +313,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.barBg, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
           <View style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
           <View style={{ flex: 1 }}>
-            <T w="semibold" size={12} color={colors.accent}>{pinnedLabel || 'رسالة مثبّتة'}</T>
-            <T size={13} color={colors.text2} numberOfLines={1}>{pinned.kind === 'text' ? pinned.body : pinned.body || pinned.media?.name || 'مرفق'}</T>
+            <T w="semibold" size={12} color={colors.accent}>{pinnedLabel || tr('رسالة مثبّتة')}</T>
+            <T size={13} color={colors.text2} numberOfLines={1}>{pinned.kind === 'text' ? pinned.body : pinned.body || pinned.media?.name || tr('مرفق')}</T>
           </View>
           <MaterialCommunityIcons name="pin-outline" size={18} color={colors.faint} />
         </Pressable>
@@ -322,7 +324,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       ) : chat.error && !chat.messages.length ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 }}>
           <T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{chat.error}</T>
-          <Pressable onPress={chat.reload}><T w="semibold" color={colors.accent}>إعادة المحاولة</T></Pressable>
+          <Pressable onPress={chat.reload}><T w="semibold" color={colors.accent}>{tr('إعادة المحاولة')}</T></Pressable>
         </View>
       ) : (
         <FlatList
@@ -341,7 +343,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           onTouchStart={poke}
           onScrollToIndexFailed={(info) => setTimeout(() => { try { listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5 }); } catch {} }, 250)}
           ListHeaderComponent={chat.typing ? <TypingDots /> : undefined}
-          ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? 'ابدأ المحادثة مع المدرب. أرسل رسالة أو بصمة أو صورة.' : 'لا توجد رسائل بعد.'}</T></View>}
+          ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? tr('ابدأ المحادثة مع المدرب. أرسل رسالة أو بصمة أو صورة.') : tr('لا توجد رسائل بعد.')}</T></View>}
           renderItem={({ item, index }) => {
             const older = data[index + 1];
             const newDay = !older || new Date(older.createdAt + 3 * 3600000).toDateString() !== new Date(item.createdAt + 3 * 3600000).toDateString();
@@ -363,7 +365,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         />
       )}
       {showDown || chat.detached ? (
-        <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel="آخر المحادثة"
+        <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel={tr('آخر المحادثة')}
           style={({ pressed }) => ({ position: 'absolute', bottom: 96, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
           <Ionicons name="chevron-down" size={24} color={colors.text} />
         </Pressable>
@@ -397,18 +399,18 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 }}>
         <View style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
           <Ionicons name="search" size={17} color={colors.faint} />
-          <TextInput value={q} onChangeText={onChange} autoFocus placeholder="ابحث بالمحادثة" placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel="ابحث بالمحادثة" returnKeyType="search" />
+          <TextInput value={q} onChangeText={onChange} autoFocus placeholder={tr('ابحث بالمحادثة')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel={tr('ابحث بالمحادثة')} returnKeyType="search" />
           {busy ? <ActivityIndicator size="small" color={colors.accent} /> : null}
         </View>
-        <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}><T w="semibold" size={15} color={colors.accent}>إلغاء</T></Pressable>
+        <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}><T w="semibold" size={15} color={colors.accent}>{tr('إلغاء')}</T></Pressable>
       </View>
       {items ? (
         <FlatList data={items} keyExtractor={(m) => m.id} keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>ما في نتائج</T>}
+          ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>{tr('ما في نتائج')}</T>}
           renderItem={({ item }) => (
             <Pressable onPress={() => onPick(item)} accessibilityRole="button" style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: 0.5, borderTopColor: colors.line })}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <T w="semibold" size={12} color={colors.accent}>{item.fromCoach ? 'المدرب' : 'المشترك'}</T>
+                <T w="semibold" size={12} color={colors.accent}>{item.fromCoach ? tr('المدرب') : tr('المشترك')}</T>
                 <T size={12} color={colors.faint}>{fmtDay(item.createdAt)}</T>
               </View>
               <T size={14} numberOfLines={2}>{kindLabel(item)}</T>
@@ -427,8 +429,8 @@ export function ChatHeader({ title, subtitle, subtitleColor, onBack, avatar, rig
   return (
     <View style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 0.5, borderBottomColor: colors.line, backgroundColor: colors.card }}>
       {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="رجوع" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={tr('رجوع')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
         </Pressable>
       ) : <View style={{ width: 8 }} />}
       <Pressable onPress={onPressTitle} disabled={!onPressTitle} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>

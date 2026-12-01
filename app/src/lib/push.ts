@@ -4,6 +4,7 @@ import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { api } from './api';
+import { tr } from './i18n';
 
 let lastToken: string | null = null;
 
@@ -21,9 +22,9 @@ export async function registerPush() {
   if (Platform.OS === 'web' || !Device.isDevice) return null;
   if (Platform.OS === 'android') {
     // eslint-disable-next-line import/namespace
-    await Notifications.setNotificationChannelAsync('messages', { name: 'الرسائل', importance: Notifications.AndroidImportance.HIGH, sound: 'default', vibrationPattern: [0, 200, 120, 200] });
+    await Notifications.setNotificationChannelAsync('messages', { name: tr('الرسائل'), importance: Notifications.AndroidImportance.HIGH, sound: 'default', vibrationPattern: [0, 200, 120, 200] });
     // eslint-disable-next-line import/namespace
-    await Notifications.setNotificationChannelAsync('calls', { name: 'المكالمات', importance: Notifications.AndroidImportance.MAX, sound: 'default', vibrationPattern: [0, 600, 400, 600, 400, 600], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC });
+    await Notifications.setNotificationChannelAsync('calls', { name: tr('المكالمات'), importance: Notifications.AndroidImportance.MAX, sound: 'default', vibrationPattern: [0, 600, 400, 600, 400, 600], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC });
   }
   const { status: existing } = await Notifications.getPermissionsAsync();
   let status = existing;

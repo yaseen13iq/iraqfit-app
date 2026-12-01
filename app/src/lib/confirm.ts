@@ -1,7 +1,8 @@
 // رسالة تأكيد تشتغل على الموبايل والويب
 import { Alert, Platform } from 'react-native';
+import { tr } from './i18n';
 
-export function confirm(title: string, message: string, ok = 'تأكيد', danger = false): Promise<boolean> {
+export function confirm(title: string, message: string, ok = tr('تأكيد'), danger = false): Promise<boolean> {
   if (Platform.OS === 'web') {
     // نافذة مخصصة إذا الصفحة توفرها (نسخة المعاينة)، وإلا نافذة المتصفح
     const custom = (globalThis as any).__iqConfirm;
@@ -10,7 +11,7 @@ export function confirm(title: string, message: string, ok = 'تأكيد', dange
   }
   return new Promise((resolve) => {
     Alert.alert(title, message, [
-      { text: 'إلغاء', style: 'cancel', onPress: () => resolve(false) },
+      { text: tr('إلغاء'), style: 'cancel', onPress: () => resolve(false) },
       { text: ok, style: danger ? 'destructive' : 'default', onPress: () => resolve(true) }
     ], { cancelable: true, onDismiss: () => resolve(false) });
   });

@@ -1,12 +1,14 @@
 // الردود الجاهزة: شريط فوق مربع الكتابة عند المدرب
 import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { Ionicons } from '@expo/vector-icons';
 import { T, Button, inputStyle } from './ui';
 import { api, type Message } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, radius } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 type Reply = { id: string; kind: 'text' | 'audio'; label: string; body: string };
 
@@ -28,10 +30,10 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
       const m = await api<Message>(`/coach/members/${memberId}/replies/${r.id}`, { method: 'POST' });
       upsert(m);
       setOpen(false);
-    } catch (e: any) { notice('ما انرسل', e.message); } finally { setBusy(null); }
+    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(null); }
   };
   const remove = async (r: Reply) => {
-    if (!(await confirm('حذف الرد الجاهز', `«${r.label}»`, 'حذف', true))) return;
+    if (!(await confirm(tr('حذف الرد الجاهز'), `«${r.label}»`, tr('حذف'), true))) return;
     await api(`/coach/replies/${r.id}`, { method: 'DELETE' }).catch(() => {});
     load();
   };
@@ -40,7 +42,7 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
     try {
       await api('/coach/replies', { method: 'POST', body: { kind: 'text', label: label.trim() || body.trim().slice(0, 40), body: body.trim() } });
       setAdding(false); setLabel(''); setBody(''); load();
-    } catch (e: any) { notice('ما انحفظ', e.message); }
+    } catch (e: any) { notice(tr('ما انحفظ'), e.message); }
   };
 
   return (
@@ -49,7 +51,7 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
         <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: open ? colors.strong : colors.bg, borderRadius: radius.pill, paddingHorizontal: 12, height: 32 }}>
           <Ionicons name="flash" size={14} color={open ? colors.onStrong : colors.accent} />
-          <T w="semibold" size={13} color={open ? colors.onStrong : colors.text}>ردود جاهزة</T>
+          <T w="semibold" size={13} color={open ? colors.onStrong : colors.text}>{tr('ردود جاهزة')}</T>
         </Pressable>
       </View>
       {open ? (
@@ -63,20 +65,20 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
           ))}
           <Pressable onPress={() => setAdding(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.track, borderStyle: 'dashed', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}>
             <Ionicons name="add" size={16} color={colors.muted} />
-            <T size={14} color={colors.muted}>رد جديد</T>
+            <T size={14} color={colors.muted}>{tr('رد جديد')}</T>
           </Pressable>
         </ScrollView>
       ) : null}
       <Modal visible={adding} transparent animationType="fade" onRequestClose={() => setAdding(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 20 }} onPress={() => setAdding(false)}>
           <Pressable style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20, gap: 12 }} onPress={() => {}}>
-            <T w="bold" size={19}>رد جاهز جديد</T>
-            <TextInput value={label} onChangeText={setLabel} placeholder="اسم مختصر (مثال: طلب صور التقدّم)" placeholderTextColor={colors.faint} maxLength={40}
+            <T w="bold" size={19}>{tr('رد جاهز جديد')}</T>
+            <TextInput value={label} onChangeText={setLabel} placeholder={tr('اسم مختصر (مثال: طلب صور التقدّم)')} placeholderTextColor={colors.faint} maxLength={40}
               style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
-            <TextInput value={body} onChangeText={setBody} placeholder="نص الرد" placeholderTextColor={colors.faint} multiline
+            <TextInput value={body} onChangeText={setBody} placeholder={tr('نص الرد')} placeholderTextColor={colors.faint} multiline
               style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, paddingTop: 12, minHeight: 110, textAlignVertical: 'top' }]} />
-            <Button title="حفظ" onPress={save} disabled={!body.trim()} />
-            <T size={12} color={colors.faint} style={{ textAlign: 'center' }}>للحذف: اضغط مطوّلاً على الرد</T>
+            <Button title={tr('حفظ')} onPress={save} disabled={!body.trim()} />
+            <T size={12} color={colors.faint} style={{ textAlign: 'center' }}>{tr('للحذف: اضغط مطوّلاً على الرد')}</T>
           </Pressable>
         </Pressable>
       </Modal>

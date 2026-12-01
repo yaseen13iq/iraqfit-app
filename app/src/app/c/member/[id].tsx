@@ -1,6 +1,7 @@
 // ملف المشترك عند المدرب
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,9 +18,10 @@ import { ScheduleView } from '@/components/ScheduleView';
 import { ReminderSheet } from '@/components/ReminderSheet';
 import { RequestCallSheet } from '@/components/RequestCallSheet';
 import { confirm, notice } from '@/lib/confirm';
-import { colors, arNum, fmtDate, fmtTime, fmtDuration, fmtRelative } from '@/lib/theme';
+import { colors, arNum, fmtDate, fmtTime, fmtDuration, fmtRelative, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 function Action({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
   useTheme();
@@ -56,7 +58,7 @@ export default function MemberProfile() {
     try {
       const [d, p] = await Promise.all([api(`/coach/members/${id}`), api<any>(`/coach/members/${id}/payments`)]);
       setM(d); setPayments(p.items);
-    } catch (e: any) { notice('ما قدرنا نحمّل الملف', e.message); }
+    } catch (e: any) { notice(tr('ما قدرنا نحمّل الملف'), e.message); }
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -70,16 +72,16 @@ export default function MemberProfile() {
   const sub = m.subscription;
 
   const subAction = async (b: any) => {
-    try { setM(await api(`/coach/members/${id}/subscription`, { method: 'POST', body: b })); } catch (e: any) { notice('ما تم', e.message); throw e; }
+    try { setM(await api(`/coach/members/${id}/subscription`, { method: 'POST', body: b })); } catch (e: any) { notice(tr('ما تم'), e.message); throw e; }
   };
   const newInvite = async () => {
-    if (m.joined && !(await confirm('كود دخول جديد', 'استخدمه إذا المشترك غيّر موبايله أو طلع من التطبيق. الكود القديم يبطل.', 'إنشاء'))) return;
-    try { setInvite(await api(`/coach/members/${id}/invite`, { method: 'POST' })); } catch (e: any) { notice('ما تم', e.message); }
+    if (m.joined && !(await confirm(tr('كود دخول جديد'), tr('استخدمه إذا المشترك غيّر موبايله أو طلع من التطبيق. الكود القديم يبطل.'), tr('إنشاء')))) return;
+    try { setInvite(await api(`/coach/members/${id}/invite`, { method: 'POST' })); } catch (e: any) { notice(tr('ما تم'), e.message); }
   };
   const call = (kind: 'audio' | 'video') => startCall(String(id), m.name, kind);
   const remove = async () => {
-    if (!(await confirm(`حذف ${m.name}`, 'تنحذف المحادثة وكل الصور والملفات نهائياً.', 'حذف نهائي', true))) return;
-    try { await api(`/coach/members/${id}`, { method: 'DELETE' }); router.replace('/coach'); } catch (e: any) { notice('ما انحذف', e.message); }
+    if (!(await confirm(tr('حذف {0}', m.name), tr('تنحذف المحادثة وكل الصور والملفات نهائياً.'), tr('حذف نهائي'), true))) return;
+    try { await api(`/coach/members/${id}`, { method: 'DELETE' }); router.replace('/coach'); } catch (e: any) { notice(tr('ما انحذف'), e.message); }
   };
   const savePay = async () => {
     const amount = Number(pay.amount.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،,\s]/g, ''));
@@ -87,29 +89,29 @@ export default function MemberProfile() {
     try {
       await api(`/coach/members/${id}/payments`, { method: 'POST', body: { amount, currency: pay.currency, method: pay.method } });
       setPayOpen(false); setPay({ amount: '', currency: 'IQD', method: '' }); load();
-    } catch (e: any) { notice('ما انحفظ', e.message); }
+    } catch (e: any) { notice(tr('ما انحفظ'), e.message); }
   };
-  const meta = [m.age ? `${arNum(m.age)} سنة` : null, m.city, m.instagram ? '@' + m.instagram : null].filter(Boolean).join(' · ');
+  const meta = [m.age ? tr('{0} سنة', arNum(m.age)) : null, m.city, m.instagram ? '@' + m.instagram : null].filter(Boolean).join(' · ');
   const headerBlock = (
     <View style={{ gap: 14 }}>
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <Pressable onPress={async () => { if (await pickAvatar(`/coach/members/${id}/avatar`)) load(); }} accessibilityRole="button" accessibilityLabel="تغيير صورة المشترك">
+          <Pressable onPress={async () => { if (await pickAvatar(`/coach/members/${id}/avatar`)) load(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير صورة المشترك')}>
             <Avatar name={m.name} uri={m.avatarUrl} size={88} online={m.online} />
           </Pressable>
           <T w="bold" size={24}>{m.name}</T>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>{m.tags.map((t: string) => <TagPill key={t} tag={t} />)}</View>
           {meta ? <T size={14} color={colors.muted}>{meta}</T> : null}
-          {m.goal ? <T size={14} color={colors.text2} style={{ textAlign: 'center' }}>الهدف: {m.goal}</T> : null}
+          {m.goal ? <T size={14} color={colors.text2} style={{ textAlign: 'center' }}>{tr('الهدف: {0}', m.goal)}</T> : null}
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Action icon="chatbubble" label="رسالة" onPress={() => router.push({ pathname: '/c/chat/[id]', params: { id: String(id), name: m.name } })} />
-          <Action icon="call" label="اتصال" onPress={() => call('audio')} />
-          <Action icon="videocam" label="فيديو" onPress={() => call('video')} />
+          <Action icon="chatbubble" label={tr('رسالة')} onPress={() => router.push({ pathname: '/c/chat/[id]', params: { id: String(id), name: m.name } })} />
+          <Action icon="call" label={tr('اتصال')} onPress={() => call('audio')} />
+          <Action icon="videocam" label={tr('فيديو')} onPress={() => call('video')} />
         </View>
 
         <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 14, padding: 4 }}>
-          {([['overview', 'الملف'], ['progress', 'التقدّم'], ['schedule', 'الجدول'], ['log', 'السجل']] as const).map(([k, l]) => (
+          {([['overview', tr('الملف')], ['progress', tr('التقدّم')], ['schedule', tr('الجدول')], ['log', tr('السجل')]] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}
               style={{ flex: 1, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === k ? colors.card : 'transparent' }}>
               <T w="semibold" size={14} color={tab === k ? colors.text : colors.muted}>{l}</T>
@@ -122,22 +124,22 @@ export default function MemberProfile() {
     <>
       <Card style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-          <T w="semibold" size={16}>المكالمات</T>
-          <T size={13} color={colors.muted}>{arNum(m.stats?.calls || 0)} مكتملة</T>
+          <T w="semibold" size={16}>{tr('المكالمات')}</T>
+          <T size={13} color={colors.muted}>{tr('{0} مكتملة', arNum(m.stats?.calls || 0))}</T>
         </View>
         {!callLog ? <ActivityIndicator color={colors.accent} /> : callLog.length ? callLog.slice(0, 20).map((k: any, i: number) => {
           const missed = ['missed', 'cancelled', 'declined'].includes(k.status);
           return (
             <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
               <Ionicons name={k.kind === 'video' ? 'videocam' : 'call'} size={18} color={missed ? colors.danger : colors.success} />
-              <T size={14} style={{ flex: 1 }} color={missed ? colors.danger : colors.text}>{k.kind === 'video' ? 'فيديو' : 'صوتية'} · {missed ? (k.status === 'declined' ? 'مرفوضة' : 'فائتة') : fmtDuration(k.duration)}</T>
+              <T size={14} style={{ flex: 1 }} color={missed ? colors.danger : colors.text}>{k.kind === 'video' ? tr('فيديو') : tr('صوتية')} · {missed ? (k.status === 'declined' ? tr('مرفوضة') : tr('فائتة')) : fmtDuration(k.duration)}</T>
               <T size={12} color={colors.faint}>{fmtRelative(k.createdAt)}</T>
             </View>
           );
-        }) : <T size={14} color={colors.muted}>ما في مكالمات بعد.</T>}
+        }) : <T size={14} color={colors.muted}>{tr('ما في مكالمات بعد.')}</T>}
       </Card>
       <Card style={{ gap: 2 }}>
-        <T w="semibold" size={16} style={{ marginBottom: 4 }}>سجل التغييرات</T>
+        <T w="semibold" size={16} style={{ marginBottom: 4 }}>{tr('سجل التغييرات')}</T>
         {!events ? <ActivityIndicator color={colors.accent} /> : events.length ? events.map((e: any, i: number) => (
           <View key={e.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: e.type === 'subscription' || e.type === 'payment' ? colors.success : e.type === 'rating' ? '#F5A524' : colors.accent }} />
@@ -146,7 +148,7 @@ export default function MemberProfile() {
               <T size={12} color={colors.faint}>{fmtDate(e.createdAt, true)} · {fmtTime(e.createdAt)}</T>
             </View>
           </View>
-        )) : <T size={14} color={colors.muted}>ما في تغييرات مسجّلة.</T>}
+        )) : <T size={14} color={colors.muted}>{tr('ما في تغييرات مسجّلة.')}</T>}
       </Card>
     </>
   );
@@ -154,12 +156,12 @@ export default function MemberProfile() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/coach'))} style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }} accessibilityLabel="رجوع">
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
-          <T size={16} color={colors.accent}>رجوع</T>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/coach'))} style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }} accessibilityLabel={tr('رجوع')}>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>{tr('رجوع')}</T>
         </Pressable>
         <Pressable onPress={() => setEdit({ name: m.name || '', instagram: m.instagram || '', phone: m.phone || '', city: m.city || '', age: m.age ? String(m.age) : '', goal: m.goal || '', startWeight: m.startWeight ? String(m.startWeight) : '', tags: m.tags || [] })} style={{ height: 44, justifyContent: 'center', paddingHorizontal: 12 }}>
-          <T w="semibold" size={16} color={colors.accent}>تعديل</T>
+          <T w="semibold" size={16} color={colors.accent}>{tr('تعديل')}</T>
         </Pressable>
       </View>
       {tab === 'progress' ? <ProgressView coach memberId={String(id)} header={headerBlock} /> : tab === 'schedule' ? <ScheduleView coach memberId={String(id)} header={headerBlock} /> : (
@@ -174,14 +176,14 @@ export default function MemberProfile() {
               <Pressable onPress={() => Linking.openURL(`https://wa.me/${String(m.phone).replace(/^0/, '964').replace(/\D/g, '')}`).catch(() => {})} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
                 <Ionicons name="logo-whatsapp" size={22} color="#25D366" />
                 <T size={15} style={{ flex: 1, writingDirection: 'ltr', textAlign: 'right' }}>{m.phone}</T>
-                <T size={13} color={colors.accent}>واتساب</T>
+                <T size={13} color={colors.accent}>{tr('واتساب')}</T>
               </Pressable>
             ) : null}
             {m.instagram ? (
               <Pressable onPress={() => Linking.openURL(`https://instagram.com/${m.instagram}`).catch(() => {})} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: m.phone ? 1 : 0, borderTopColor: colors.line }}>
                 <Ionicons name="logo-instagram" size={22} color="#C13584" />
                 <T size={15} style={{ flex: 1 }}>@{m.instagram}</T>
-                <T size={13} color={colors.accent}>فتح</T>
+                <T size={13} color={colors.accent}>{tr('فتح')}</T>
               </Pressable>
             ) : null}
           </Card>
@@ -190,26 +192,26 @@ export default function MemberProfile() {
         {/* التزامه هذا الشهر */}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Card style={{ flex: 1, gap: 2 }}>
-            <T size={12} color={colors.muted}>تمارين آخر 30 يوم</T>
+            <T size={12} color={colors.muted}>{tr('تمارين آخر 30 يوم')}</T>
             <T w="bold" size={24}>{arNum(m.progress?.workouts30 || 0)}</T>
-            <T size={11} color={colors.faint}>{m.progress?.lastWorkoutAt ? 'آخر تمرين ' + fmtRelative(m.progress.lastWorkoutAt) : 'ما سجّل تمرين'}</T>
+            <T size={11} color={colors.faint}>{m.progress?.lastWorkoutAt ? tr('آخر تمرين ') + fmtRelative(m.progress.lastWorkoutAt) : tr('ما سجّل تمرين')}</T>
           </Card>
           <Card style={{ flex: 1, gap: 2 }}>
-            <T size={12} color={colors.muted}>الوزن الحالي</T>
+            <T size={12} color={colors.muted}>{tr('الوزن الحالي')}</T>
             <T w="bold" size={24}>{m.progress?.weight ? arNum(String(m.progress.weight)).replace('.', '.') : '—'}</T>
-            <T size={11} color={colors.faint}>{m.progress?.lastCheckinAt ? fmtRelative(m.progress.lastCheckinAt) : m.startWeight ? 'البداية ' + arNum(m.startWeight) : 'ما سجّل'}</T>
+            <T size={11} color={colors.faint}>{m.progress?.lastCheckinAt ? fmtRelative(m.progress.lastCheckinAt) : m.startWeight ? tr('البداية ') + arNum(m.startWeight) : tr('ما سجّل')}</T>
           </Card>
         </View>
 
         {/* التقييم */}
         <Card style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T w="semibold" size={16}>تقييمك للمشترك</T>
-            <Pressable onPress={() => { setRate({ commitment: m.rating?.commitment || 0, results: m.rating?.results || 0, note: '' }); setRateOpen(true); }} hitSlop={8} accessibilityRole="button"><T w="semibold" size={14} color={colors.accent}>{m.rating ? 'تقييم جديد' : 'قيّم'}</T></Pressable>
+            <T w="semibold" size={16}>{tr('تقييمك للمشترك')}</T>
+            <Pressable onPress={() => { setRate({ commitment: m.rating?.commitment || 0, results: m.rating?.results || 0, note: '' }); setRateOpen(true); }} hitSlop={8} accessibilityRole="button"><T w="semibold" size={14} color={colors.accent}>{m.rating ? tr('تقييم جديد') : tr('قيّم')}</T></Pressable>
           </View>
           {m.rating ? (
             <>
-              {([['الالتزام', m.rating.commitment], ['النتائج', m.rating.results]] as const).map(([l, v]) => (
+              {([[tr('الالتزام'), m.rating.commitment], [tr('النتائج'), m.rating.results]] as const).map(([l, v]) => (
                 <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <T size={14} style={{ width: 64 }}>{l}</T>
                   <View style={{ flexDirection: 'row', gap: 3 }}>{[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name="star" size={18} color={n <= v ? '#F5A524' : colors.avatarBg} />)}</View>
@@ -217,37 +219,37 @@ export default function MemberProfile() {
               ))}
               <T size={12} color={colors.muted}>{fmtRelative(m.rating.createdAt)}{m.rating.note ? ' · ' + m.rating.note : ''}</T>
             </>
-          ) : <T size={14} color={colors.muted}>قيّم التزامه ونتائجه كل فترة حتى تتابع تطوّره. ما يشوفه المشترك.</T>}
+          ) : <T size={14} color={colors.muted}>{tr('قيّم التزامه ونتائجه كل فترة حتى تتابع تطوّره. ما يشوفه المشترك.')}</T>}
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button title="موعد مكالمة" kind="light" style={{ flex: 1 }} icon={<Ionicons name="calendar" size={18} color={colors.text} />} onPress={() => setApptOpen(true)} />
-          <Button title="تذكير" kind="light" style={{ flex: 1 }} icon={<Ionicons name="alarm" size={18} color={colors.text} />} onPress={() => setRemOpen(true)} />
+          <Button title={tr('موعد مكالمة')} kind="light" style={{ flex: 1 }} icon={<Ionicons name="calendar" size={18} color={colors.text} />} onPress={() => setApptOpen(true)} />
+          <Button title={tr('تذكير')} kind="light" style={{ flex: 1 }} icon={<Ionicons name="alarm" size={18} color={colors.text} />} onPress={() => setRemOpen(true)} />
         </View>
 
         {/* الاشتراك */}
         <Card dark style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <T w="semibold" size={17} color="#fff">{sub ? `متابعة ${sub.planLabel}` : 'بدون اشتراك'}</T>
-            {sub ? (sub.state === 'active' ? <Tag label={`فعّال · ${arNum(sub.daysLeft)} يوم`} tone={sub.daysLeft <= 7 ? 'warn' : 'success'} /> : sub.state === 'paused' ? <Tag label="موقوف" tone="warn" /> : sub.state === 'expired' ? <Tag label="منتهي" tone="danger" /> : <Tag label="قادم" tone="accent" />) : null}
+            <T w="semibold" size={17} color="#fff">{sub ? tr('متابعة {0}', tr(sub.planLabel)) : tr('بدون اشتراك')}</T>
+            {sub ? (sub.state === 'active' ? <Tag label={tr('فعّال · {0} يوم', arNum(sub.daysLeft))} tone={sub.daysLeft <= 7 ? 'warn' : 'success'} /> : sub.state === 'paused' ? <Tag label={tr('موقوف')} tone="warn" /> : sub.state === 'expired' ? <Tag label={tr('منتهي')} tone="danger" /> : <Tag label={tr('قادم')} tone="accent" />) : null}
           </View>
-          {sub ? <T size={13} color="#A1A1AA">من {fmtDate(sub.startsAt, true)} إلى {fmtDate(sub.endsAt, true)}</T> : null}
+          {sub ? <T size={13} color="#A1A1AA">{tr('من {0} إلى {1}', fmtDate(sub.startsAt, true), fmtDate(sub.endsAt, true))}</T> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => setSubOpen(true)} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <T w="semibold" size={14} color="#fff">تجديد أو تمديد</T>
+              <T w="semibold" size={14} color="#fff">{tr('تجديد أو تمديد')}</T>
             </Pressable>
             {sub && (sub.state === 'active' || sub.state === 'paused') ? (
               <Pressable onPress={() => subAction({ action: sub.state === 'paused' ? 'resume' : 'pause' }).catch(() => {})} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: colors.inkLine, alignItems: 'center', justifyContent: 'center' }}>
-                <T w="semibold" size={14} color="#fff">{sub.state === 'paused' ? 'استئناف' : 'إيقاف مؤقت'}</T>
+                <T w="semibold" size={14} color="#fff">{sub.state === 'paused' ? tr('استئناف') : tr('إيقاف مؤقت')}</T>
               </Pressable>
             ) : null}
           </View>
           {m.history?.length > 1 ? (
             <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.inkLine, paddingTop: 10 }}>
-              <T size={12} color="#71717A">الاشتراكات السابقة</T>
+              <T size={12} color="#71717A">{tr('الاشتراكات السابقة')}</T>
               {m.history.slice(0, 6).map((h: any) => (
                 <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T size={13} color="#D4D4D8">{h.planLabel}</T>
+                  <T size={13} color="#D4D4D8">{tr(h.planLabel)}</T>
                   <T size={12} color="#A1A1AA">{fmtDate(h.startsAt)} ← {fmtDate(h.endsAt, true)}</T>
                 </View>
               ))}
@@ -260,55 +262,55 @@ export default function MemberProfile() {
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="lock-closed" size={14} color={colors.noteText} />
-              <T w="semibold" size={15} color={colors.noteText}>ملاحظاتي الخاصة</T>
+              <T w="semibold" size={15} color={colors.noteText}>{tr('ملاحظاتي الخاصة')}</T>
             </View>
-            {noteEdit === null ? <Pressable onPress={() => setNoteEdit(m.note || '')} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>تعديل</T></Pressable> : null}
+            {noteEdit === null ? <Pressable onPress={() => setNoteEdit(m.note || '')} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>{tr('تعديل')}</T></Pressable> : null}
           </View>
           {noteEdit !== null ? (
             <>
-              <TextInput value={noteEdit} onChangeText={setNoteEdit} multiline autoFocus placeholder="إصابات، أوقات تمرين، أكلات ما يحبها…" placeholderTextColor="#B8A27A"
+              <TextInput value={noteEdit} onChangeText={setNoteEdit} multiline autoFocus placeholder={tr('إصابات، أوقات تمرين، أكلات ما يحبها…')} placeholderTextColor="#B8A27A"
                 style={[inputStyle, { minHeight: 100, color: colors.noteText, textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 12, padding: 10 }]} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button title="حفظ" kind="primary" style={{ flex: 1, height: 44 }} onPress={async () => { try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: { note: noteEdit } })); setNoteEdit(null); } catch (e: any) { notice('ما انحفظ', e.message); } }} />
-                <Button title="إلغاء" kind="ghost" style={{ flex: 1, height: 44 }} onPress={() => setNoteEdit(null)} />
+                <Button title={tr('حفظ')} kind="primary" style={{ flex: 1, height: 44 }} onPress={async () => { try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: { note: noteEdit } })); setNoteEdit(null); } catch (e: any) { notice(tr('ما انحفظ'), e.message); } }} />
+                <Button title={tr('إلغاء')} kind="ghost" style={{ flex: 1, height: 44 }} onPress={() => setNoteEdit(null)} />
               </View>
             </>
           ) : (
-            <T size={15} color={colors.noteText}>{m.note || 'ما في ملاحظات. المشترك ما يشوف هذي الملاحظات.'}</T>
+            <T size={15} color={colors.noteText}>{m.note || tr('ما في ملاحظات. المشترك ما يشوف هذي الملاحظات.')}</T>
           )}
         </Card>
 
         {/* الدخول للتطبيق */}
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T w="semibold" size={16}>الدخول للتطبيق</T>
-            {m.joined ? <Tag label="داخل التطبيق" tone="success" /> : <Tag label="ما دخل بعد" tone="warn" />}
+            <T w="semibold" size={16}>{tr('الدخول للتطبيق')}</T>
+            {m.joined ? <Tag label={tr('داخل التطبيق')} tone="success" /> : <Tag label={tr('ما دخل بعد')} tone="warn" />}
           </View>
           {!invite && m.lastInvite && !m.lastInvite.used && m.lastInvite.expiresAt > now ? (
             <InviteCard name={m.name} code={m.lastInvite.code} expiresAt={m.lastInvite.expiresAt} />
           ) : null}
           {invite ? <InviteCard name={m.name} code={invite.code} expiresAt={invite.expiresAt} /> : null}
-          <Button title={m.joined ? 'كود دخول جديد (غيّر موبايله)' : 'كود دعوة جديد'} kind="light" style={{ backgroundColor: colors.bg }} onPress={newInvite} />
+          <Button title={m.joined ? tr('كود دخول جديد (غيّر موبايله)') : tr('كود دعوة جديد')} kind="light" style={{ backgroundColor: colors.bg }} onPress={newInvite} />
         </Card>
 
         {/* الدفعات */}
         <Card style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T w="semibold" size={16}>الدفعات</T>
-            <Pressable onPress={() => setPayOpen(true)} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>+ تسجيل دفعة</T></Pressable>
+            <T w="semibold" size={16}>{tr('الدفعات')}</T>
+            <Pressable onPress={() => setPayOpen(true)} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>{tr('+ تسجيل دفعة')}</T></Pressable>
           </View>
           {payments.length ? payments.map((p, i) => (
             <View key={p.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
-              <T size={14}>{p.currency === 'USD' ? '$' + arNum(p.amount) : arNum(p.amount.toLocaleString('en-US')).replace(/,/g, ',') + ' د.ع'}{p.method ? ' · ' + p.method : ''}</T>
+              <T size={14}>{p.currency === 'USD' ? '$' + arNum(p.amount) : arNum(p.amount.toLocaleString('en-US')).replace(/,/g, ',') + tr(' د.ع')}{p.method ? ' · ' + p.method : ''}</T>
               <T size={13} color={colors.muted}>{fmtDate(p.paidAt, true)}</T>
             </View>
-          )) : <T size={14} color={colors.muted}>سجل الدفعات للمتابعة فقط، المشترك ما يشوفه.</T>}
+          )) : <T size={14} color={colors.muted}>{tr('سجل الدفعات للمتابعة فقط، المشترك ما يشوفه.')}</T>}
         </Card>
 
         <Card style={{ gap: 4 }}>
-          <T size={13} color={colors.muted}>أضيف {fmtDate(m.createdAt, true)} · رسائله {arNum(m.stats?.fromMember || 0)} · مكالمات {arNum(m.stats?.calls || 0)}</T>
+          <T size={13} color={colors.muted}>{tr('أضيف {0} · رسائله {1} · مكالمات {2}', fmtDate(m.createdAt, true), arNum(m.stats?.fromMember || 0), arNum(m.stats?.calls || 0))}</T>
         </Card>
-        <Button title="حذف المشترك نهائياً" kind="danger" onPress={remove} />
+        <Button title={tr('حذف المشترك نهائياً')} kind="danger" onPress={remove} />
             </>
           ) : logBody}
         </ScrollView>
@@ -319,12 +321,12 @@ export default function MemberProfile() {
       <Modal visible={!!edit} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setEdit(null)}>
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 10 }}>
-            <T w="bold" size={22}>تعديل البيانات</T>
-            <Pressable onPress={() => setEdit(null)} accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color={colors.text} /></Pressable>
+            <T w="bold" size={22}>{tr('تعديل البيانات')}</T>
+            <Pressable onPress={() => setEdit(null)} accessibilityLabel={tr('إغلاق')}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 0, gap: 16 }} keyboardShouldPersistTaps="handled">
             {edit ? <MemberForm value={edit} onChange={setEdit} /> : null}
-            <Button title="حفظ" onPress={async () => { if (!edit) return; try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: fieldsToBody(edit) })); setEdit(null); } catch (e: any) { notice('ما انحفظ', e.message); } }} disabled={!edit?.name.trim()} />
+            <Button title={tr('حفظ')} onPress={async () => { if (!edit) return; try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: fieldsToBody(edit) })); setEdit(null); } catch (e: any) { notice(tr('ما انحفظ'), e.message); } }} disabled={!edit?.name.trim()} />
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
@@ -332,19 +334,19 @@ export default function MemberProfile() {
       <Modal visible={payOpen} transparent animationType="fade" onRequestClose={() => setPayOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 20 }} onPress={() => setPayOpen(false)}>
           <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20, gap: 12 }}>
-            <T w="bold" size={19}>تسجيل دفعة</T>
+            <T w="bold" size={19}>{tr('تسجيل دفعة')}</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TextInput value={pay.amount} onChangeText={(v) => setPay({ ...pay, amount: v })} keyboardType="number-pad" placeholder="المبلغ" placeholderTextColor={colors.faint}
+              <TextInput value={pay.amount} onChangeText={(v) => setPay({ ...pay, amount: v })} keyboardType="number-pad" placeholder={tr('المبلغ')} placeholderTextColor={colors.faint}
                 style={[inputStyle, { flex: 1, backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
               {['IQD', 'USD'].map((cur) => (
                 <Pressable key={cur} onPress={() => setPay({ ...pay, currency: cur })} style={{ width: 64, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pay.currency === cur ? colors.strong : colors.bg }}>
-                  <T w="semibold" size={14} color={pay.currency === cur ? colors.onStrong : colors.text}>{cur === 'IQD' ? 'دينار' : 'دولار'}</T>
+                  <T w="semibold" size={14} color={pay.currency === cur ? colors.onStrong : colors.text}>{cur === 'IQD' ? tr('دينار') : tr('دولار')}</T>
                 </Pressable>
               ))}
             </View>
-            <TextInput value={pay.method} onChangeText={(v) => setPay({ ...pay, method: v })} placeholder="طريقة الدفع (زين كاش، ماستر، كاش…)" placeholderTextColor={colors.faint}
+            <TextInput value={pay.method} onChangeText={(v) => setPay({ ...pay, method: v })} placeholder={tr('طريقة الدفع (زين كاش، ماستر، كاش…)')} placeholderTextColor={colors.faint}
               style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
-            <Button title="حفظ" onPress={savePay} disabled={!pay.amount} />
+            <Button title={tr('حفظ')} onPress={savePay} disabled={!pay.amount} />
           </Pressable>
         </Pressable>
       </Modal>
@@ -352,28 +354,28 @@ export default function MemberProfile() {
       <Modal visible={rateOpen} transparent animationType="fade" onRequestClose={() => setRateOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 20 }} onPress={() => setRateOpen(false)}>
           <Pressable onPress={() => {}} style={{ backgroundColor: colors.card, borderRadius: 24, padding: 20, gap: 14 }}>
-            <T w="bold" size={19}>تقييم {m.name.split(' ')[0]}</T>
-            {([['commitment', 'الالتزام (تمرين، أكل، تواصل)'], ['results', 'النتائج']] as const).map(([k, l]) => (
+            <T w="bold" size={19}>{tr('تقييم {0}', m.name.split(' ')[0])}</T>
+            {([['commitment', tr('الالتزام (تمرين، أكل، تواصل)')], ['results', tr('النتائج')]] as const).map(([k, l]) => (
               <View key={k} style={{ gap: 6 }}>
                 <T size={14} color={colors.muted}>{l}</T>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Pressable key={n} onPress={() => setRate((r) => ({ ...r, [k]: n }))} accessibilityRole="radio" accessibilityState={{ selected: rate[k] === n }} accessibilityLabel={`${n} من 5`} hitSlop={4}>
+                    <Pressable key={n} onPress={() => setRate((r) => ({ ...r, [k]: n }))} accessibilityRole="radio" accessibilityState={{ selected: rate[k] === n }} accessibilityLabel={tr('{0} من 5', n)} hitSlop={4}>
                       <Ionicons name="star" size={32} color={n <= rate[k] ? '#F5A524' : colors.avatarBg} />
                     </Pressable>
                   ))}
                 </View>
               </View>
             ))}
-            <TextInput value={rate.note} onChangeText={(v) => setRate((r) => ({ ...r, note: v }))} placeholder="ملاحظة (اختياري)" placeholderTextColor={colors.faint} maxLength={400}
+            <TextInput value={rate.note} onChangeText={(v) => setRate((r) => ({ ...r, note: v }))} placeholder={tr('ملاحظة (اختياري)')} placeholderTextColor={colors.faint} maxLength={400}
               style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
-            <Button title="حفظ التقييم" disabled={!rate.commitment || !rate.results} onPress={async () => {
-              try { await api(`/coach/members/${id}/ratings`, { method: 'POST', body: rate }); setRateOpen(false); load(); } catch (e: any) { notice('ما انحفظ', e.message); }
+            <Button title={tr('حفظ التقييم')} disabled={!rate.commitment || !rate.results} onPress={async () => {
+              try { await api(`/coach/members/${id}/ratings`, { method: 'POST', body: rate }); setRateOpen(false); load(); } catch (e: any) { notice(tr('ما انحفظ'), e.message); }
             }} />
           </Pressable>
         </Pressable>
       </Modal>
-      <ReminderSheet visible={remOpen} onClose={() => setRemOpen(false)} onSaved={() => notice('انحفظ التذكير')} memberId={String(id)} memberName={m.name} />
+      <ReminderSheet visible={remOpen} onClose={() => setRemOpen(false)} onSaved={() => notice(tr('انحفظ التذكير'))} memberId={String(id)} memberName={m.name} />
       <RequestCallSheet visible={apptOpen} onClose={() => setApptOpen(false)} coachMemberId={String(id)} />
     </View>
   );

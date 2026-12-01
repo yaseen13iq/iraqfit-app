@@ -9,8 +9,9 @@ import { T, Card, Button, inputStyle } from '@/components/ui';
 import { PlanPicker } from '@/components/SubscriptionSheet';
 import { inviteMessage } from '@/components/InviteCard';
 import { api } from '@/lib/api';
-import { colors, arNum } from '@/lib/theme';
+import { colors, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 const en = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
@@ -46,7 +47,7 @@ export default function ImportMembers() {
         out.push(...r.results);
       }
       setResults(out);
-    } catch (e: any) { setResults([{ name: 'خطأ', error: e.message }]); } finally { setBusy(false); }
+    } catch (e: any) { setResults([{ name: tr('خطأ'), error: e.message }]); } finally { setBusy(false); }
   };
 
   const copy = async (key: string, value: string) => { await Clipboard.setStringAsync(value); setCopied(key); setTimeout(() => setCopied(null), 1500); };
@@ -56,42 +57,40 @@ export default function ImportMembers() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/coach/members'))} style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
-          <T size={16} color={colors.accent}>المشتركين</T>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>{tr('المشتركين')}</T>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 14 }} keyboardShouldPersistTaps="handled">
-        <T w="bold" size={28} style={{ lineHeight: 40 }}>نقل جماعي</T>
+        <T w="bold" size={28} style={{ lineHeight: 40 }}>{tr('نقل جماعي')}</T>
         {!results ? (
           <>
-            <T size={15} color={colors.muted}>
-              اكتب كل مشترك بسطر. الاسم، بعدها فاصلة، بعدها كم يوم باقي له، وبعدها الإنستغرام إذا تريد.
-            </T>
+            <T size={15} color={colors.muted}>{tr('اكتب كل مشترك بسطر. الاسم، بعدها فاصلة، بعدها كم يوم باقي له، وبعدها الإنستغرام إذا تريد.')}</T>
             <Card style={{ backgroundColor: colors.accentSoft, gap: 2 }}>
-              <T w="semibold" size={13} color={colors.accent}>مثال</T>
-              <T size={14} color="#3730A3" style={{ fontFamily: undefined }}>علي حسين، 45، ali.h{'\n'}زينب علاء، 12{'\n'}مصطفى كريم، 80، mustafa_k</T>
+              <T w="semibold" size={13} color={colors.accent}>{tr('مثال')}</T>
+              <T size={14} color="#3730A3" style={{ fontFamily: undefined }}>{tr('علي حسين، 45، ali.h\nزينب علاء، 12\nمصطفى كريم، 80، mustafa_k')}</T>
             </Card>
-            <TextInput value={text} onChangeText={setText} multiline placeholder="الصق القائمة هنا" placeholderTextColor={colors.faint}
+            <TextInput value={text} onChangeText={setText} multiline placeholder={tr('الصق القائمة هنا')} placeholderTextColor={colors.faint}
               style={[inputStyle, { minHeight: 200, backgroundColor: colors.card, borderRadius: 18, padding: 14, textAlignVertical: 'top' }]} />
             <View style={{ gap: 8 }}>
-              <T w="semibold" size={13} color={colors.label}>الباقة (لمن ما كتبت له أيام، تبدأ من اليوم)</T>
+              <T w="semibold" size={13} color={colors.label}>{tr('الباقة (لمن ما كتبت له أيام، تبدأ من اليوم)')}</T>
               <PlanPicker value={plan} onChange={setPlan} />
             </View>
             {rows.length ? (
               <Card style={{ gap: 6 }}>
-                <T w="semibold" size={15}>راح ينضاف {arNum(rows.length)} مشترك</T>
+                <T w="semibold" size={15}>{tr('راح ينضاف {0} مشترك', arNum(rows.length))}</T>
                 {rows.slice(0, 6).map((r, i) => (
-                  <T key={i} size={13} color={colors.muted}>{r.name}{r.days ? ` · ${arNum(r.days)} يوم` : ''}{r.instagram ? ` · @${r.instagram}` : ''}</T>
+                  <T key={i} size={13} color={colors.muted}>{r.name}{r.days ? tr(' · {0} يوم', arNum(r.days)) : ''}{r.instagram ? ` · @${r.instagram}` : ''}</T>
                 ))}
-                {rows.length > 6 ? <T size={13} color={colors.faint}>و {arNum(rows.length - 6)} غيرهم…</T> : null}
+                {rows.length > 6 ? <T size={13} color={colors.faint}>{tr('و {0} غيرهم…', arNum(rows.length - 6))}</T> : null}
               </Card>
             ) : null}
-            <Button title={`إضافة ${rows.length ? arNum(rows.length) + ' ' : ''}وإنشاء الأكواد`} onPress={run} loading={busy} disabled={!rows.length || rows.length > 300} />
+            <Button title={tr('إضافة {0}وإنشاء الأكواد', rows.length ? arNum(rows.length) + ' ' : '')} onPress={run} loading={busy} disabled={!rows.length || rows.length > 300} />
           </>
         ) : (
           <>
-            <T size={15} color={colors.muted}>أرسل لكل مشترك الكود مالته. اضغط على أي واحد حتى تنسخ رسالة الدعوة جاهزة.</T>
-            <Button title={copied === 'all' ? 'انتسخت كل الأكواد' : 'نسخ كل الأكواد'} kind="light" onPress={() => copy('all', allCodes)} />
+            <T size={15} color={colors.muted}>{tr('أرسل لكل مشترك الكود مالته. اضغط على أي واحد حتى تنسخ رسالة الدعوة جاهزة.')}</T>
+            <Button title={copied === 'all' ? tr('انتسخت كل الأكواد') : tr('نسخ كل الأكواد')} kind="light" onPress={() => copy('all', allCodes)} />
             <Card style={{ paddingVertical: 4 }}>
               {results.map((r, i) => (
                 <Pressable key={i} disabled={!r.code} onPress={() => r.code && copy(String(i), inviteMessage(r.name, r.code))}
@@ -102,7 +101,7 @@ export default function ImportMembers() {
                 </Pressable>
               ))}
             </Card>
-            <Button title="تم" onPress={() => router.replace('/coach/members')} />
+            <Button title={tr('تم')} onPress={() => router.replace('/coach/members')} />
           </>
         )}
       </ScrollView>

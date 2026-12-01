@@ -1,6 +1,7 @@
 // التقدّم: الوزن والقياسات، الرسم البياني، السجل الأسبوعي والشهري، وصور قبل وبعد
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -9,14 +10,15 @@ import { T, Card, Button, Empty, inputStyle } from './ui';
 import { LineChart } from './LineChart';
 import { api, type Checkin, type Message } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
-import { colors, arNum, fmtDate } from '@/lib/theme';
+import { colors, arNum, fmtDate, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
+import { tr, months } from '@/lib/i18n';
 
 const DAY = 86400000;
 const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
 const toNum = (v: string) => { const s = v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[.,]/g, '.').trim(); return s ? Number(s) : undefined; };
-const MEASURES: [keyof Checkin, string, string][] = [['waist', 'الخصر', 'سم'], ['chest', 'الصدر', 'سم'], ['hips', 'الورك', 'سم'], ['arm', 'الذراع', 'سم'], ['thigh', 'الفخذ', 'سم'], ['bodyFat', 'نسبة الدهون', '%']];
+const MEASURES = (): [keyof Checkin, string, string][] => ([['waist', tr('الخصر'), tr('سم')], ['chest', tr('الصدر'), tr('سم')], ['hips', tr('الورك'), tr('سم')], ['arm', tr('الذراع'), tr('سم')], ['thigh', tr('الفخذ'), tr('سم')], ['bodyFat', tr('نسبة الدهون'), '%']]);
 
 type Data = { items: Checkin[]; startWeight: number | null; height: number | null; since: number | null };
 
@@ -44,32 +46,32 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
     const body: any = { note: f.note || '' };
     for (const k of ['weight', 'waist', 'chest', 'hips', 'arm', 'thigh', 'bodyFat', 'height']) { const v = toNum(f[k] || ''); if (v !== undefined && !Number.isNaN(v)) body[k] = v; }
     setBusy(true);
-    try { await api(path, { method: 'POST', body }); setF({}); onSaved(); onClose(); } catch (e: any) { notice('ما انحفظ', e.message); } finally { setBusy(false); }
+    try { await api(path, { method: 'POST', body }); setF({}); onSaved(); onClose(); } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
   };
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }}>
-          <T w="bold" size={22}>تسجيل الوزن والقياسات</T>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="إغلاق" hitSlop={8}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
+          <T w="bold" size={22}>{tr('تسجيل الوزن والقياسات')}</T>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('إغلاق')} hitSlop={8}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 14 }} keyboardShouldPersistTaps="handled">
-          <T size={14} color={colors.muted}>الأفضل تتوزن الصبح على الريق وبنفس الميزان كل مرة. اكتب بس اللي عندك.</T>
+          <T size={14} color={colors.muted}>{tr('الأفضل تتوزن الصبح على الريق وبنفس الميزان كل مرة. اكتب بس اللي عندك.')}</T>
           <View style={{ backgroundColor: colors.bg, borderRadius: 18, padding: 16, alignItems: 'center', gap: 4 }}>
-            <T w="semibold" size={13} color={colors.label}>الوزن</T>
+            <T w="semibold" size={13} color={colors.label}>{tr('الوزن')}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '00.0'} placeholderTextColor={colors.chevron} accessibilityLabel="الوزن" autoFocus
+              <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '00.0'} placeholderTextColor={colors.chevron} accessibilityLabel={tr('الوزن')} autoFocus
                 style={[inputStyle, { fontSize: 44, fontFamily: undefined, fontWeight: '700', width: 170, textAlign: 'center', writingDirection: 'ltr', paddingVertical: 0 }]} />
-              <T w="semibold" size={18} color={colors.muted}>كغم</T>
+              <T w="semibold" size={18} color={colors.muted}>{tr('كغم')}</T>
             </View>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
-            {MEASURES.map(([k, l, u]) => <Field key={k} value={f[k] || ''} onChange={set(k)} label={l} unit={u} placeholder={last && last[k] !== null && last[k] !== undefined ? n1(last[k] as number) : undefined} />)}
-            {!height ? <Field value={f.height || ''} onChange={set('height')} label="الطول" unit="سم" /> : null}
+            {MEASURES().map(([k, l, u]) => <Field key={k} value={f[k] || ''} onChange={set(k)} label={l} unit={u} placeholder={last && last[k] !== null && last[k] !== undefined ? n1(last[k] as number) : undefined} />)}
+            {!height ? <Field value={f.height || ''} onChange={set('height')} label={tr('الطول')} unit={tr('سم')} /> : null}
           </View>
-          <TextInput value={f.note || ''} onChangeText={set('note')} placeholder="ملاحظة (اختياري): نوم، دورة، أكل خارج البرنامج…" placeholderTextColor={colors.faint} multiline maxLength={400}
+          <TextInput value={f.note || ''} onChangeText={set('note')} placeholder={tr('ملاحظة (اختياري): نوم، دورة، أكل خارج البرنامج…')} placeholderTextColor={colors.faint} multiline maxLength={400}
             style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, padding: 12, minHeight: 64, textAlignVertical: 'top' }]} />
-          <Button title="حفظ" kind="accent" onPress={save} loading={busy} disabled={!Object.entries(f).some(([k, v]) => k !== 'note' && v.trim())} />
+          <Button title={tr('حفظ')} kind="accent" onPress={save} loading={busy} disabled={!Object.entries(f).some(([k, v]) => k !== 'note' && v.trim())} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -84,7 +86,7 @@ function periodKey(t: number, mode: 'week' | 'month') {
   const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - wd * DAY;
   return String(start);
 }
-const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+
 
 export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: string; top?: number; header?: React.ReactNode; coach?: boolean }) {
   useTheme();
@@ -133,8 +135,8 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
   const tile = Math.floor((Math.min(width, 600) - 36 - 32 - 16) / 3);
 
   const del = async (c: Checkin) => {
-    if (!(await confirm('حذف التسجيل', `${fmtDate(c.at, true)}${c.weight ? ' · ' + n1(c.weight) + ' كغم' : ''}`, 'حذف', true))) return;
-    await api(`${base}/checkins/${c.id}`, { method: 'DELETE' }).catch((e) => notice('ما انحذف', e.message));
+    if (!(await confirm(tr('حذف التسجيل'), tr('{0}{1}', fmtDate(c.at, true), c.weight ? ' · ' + n1(c.weight) + tr(' كغم') : ''), tr('حذف'), true))) return;
+    await api(`${base}/checkins/${c.id}`, { method: 'DELETE' }).catch((e) => notice(tr('ما انحذف'), e.message));
     load();
   };
 
@@ -142,28 +144,28 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       {header}
-      {!data ? (error ? <Empty title="ما قدرنا نحمّل التقدّم" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!data ? (error ? <Empty title={tr('ما قدرنا نحمّل التقدّم')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <>
           <Card dark style={{ gap: 14, padding: 18 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <T size={13} color="#A1A1AA">{metric === 'weight' ? 'الوزن الحالي' : MEASURES.find((m) => m[0] === metric)?.[1]}</T>
+                <T size={13} color="#A1A1AA">{metric === 'weight' ? tr('الوزن الحالي') : MEASURES().find((m) => m[0] === metric)?.[1]}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
                   <T w="bold" size={42} color="#fff" style={{ lineHeight: 54 }}>{metric === 'weight' ? n1(latest?.weight) : n1(lastOf(metric)?.[metric] as number)}</T>
-                  <T size={15} color="#A1A1AA">{metric === 'weight' ? 'كغم' : MEASURES.find((m) => m[0] === metric)?.[2]}</T>
+                  <T size={15} color="#A1A1AA">{metric === 'weight' ? tr('كغم') : MEASURES().find((m) => m[0] === metric)?.[2]}</T>
                 </View>
               </View>
               {metric === 'weight' && change !== null && change !== 0 ? (
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>
                   <View style={{ backgroundColor: change < 0 ? 'rgba(74,222,128,0.18)' : 'rgba(251,191,36,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
-                    <T w="semibold" size={13} color={change < 0 ? '#4ADE80' : '#FBBF24'}>{change < 0 ? '↓' : '↑'} {n1(Math.abs(change))} كغم</T>
+                    <T w="semibold" size={13} color={change < 0 ? '#4ADE80' : '#FBBF24'}>{tr('{0} {1} كغم', change < 0 ? '↓' : '↑', n1(Math.abs(change)))}</T>
                   </View>
-                  <T size={11} color="#71717A">من البداية</T>
+                  <T size={11} color="#71717A">{tr('من البداية')}</T>
                 </View>
               ) : null}
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              {([['weight', 'الوزن'], ...MEASURES.map(([k, l]) => [k, l])] as [keyof Checkin, string][]).filter(([k]) => k === 'weight' || items.some((c) => c[k] !== null)).map(([k, l]) => (
+              {([['weight', tr('الوزن')], ...MEASURES().map(([k, l]) => [k, l])] as [keyof Checkin, string][]).filter(([k]) => k === 'weight' || items.some((c) => c[k] !== null)).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setMetric(k)} accessibilityRole="button" accessibilityState={{ selected: metric === k }}
                   style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: metric === k ? '#fff' : colors.inkLine }}>
                   <T w="semibold" size={12} color={metric === k ? colors.ink : '#D4D4D8'}>{l}</T>
@@ -171,10 +173,10 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
               ))}
             </ScrollView>
             {series.length ? <LineChart points={series} dark unit="" /> : (
-              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color="#A1A1AA">ما في تسجيلات بهذي الفترة</T></View>
+              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color="#A1A1AA">{tr('ما في تسجيلات بهذي الفترة')}</T></View>
             )}
             <View style={{ flexDirection: 'row', backgroundColor: colors.inkSoft, borderRadius: 12, padding: 3 }}>
-              {([['1m', 'شهر'], ['3m', '3 أشهر'], ['all', 'الكل']] as const).map(([k, l]) => (
+              {([['1m', tr('شهر')], ['3m', tr('3 أشهر')], ['all', tr('الكل')]] as const).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setRange(k)} accessibilityRole="button" accessibilityState={{ selected: range === k }} style={{ flex: 1, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: range === k ? colors.inkLine : 'transparent' }}>
                   <T w="semibold" size={13} color={range === k ? '#fff' : '#A1A1AA'}>{l}</T>
                 </Pressable>
@@ -182,36 +184,36 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
             </View>
           </Card>
 
-          {!coach ? <Button title="سجّل وزنك وقياساتك" kind="accent" icon={<Ionicons name="add-circle" size={20} color="#fff" />} onPress={() => setSheet(true)} /> : (
-            <Button title="تسجيل قياس للمشترك" kind="light" icon={<Ionicons name="add" size={20} color={colors.text} />} onPress={() => setSheet(true)} />
+          {!coach ? <Button title={tr('سجّل وزنك وقياساتك')} kind="accent" icon={<Ionicons name="add-circle" size={20} color="#fff" />} onPress={() => setSheet(true)} /> : (
+            <Button title={tr('تسجيل قياس للمشترك')} kind="light" icon={<Ionicons name="add" size={20} color={colors.text} />} onPress={() => setSheet(true)} />
           )}
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Card style={{ flex: 1, gap: 2 }}>
-              <T size={12} color={colors.muted}>وزن البداية</T>
+              <T size={12} color={colors.muted}>{tr('وزن البداية')}</T>
               <T w="bold" size={22}>{n1(startW)}</T>
             </Card>
             <Card style={{ flex: 1, gap: 2 }}>
-              <T size={12} color={colors.muted}>الطول</T>
+              <T size={12} color={colors.muted}>{tr('الطول')}</T>
               <T w="bold" size={22}>{data.height ? n1(data.height) : '—'}</T>
             </Card>
             <Card style={{ flex: 1, gap: 2 }}>
-              <T size={12} color={colors.muted}>مؤشر الكتلة</T>
+              <T size={12} color={colors.muted}>{tr('مؤشر الكتلة')}</T>
               <T w="bold" size={22}>{bmi ? n1(bmi) : '—'}</T>
             </Card>
           </View>
 
-          {MEASURES.some(([k]) => firstOf(k)) ? (
+          {MEASURES().some(([k]) => firstOf(k)) ? (
             <Card style={{ gap: 4 }}>
-              <T w="semibold" size={16} style={{ marginBottom: 4 }}>القياسات</T>
-              {MEASURES.filter(([k]) => firstOf(k)).map(([k, l, u], i) => {
+              <T w="semibold" size={16} style={{ marginBottom: 4 }}>{tr('القياسات')}</T>
+              {MEASURES().filter(([k]) => firstOf(k)).map(([k, l, u], i) => {
                 const a = firstOf(k)![k] as number, b = lastOf(k)![k] as number;
                 const d = Math.round((b - a) * 10) / 10;
                 return (
                   <View key={k} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
                     <T size={15} style={{ flex: 1 }}>{l}</T>
                     <T size={13} color={colors.faint} style={{ width: 64, textAlign: 'center' }}>{n1(a)}</T>
-                    <Ionicons name="arrow-back" size={14} color={colors.faint} />
+                    <Ionicons name={chev.next === 'chevron-back' ? 'arrow-back' : 'arrow-forward'} size={14} color={colors.faint} />
                     <T w="semibold" size={15} style={{ width: 64, textAlign: 'center' }}>{n1(b)} {u}</T>
                     <T w="semibold" size={13} color={d < 0 ? colors.success : d > 0 ? colors.warn : colors.muted} style={{ width: 54, textAlign: 'left' }}>{d === 0 ? '—' : (d < 0 ? '−' : '+') + n1(Math.abs(d))}</T>
                   </View>
@@ -223,9 +225,9 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
           {weights.length ? (
             <Card style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <T w="semibold" size={16}>سجل التقدّم</T>
+                <T w="semibold" size={16}>{tr('سجل التقدّم')}</T>
                 <View style={{ flexDirection: 'row', backgroundColor: colors.bg, borderRadius: 10, padding: 3 }}>
-                  {([['week', 'أسبوعي'], ['month', 'شهري']] as const).map(([k, l]) => (
+                  {([['week', tr('أسبوعي')], ['month', tr('شهري')]] as const).map(([k, l]) => (
                     <Pressable key={k} onPress={() => setPeriod(k)} accessibilityRole="button" accessibilityState={{ selected: period === k }} style={{ paddingHorizontal: 12, height: 28, borderRadius: 8, justifyContent: 'center', backgroundColor: period === k ? colors.card : 'transparent' }}>
                       <T w="semibold" size={12} color={period === k ? colors.text : colors.muted}>{l}</T>
                     </Pressable>
@@ -233,11 +235,11 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
                 </View>
               </View>
               {periods.map((p, i) => {
-                const label = period === 'month' ? (() => { const [y, m] = p.key.split('-'); return `${MONTHS[Number(m) - 1]} ${arNum(y)}`; })() : `أسبوع ${fmtDate(Number(p.key) - 3 * 3600000)}`;
+                const label = period === 'month' ? (() => { const [y, m] = p.key.split('-'); return `${months()[Number(m) - 1]} ${arNum(y)}`; })() : tr('أسبوع {0}', fmtDate(Number(p.key) - 3 * 3600000));
                 return (
                   <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
                     <T size={14} style={{ flex: 1 }}>{label}</T>
-                    <T w="semibold" size={15}>{n1(p.avg)} كغم</T>
+                    <T w="semibold" size={15}>{tr('{0} كغم', n1(p.avg))}</T>
                     <T w="semibold" size={13} color={p.diff === null || p.diff === 0 ? colors.muted : p.diff < 0 ? colors.success : colors.warn} style={{ width: 60, textAlign: 'left' }}>
                       {p.diff === null ? '' : p.diff === 0 ? '—' : (p.diff < 0 ? '−' : '+') + n1(Math.abs(p.diff))}
                     </T>
@@ -249,11 +251,11 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
 
           <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <T w="semibold" size={16}>صور التقدّم</T>
+              <T w="semibold" size={16}>{tr('صور التقدّم')}</T>
               {photos.length >= 2 ? (
                 <Pressable onPress={() => router.push({ pathname: '/compare', params: coach ? { memberId } : {} })} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="git-compare-outline" size={16} color={colors.accent} />
-                  <T w="semibold" size={14} color={colors.accent}>قارن قبل وبعد</T>
+                  <T w="semibold" size={14} color={colors.accent}>{tr('قارن قبل وبعد')}</T>
                 </Pressable>
               ) : null}
             </View>
@@ -266,23 +268,23 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
                   </Pressable>
                 ))}
               </View>
-            ) : <T size={14} color={colors.muted}>{coach ? 'ما أرسل صور بعد.' : 'أرسل صورك للمدرب من المحادثة (أمام، جانب، خلف) وتتجمع هنا للمقارنة.'}</T>}
+            ) : <T size={14} color={colors.muted}>{coach ? tr('ما أرسل صور بعد.') : tr('أرسل صورك للمدرب من المحادثة (أمام، جانب، خلف) وتتجمع هنا للمقارنة.')}</T>}
           </Card>
 
           {items.length ? (
             <Card style={{ gap: 2 }}>
-              <T w="semibold" size={16} style={{ marginBottom: 4 }}>كل التسجيلات</T>
+              <T w="semibold" size={16} style={{ marginBottom: 4 }}>{tr('كل التسجيلات')}</T>
               {[...items].reverse().slice(0, 30).map((c, i) => (
                 <Pressable key={c.id} onLongPress={() => del(c)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line, gap: 8 }}>
                   <T size={13} color={colors.muted} style={{ width: 92 }}>{fmtDate(c.at, true)}</T>
-                  <T w="semibold" size={14} style={{ flex: 1 }} numberOfLines={1}>{[c.weight !== null ? n1(c.weight) + ' كغم' : null, c.waist !== null ? 'خصر ' + n1(c.waist) : null, c.note || null].filter(Boolean).join(' · ')}</T>
-                  {c.addedBy === 'coach' ? <T size={11} color={colors.accent}>المدرب</T> : null}
+                  <T w="semibold" size={14} style={{ flex: 1 }} numberOfLines={1}>{[c.weight !== null ? n1(c.weight) + tr(' كغم') : null, c.waist !== null ? tr('خصر ') + n1(c.waist) : null, c.note || null].filter(Boolean).join(' · ')}</T>
+                  {c.addedBy === 'coach' ? <T size={11} color={colors.accent}>{tr('المدرب')}</T> : null}
                 </Pressable>
               ))}
-              <T size={11} color={colors.faint} style={{ marginTop: 4 }}>للحذف: اضغط مطوّلاً على التسجيل</T>
+              <T size={11} color={colors.faint} style={{ marginTop: 4 }}>{tr('للحذف: اضغط مطوّلاً على التسجيل')}</T>
             </Card>
           ) : (
-            <Empty title="ابدأ تسجيل تقدّمك" body="سجّل وزنك مرة بالأسبوع على الأقل حتى تشوف الرسم البياني ويتابعك المدرب." />
+            <Empty title={tr('ابدأ تسجيل تقدّمك')} body={tr('سجّل وزنك مرة بالأسبوع على الأقل حتى تشوف الرسم البياني ويتابعك المدرب.')} />
           )}
         </>
       )}

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { api } from '../api';
 import { realtime } from '../realtime';
 import { RTCPeerConnection, RTCSessionDescription, RTCIceCandidate, mediaDevices, audio } from './webrtc';
+import { tr } from '../i18n';
 
 export type CallStatus = 'preparing' | 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'failed' | 'ended';
 export type CallState = {
@@ -67,7 +68,7 @@ export class CallSession {
       this.set({ local: stream });
       return stream;
     } catch (e: any) {
-      this.set({ status: 'failed', error: 'اسمح للتطبيق باستخدام ' + (this.video ? 'الكاميرا والمايكروفون' : 'المايكروفون') + ' من الإعدادات' });
+      this.set({ status: 'failed', error: tr('اسمح للتطبيق باستخدام ') + (this.video ? tr('الكاميرا والمايكروفون') : tr('المايكروفون')) + tr(' من الإعدادات') });
       throw e;
     }
   }
@@ -170,7 +171,7 @@ export class CallSession {
   // إعادة الربط إذا تغيّرت الشبكة (مثلاً من واي فاي لبيانات)
   private async restart() {
     if (this.closed || !this.pc) return;
-    if (this.restarts >= 3) { this.set({ status: 'failed', error: 'انقطع الاتصال' }); return; }
+    if (this.restarts >= 3) { this.set({ status: 'failed', error: tr('انقطع الاتصال') }); return; }
     this.restarts++;
     this.set({ status: 'reconnecting' });
     if (this.role === 'caller') {

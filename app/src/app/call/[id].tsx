@@ -14,8 +14,9 @@ import { audio } from '@/lib/rtc/webrtc';
 import { colors, fmtDuration, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { StatusBar } from 'expo-status-bar';
+import { tr } from '@/lib/i18n';
 
-const ENDED: Record<string, string> = { ended: 'انتهت المكالمة', declined: 'المكالمة مرفوضة', missed: 'ما أحد رد', cancelled: 'أُلغيت المكالمة' };
+const ENDED = (): Record<string, string> => ({ ended: tr('انتهت المكالمة'), declined: tr('المكالمة مرفوضة'), missed: tr('ما أحد رد'), cancelled: tr('أُلغيت المكالمة') });
 
 function Ctl({ icon, label, on = true, danger, onPress, big, hangup }: { icon: any; label: string; on?: boolean; danger?: boolean; onPress: () => void; big?: boolean; hangup?: boolean }) {
   useTheme();
@@ -49,7 +50,7 @@ export default function CallScreen() {
   const closing = useRef(false);
   const video = (call?.kind || kindParam) !== 'audio';
   const status = call?.status || 'ringing';
-  const peer = isCoach ? String(call?.memberName || name || 'المشترك') : me?.coach?.name || 'المدرب';
+  const peer = isCoach ? String(call?.memberName || name || tr('المشترك')) : me?.coach?.name || tr('المدرب');
   const peerAvatar = isCoach ? call?.avatarUrl || null : me?.coach?.avatarUrl;
   // مين بدأ المكالمة؟ (المدرب أو المشترك). المدرب يبقى دائماً هو اللي يرسل عرض WebRTC
   const initiator = (call?.caller || 'coach') === (isCoach ? 'coach' : 'member');
@@ -160,9 +161,9 @@ export default function CallScreen() {
   const elapsed = call?.answeredAt && status === 'answered' ? (now - call.answeredAt) / 1000 : 0;
   const statusText = error ? error
     : rtc?.status === 'failed' && rtc.error ? rtc.error
-    : status === 'ringing' ? (initiator ? 'يرن…' : video ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة')
-    : status === 'answered' ? (rtc?.status === 'connected' ? fmtDuration(elapsed) : rtc?.status === 'reconnecting' ? 'إعادة الاتصال…' : 'جارٍ الربط…')
-    : ENDED[status] || '';
+    : status === 'ringing' ? (initiator ? tr('يرن…') : video ? tr('مكالمة فيديو واردة') : tr('مكالمة صوتية واردة'))
+    : status === 'answered' ? (rtc?.status === 'connected' ? fmtDuration(elapsed) : rtc?.status === 'reconnecting' ? tr('إعادة الاتصال…') : tr('جارٍ الربط…'))
+    : ENDED()[status] || '';
 
   const showRemoteVideo = !!(video && connected && rtc?.remote && rtc.peerCam);
   const showLocalBig = !!(video && !connected && rtc?.local && rtc.cam);
@@ -178,12 +179,12 @@ export default function CallScreen() {
       {/* صوت الطرف الثاني بالمكالمة الصوتية أو لما كاميرته مطفأة (على الويب يحتاج عنصر للتشغيل) */}
       {connected && rtc?.remote && !showRemoteVideo ? <VideoStream stream={rtc.remote} style={{ width: 1, height: 1, opacity: 0, position: 'absolute' }} /> : null}
 
-      {canHide ? <Pressable style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} onPress={() => setChrome((v) => !v)} accessibilityLabel={showChrome ? 'إخفاء الأزرار' : 'إظهار الأزرار'} /> : null}
+      {canHide ? <Pressable style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} onPress={() => setChrome((v) => !v)} accessibilityLabel={showChrome ? tr('إخفاء الأزرار') : tr('إظهار الأزرار')} /> : null}
       <View pointerEvents="box-none" style={{ flex: 1, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28, alignItems: 'center' }}>
         <Animated.View pointerEvents={showChrome ? 'box-none' : 'none'} style={{ opacity: fade, alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
           <Ionicons name="lock-closed" size={12} color="#A1A1AA" />
-          <T size={13} color="#D4D4D8">{video ? 'مكالمة فيديو' : 'مكالمة صوتية'} · عراق فيت</T>
+          <T size={13} color="#D4D4D8">{tr('{0} · عراق فيت', video ? tr('مكالمة فيديو') : tr('مكالمة صوتية'))}</T>
         </View>
 
         {!showRemoteVideo ? (
@@ -193,20 +194,20 @@ export default function CallScreen() {
             </View>
             <T w="bold" size={30} color="#fff">{peer}</T>
             <T size={16} color={connected ? colors.online : '#D4D4D8'} accessibilityLiveRegion="polite">{statusText}</T>
-            {connected && video && !rtc?.peerCam ? <T size={13} color="#A1A1AA">الكاميرا مطفأة عند {isCoach ? 'المشترك' : 'المدرب'}</T> : null}
-            {connected && rtc && !rtc.peerMic ? <T size={13} color="#A1A1AA">المايك مكتوم عند {isCoach ? 'المشترك' : 'المدرب'}</T> : null}
+            {connected && video && !rtc?.peerCam ? <T size={13} color="#A1A1AA">{tr('الكاميرا مطفأة عند {0}', isCoach ? tr('المشترك') : tr('المدرب'))}</T> : null}
+            {connected && rtc && !rtc.peerMic ? <T size={13} color="#A1A1AA">{tr('المايك مكتوم عند {0}', isCoach ? tr('المشترك') : tr('المدرب'))}</T> : null}
           </View>
         ) : (
           <View style={{ marginTop: 14, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>
             <T w="semibold" size={17} color="#fff">{peer}</T>
-            <T size={13} color="#E4E4E7">{statusText}{rtc && !rtc.peerMic ? ' · المايك مكتوم' : ''}</T>
+            <T size={13} color="#E4E4E7">{statusText}{rtc && !rtc.peerMic ? tr(' · المايك مكتوم') : ''}</T>
           </View>
         )}
         </Animated.View>
 
         {/* صورتي الصغيرة */}
         {video && connected && small && (swap || rtc?.cam) ? (
-          <Pressable onPress={() => setSwap((v) => !v)} accessibilityRole="button" accessibilityLabel="تبديل الصورة"
+          <Pressable onPress={() => setSwap((v) => !v)} accessibilityRole="button" accessibilityLabel={tr('تبديل الصورة')}
             style={{ position: 'absolute', top: insets.top + 70, ...dir.end(16), width: 108, height: 152, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' }}>
             <VideoStream stream={small} muted={!swap} mirror={!swap && rtc?.front} style={{ flex: 1 }} />
           </Pressable>
@@ -215,25 +216,25 @@ export default function CallScreen() {
         <Animated.View pointerEvents={showChrome ? 'box-none' : 'none'} style={{ marginTop: 'auto', width: '100%', paddingHorizontal: 18, gap: 22, opacity: fade }}>
           {status === 'ringing' && !initiator ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-              <Ctl icon="call" hangup label="رفض" danger big onPress={() => hangup('decline')} />
+              <Ctl icon="call" hangup label={tr('رفض')} danger big onPress={() => hangup('decline')} />
               <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
-                <Pressable onPress={answer} accessibilityRole="button" accessibilityLabel="رد"
+                <Pressable onPress={answer} accessibilityRole="button" accessibilityLabel={tr('رد')}
                   style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <Ionicons name={video ? 'videocam' : 'call'} size={32} color="#fff" />
                 </Pressable>
-                <T size={12} color="#D4D4D8">رد</T>
+                <T size={12} color="#D4D4D8">{tr('رد')}</T>
               </View>
             </View>
           ) : ['ringing', 'answered'].includes(status) && s ? (
             <>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 28, paddingVertical: 14 }}>
-                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? 'المايك' : 'مكتوم'} on={!!rtc?.mic} onPress={() => s.toggleMic()} />
-                {video ? <Ctl icon={rtc?.cam ? 'videocam' : 'videocam-off'} label={rtc?.cam ? 'الكاميرا' : 'مطفأة'} on={!!rtc?.cam} onPress={() => s.toggleCam()} /> : null}
-                {video ? <Ctl icon="camera-reverse" label="قلب" onPress={() => s.flipCamera()} /> : null}
-                <Ctl icon={rtc?.speaker ? 'volume-high' : 'volume-low'} label={rtc?.speaker ? 'سماعة خارجية' : 'السماعة'} on={!rtc?.speaker} onPress={() => s.toggleSpeaker()} />
+                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? tr('المايك') : tr('مكتوم')} on={!!rtc?.mic} onPress={() => s.toggleMic()} />
+                {video ? <Ctl icon={rtc?.cam ? 'videocam' : 'videocam-off'} label={rtc?.cam ? tr('الكاميرا') : tr('مطفأة')} on={!!rtc?.cam} onPress={() => s.toggleCam()} /> : null}
+                {video ? <Ctl icon="camera-reverse" label={tr('قلب')} onPress={() => s.flipCamera()} /> : null}
+                <Ctl icon={rtc?.speaker ? 'volume-high' : 'volume-low'} label={rtc?.speaker ? tr('سماعة خارجية') : tr('السماعة')} on={!rtc?.speaker} onPress={() => s.toggleSpeaker()} />
               </View>
               <View style={{ alignItems: 'center' }}>
-                <Ctl icon="call" hangup label={status === 'ringing' ? 'إلغاء' : 'إنهاء'} danger big onPress={() => hangup('end')} />
+                <Ctl icon="call" hangup label={status === 'ringing' ? tr('إلغاء') : tr('إنهاء')} danger big onPress={() => hangup('end')} />
               </View>
             </>
           ) : null}

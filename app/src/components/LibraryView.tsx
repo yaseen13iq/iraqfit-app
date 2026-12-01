@@ -8,6 +8,7 @@ import { T, Chip, Empty, inputStyle } from './ui';
 import { api, type Exercise } from '@/lib/api';
 import { colors, arNum, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 
 export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
@@ -20,13 +21,13 @@ export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
         {ex.hasVideo ? (
           <View style={{ position: 'absolute', bottom: 8, ...dir.end(8), flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
             <Ionicons name="play" size={11} color="#fff" />
-            <T size={11} color="#fff">فيديو</T>
+            <T size={11} color="#fff">{tr('فيديو')}</T>
           </View>
         ) : null}
       </View>
       <View style={{ padding: 10, gap: 1 }}>
         <T w="semibold" size={14} numberOfLines={1}>{ex.name}</T>
-        <T size={12} color={colors.muted} numberOfLines={1}>{ex.sets || ex.type}</T>
+        <T size={12} color={colors.muted} numberOfLines={1}>{ex.sets || tr(ex.type)}</T>
       </View>
     </Pressable>
   );
@@ -65,25 +66,25 @@ export function LibraryView({ coach, top = 0, header }: { coach?: boolean; top?:
       <View style={{ paddingHorizontal: 18 }}>{header}</View>
       <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
         <Ionicons name="search" size={18} color={colors.faint} />
-        <TextInput value={q} onChangeText={setQ} placeholder="ابحث عن تمرين" placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel="بحث بالتمارين" />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('ابحث عن تمرين')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel={tr('بحث بالتمارين')} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-        <Chip label="كل العضلات" active={!muscle} onPress={() => setMuscle(null)} />
+        <Chip label={tr('كل العضلات')} active={!muscle} onPress={() => setMuscle(null)} />
         {(data?.muscles || []).map((m) => {
           const n = data!.items.filter((e) => e.muscle === m).length;
-          return n || coach ? <Chip key={m} label={m} count={n ? arNum(n) : undefined} active={muscle === m} onPress={() => setMuscle(muscle === m ? null : m)} /> : null;
+          return n || coach ? <Chip key={m} label={tr(m)} count={n ? arNum(n) : undefined} active={muscle === m} onPress={() => setMuscle(muscle === m ? null : m)} /> : null;
         })}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-        {(data?.types || []).map((t) => <Chip key={t} tone="accent" label={t} active={type === t} onPress={() => setType(type === t ? null : t)} />)}
+        {(data?.types || []).map((t) => <Chip key={t} tone="accent" label={tr(t)} active={type === t} onPress={() => setType(type === t ? null : t)} />)}
       </ScrollView>
-      {!data ? (error ? <Empty title="ما قدرنا نحمّل المكتبة" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
-        <Empty title={data.items.length ? 'ما في نتائج' : coach ? 'المكتبة فاضية' : 'المكتبة قريباً'} body={data.items.length ? undefined : coach ? 'أضف أول تمرين مع فيديو الشرح، وصنّفه حسب العضلة.' : 'المدرب راح يضيف فيديوهات شرح التمارين هنا.'} />
+      {!data ? (error ? <Empty title={tr('ما قدرنا نحمّل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+        <Empty title={data.items.length ? tr('ما في نتائج') : coach ? tr('المكتبة فاضية') : tr('المكتبة قريباً')} body={data.items.length ? undefined : coach ? tr('أضف أول تمرين مع فيديو الشرح، وصنّفه حسب العضلة.') : tr('المدرب راح يضيف فيديوهات شرح التمارين هنا.')} />
       ) : groups.map(([m, items]) => (
         <View key={m} style={{ gap: 10, paddingHorizontal: 18 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <T w="bold" size={20}>{m}</T>
-            <T size={13} color={colors.muted}>{arNum(items.length)} تمرين</T>
+            <T w="bold" size={20}>{tr(m)}</T>
+            <T size={13} color={colors.muted}>{tr('{0} تمرين', arNum(items.length))}</T>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {items.map((e) => <ExerciseTile key={e.id} ex={e} width={tileW} />)}

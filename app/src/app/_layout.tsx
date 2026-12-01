@@ -1,6 +1,6 @@
 // الهيكل الرئيسي: الخطوط، حالة الدخول، فتح الإشعارات والمكالمات
 import React, { useEffect } from 'react';
-import { I18nManager, Platform, View, ActivityIndicator } from 'react-native';
+import { Platform, View, ActivityIndicator } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,17 +10,10 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
 import { colors } from '@/lib/theme';
 import { ThemeProvider, useTheme } from '@/lib/appearance';
-
-if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  document.documentElement.dir = 'rtl';
-  document.documentElement.lang = 'ar';
-} else {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true);
-}
+import { tr } from '@/lib/i18n';
 
 function Gate() {
-  useTheme();
+  const { rtl } = useTheme();
   const { ready, me, refresh } = useSession();
   const segments = useSegments();
 
@@ -28,7 +21,7 @@ function Gate() {
   useEffect(() => {
     if (!ready) return;
     const first = segments[0] as string | undefined;
-    const publicRoute = first === 'welcome' || first === 'coach-login' || first === 'invite';
+    const publicRoute = first === 'welcome' || first === 'coach-login' || first === 'invite' || (!me && first === 'language');
     if (!me) {
       if (!publicRoute) router.replace('/welcome');
     } else if (me.role === 'coach') {
@@ -42,7 +35,7 @@ function Gate() {
   const role = me?.role;
   useEffect(() => realtime.on((ev) => {
     if (ev.type === 'call.incoming' && role) {
-      router.push({ pathname: '/call/[id]', params: { id: ev.call.id, kind: ev.call.kind, ...(role === 'coach' ? { name: ev.call.memberName || 'مشترك' } : {}) } });
+      router.push({ pathname: '/call/[id]', params: { id: ev.call.id, kind: ev.call.kind, ...(role === 'coach' ? { name: ev.call.memberName || tr('مشترك') } : {}) } });
     } else if (ev.type === 'permissions') refresh();
   }), [role, refresh]);
 
@@ -68,7 +61,7 @@ function Gate() {
     return <View style={{ flex: 1, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View>;
   }
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_left' }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: rtl ? 'slide_from_left' : 'slide_from_right' }}>
       <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
       <Stack.Screen name="member" options={{ animation: 'fade' }} />
       <Stack.Screen name="coach" options={{ animation: 'fade' }} />
@@ -79,19 +72,22 @@ function Gate() {
 }
 
 export default function Root() {
+  useTheme();
   return <ThemeProvider><App /></ThemeProvider>;
 }
 
 function App() {
-  const { scheme } = useTheme();
+  const { scheme, rtl } = useTheme();
   const [loaded] = useFonts({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.night }} />;
   return (
     <SafeAreaProvider>
+      <View style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr' }}>
       <SessionProvider>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Gate />
       </SessionProvider>
+      </View>
     </SafeAreaProvider>
   );
 }

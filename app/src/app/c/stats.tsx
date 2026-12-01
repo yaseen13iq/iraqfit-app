@@ -8,8 +8,9 @@ import { T, Card, Empty } from '@/components/ui';
 import { api } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr, monthsShort } from '@/lib/i18n';
 
-const MONTHS = ['كانون2', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين1', 'تشرين2', 'كانون1'];
+
 const num = (n: number) => arNum(n.toLocaleString('en-US')).replace(/,/g, ',');
 
 export default function Stats() {
@@ -26,33 +27,33 @@ export default function Stats() {
   const diff = s ? s.active - prev : 0;
   const avg = s?.avgResponseMinutes;
   const kpis = s ? [
-    { l: 'متوسط وقت ردّك', v: avg === null ? '—' : avg < 60 ? `${arNum(avg)} د` : `${arNum(Math.round(avg / 6) / 10).replace('.', '.')} س`, n: 'آخر 30 يوم' },
-    { l: 'نسبة التجديد', v: s.renewal.rate === null ? '—' : `${arNum(s.renewal.rate)}%`, n: s.renewal.ended ? `${arNum(s.renewal.renewed)} من ${arNum(s.renewal.ended)} جدّدوا` : 'آخر 90 يوم' },
-    { l: 'الرسائل', v: num(s.messages.total), n: `منها ${num(s.messages.audio)} بصمة` },
-    { l: 'المكالمات', v: num(s.calls.count), n: s.calls.minutes >= 60 ? `${arNum(Math.round(s.calls.minutes / 60))} ساعة` : `${arNum(s.calls.minutes)} دقيقة` }
+    { l: tr('متوسط وقت ردّك'), v: avg === null ? '—' : avg < 60 ? tr('{0} د', arNum(avg)) : tr('{0} س', arNum(Math.round(avg / 6) / 10).replace('.', '.')), n: tr('آخر 30 يوم') },
+    { l: tr('نسبة التجديد'), v: s.renewal.rate === null ? '—' : `${arNum(s.renewal.rate)}%`, n: s.renewal.ended ? tr('{0} من {1} جدّدوا', arNum(s.renewal.renewed), arNum(s.renewal.ended)) : tr('آخر 90 يوم') },
+    { l: tr('الرسائل'), v: num(s.messages.total), n: tr('منها {0} بصمة', num(s.messages.audio)) },
+    { l: tr('المكالمات'), v: num(s.calls.count), n: s.calls.minutes >= 60 ? tr('{0} ساعة', arNum(Math.round(s.calls.minutes / 60))) : tr('{0} دقيقة', arNum(s.calls.minutes)) }
   ] : [];
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <View>
-        <BackLink label="المزيد" fallback="/coach/more" />
+        <BackLink label={tr('المزيد')} fallback="/coach/more" />
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <T w="bold" size={32} style={{ lineHeight: 44 }}>الإحصائيات</T>
-          <T size={13} color={colors.muted}>آخر 30 يوماً</T>
+          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('الإحصائيات')}</T>
+          <T size={13} color={colors.muted}>{tr('آخر 30 يوماً')}</T>
         </View>
       </View>
-      {!s ? (error ? <Empty title="ما قدرنا نحمّل الإحصائيات" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!s ? (error ? <Empty title={tr('ما قدرنا نحمّل الإحصائيات')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <>
           <Card dark style={{ gap: 16, padding: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <T size={14} color="#A1A1AA">المشتركون الفعّالون</T>
+                <T size={14} color="#A1A1AA">{tr('المشتركون الفعّالون')}</T>
                 <T w="bold" size={48} color="#fff" style={{ lineHeight: 62 }}>{arNum(s.active)}</T>
               </View>
               {diff !== 0 ? (
                 <View style={{ backgroundColor: diff > 0 ? 'rgba(31,157,85,0.18)' : 'rgba(217,45,32,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-                  <T w="semibold" size={13} color={diff > 0 ? '#4ADE80' : '#F87171'}>{diff > 0 ? '+' : '−'}{arNum(Math.abs(diff))} هذا الشهر</T>
+                  <T w="semibold" size={13} color={diff > 0 ? '#4ADE80' : '#F87171'}>{tr('{0}{1} هذا الشهر', diff > 0 ? '+' : '−', arNum(Math.abs(diff)))}</T>
                 </View>
               ) : null}
             </View>
@@ -64,7 +65,7 @@ export default function Stats() {
                   <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
                     <T w="semibold" size={11} color={last ? '#fff' : '#71717A'}>{arNum(m.active)}</T>
                     <View style={{ width: '100%', height: Math.max(4, Math.round((m.active / max) * 70)), borderRadius: 8, backgroundColor: last ? colors.accent : colors.inkLine }} />
-                    <T size={11} color="#A1A1AA">{last ? 'الآن' : MONTHS[d.getUTCMonth()]}</T>
+                    <T size={11} color="#A1A1AA">{last ? tr('الآن') : monthsShort()[d.getUTCMonth()]}</T>
                   </View>
                 );
               })}

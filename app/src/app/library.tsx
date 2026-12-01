@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LibraryView } from '@/components/LibraryView';
 import { T } from '@/components/ui';
-import { colors } from '@/lib/theme';
+import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function Library() {
   useTheme();
@@ -16,11 +17,11 @@ export default function Library() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8 }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, alignSelf: 'flex-start' }}>
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
-          <T size={16} color={colors.accent}>رجوع</T>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>{tr('رجوع')}</T>
         </Pressable>
       </View>
-      <LibraryView header={<T w="bold" size={30} style={{ lineHeight: 42 }}>مكتبة التمارين</T>} />
+      <LibraryView header={<T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('مكتبة التمارين')}</T>} />
     </View>
   );
 }

@@ -1,11 +1,13 @@
 // زر الاتصال عند المشترك: اتصال صوتي الآن، فيديو الآن، أو تحديد موعد
 import React from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { T } from './ui';
-import { colors } from '@/lib/theme';
+import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 function Row({ icon, mci, title, sub, onPress, onClose, color = colors.accent }: { icon?: any; mci?: any; title: string; sub: string; onPress: () => void; onClose: () => void; color?: string }) {
   useTheme();
@@ -19,7 +21,7 @@ function Row({ icon, mci, title, sub, onPress, onClose, color = colors.accent }:
       <T w="semibold" size={16}>{title}</T>
       <T size={13} color={colors.muted}>{sub}</T>
     </View>
-    <Ionicons name="chevron-back" size={18} color={colors.faint} />
+    <Ionicons name={chev.next} size={18} color={colors.faint} />
   </Pressable>
   );
 }
@@ -34,19 +36,19 @@ export function CallChoiceSheet({ visible, canCall, coachName, onClose, onCall, 
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 14, paddingBottom: 18 + insets.bottom, gap: 8 }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle, marginBottom: 4 }} />
-        <T w="bold" size={18} style={{ textAlign: 'center' }}>الاتصال بـ{coachName}</T>
+        <T w="bold" size={18} style={{ textAlign: 'center' }}>{tr('الاتصال بـ{0}', coachName)}</T>
         {canCall ? (
           <>
-            <Row onClose={onClose} icon="call" title="اتصال صوتي الآن" sub="مكالمة مباشرة ترن عند المدرب" color={colors.success} onPress={() => onCall('audio')} />
-            <Row onClose={onClose} icon="videocam" title="مكالمة فيديو الآن" sub="شوفوا بعض مباشرة" color={colors.success} onPress={() => onCall('video')} />
+            <Row onClose={onClose} icon="call" title={tr('اتصال صوتي الآن')} sub={tr('مكالمة مباشرة ترن عند المدرب')} color={colors.success} onPress={() => onCall('audio')} />
+            <Row onClose={onClose} icon="videocam" title={tr('مكالمة فيديو الآن')} sub={tr('شوفوا بعض مباشرة')} color={colors.success} onPress={() => onCall('video')} />
           </>
         ) : (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: colors.warnSoft, borderRadius: 16, padding: 12 }}>
             <Ionicons name="information-circle" size={20} color={colors.warn} />
-            <T size={13} color={colors.warn} style={{ flex: 1 }}>الاتصال المباشر مقفول حالياً من المدرب، تقدر تحجز موعد مكالمة.</T>
+            <T size={13} color={colors.warn} style={{ flex: 1 }}>{tr('الاتصال المباشر مقفول حالياً من المدرب، تقدر تحجز موعد مكالمة.')}</T>
           </View>
         )}
-        <Row onClose={onClose} mci="calendar-clock" title="تحديد موعد مكالمة" sub="اختر اليوم والوقت المناسب لك" onPress={onSchedule} />
+        <Row onClose={onClose} mci="calendar-clock" title={tr('تحديد موعد مكالمة')} sub={tr('اختر اليوم والوقت المناسب لك')} onPress={onSchedule} />
       </View>
     </Modal>
   );

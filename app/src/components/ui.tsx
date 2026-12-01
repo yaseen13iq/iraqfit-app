@@ -3,12 +3,13 @@ import React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextProps, View, ViewStyle, StyleProp, TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { colors, fonts, radius, initial, dir } from '@/lib/theme';
+import { isRTL } from '@/lib/i18n';
 import { useTheme } from '@/lib/appearance';
 
 type W = 'regular' | 'medium' | 'semibold' | 'bold';
 export function T({ w = 'regular', size = 16, color = colors.text, style, ...p }: TextProps & { w?: W; size?: number; color?: string }) {
   useTheme();
-  return <Text {...p} style={[{ fontFamily: fonts[w], fontSize: size, color, lineHeight: Math.round(size * 1.6), writingDirection: 'rtl' }, style]} />;
+  return <Text {...p} style={[{ fontFamily: fonts[w], fontSize: size, color, lineHeight: Math.round(size * 1.6), writingDirection: isRTL() ? 'rtl' : 'ltr' }, style]} />;
 }
 
 export function Card({ style, children, dark }: { style?: StyleProp<ViewStyle>; children: React.ReactNode; dark?: boolean }) {
@@ -97,6 +98,9 @@ export const s = StyleSheet.create({
 // بالويب نشيل إطار التركيز الأسود ونخلي الحقل يصغر داخل الصف
 // لون النص يُقرأ وقت الرسم (getter) حتى يتبع الوضع الداكن
 export const inputStyle: TextStyle = Object.defineProperty(
-  { fontFamily: fonts.regular, fontSize: 16, writingDirection: 'rtl', minWidth: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) },
+  Object.defineProperty(
+    { fontFamily: fonts.regular, fontSize: 16, minWidth: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) },
+    'writingDirection', { get: () => (isRTL() ? 'rtl' : 'ltr'), enumerable: true }
+  ),
   'color', { get: () => colors.text, enumerable: true }
 );

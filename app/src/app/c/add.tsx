@@ -11,6 +11,7 @@ import { InviteCard } from '@/components/InviteCard';
 import { api } from '@/lib/api';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function AddMember() {
   useTheme();
@@ -43,10 +44,10 @@ export default function AddMember() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: Platform.OS === 'ios' ? 14 : insets.top + 10, paddingHorizontal: 18, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View>
-          <T w="semibold" size={13} color={colors.accent}>الخطوة {step === 1 ? '1' : '2'} من 2</T>
-          <T w="bold" size={24} style={{ lineHeight: 34 }}>{step === 1 ? 'إضافة مشترك' : `تمت إضافة ${f.name.split(' ')[0]}`}</T>
+          <T w="semibold" size={13} color={colors.accent}>{tr('الخطوة {0} من 2', step === 1 ? '1' : '2')}</T>
+          <T w="bold" size={24} style={{ lineHeight: 34 }}>{step === 1 ? tr('إضافة مشترك') : tr('تمت إضافة {0}', f.name.split(' ')[0])}</T>
         </View>
-        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="إغلاق" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={close} accessibilityRole="button" accessibilityLabel={tr('إغلاق')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={22} color={colors.text} />
         </Pressable>
       </View>
@@ -54,13 +55,13 @@ export default function AddMember() {
         <ScrollView contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
           <MemberForm value={f} onChange={setF} />
           <View style={{ gap: 10 }}>
-            <T w="semibold" size={13} color={colors.label}>الباقة</T>
+            <T w="semibold" size={13} color={colors.label}>{tr('الباقة')}</T>
             <PlanPicker value={plan} onChange={setPlan} />
           </View>
           <View style={{ gap: 10 }}>
-            <T w="semibold" size={13} color={colors.label}>بداية الاشتراك</T>
+            <T w="semibold" size={13} color={colors.label}>{tr('بداية الاشتراك')}</T>
             <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 14, padding: 4 }}>
-              {([['today', 'يبدأ اليوم'], ['existing', 'مشترك حالي (عنده أيام باقية)']] as const).map(([k, l]) => (
+              {([['today', tr('يبدأ اليوم')], ['existing', tr('مشترك حالي (عنده أيام باقية)')]] as const).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setStarted(k)} style={{ flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: started === k ? colors.card : 'transparent', paddingHorizontal: 6 }}>
                   <T w="semibold" size={13} color={started === k ? colors.text : colors.muted} style={{ textAlign: 'center' }}>{l}</T>
                 </Pressable>
@@ -68,22 +69,22 @@ export default function AddMember() {
             </View>
             {started === 'existing' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <T size={15}>باقي له</T>
+                <T size={15}>{tr('باقي له')}</T>
                 <View style={{ flex: 1 }}>
                   <MemberDays value={daysLeft} onChange={setDaysLeft} />
                 </View>
-                <T size={15}>يوم</T>
+                <T size={15}>{tr('يوم')}</T>
               </View>
             ) : null}
           </View>
           {error ? <T size={14} color={colors.danger}>{error}</T> : null}
-          <Button title="إضافة وإنشاء كود الدعوة" onPress={save} loading={busy} disabled={!f.name.trim() || (started === 'existing' && !daysLeft)} />
+          <Button title={tr('إضافة وإنشاء كود الدعوة')} onPress={save} loading={busy} disabled={!f.name.trim() || (started === 'existing' && !daysLeft)} />
         </ScrollView>
       ) : result ? (
         <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
           <InviteCard name={f.name} code={result.code} expiresAt={result.expiresAt} />
-          <Button title="فتح المحادثة" kind="light" onPress={() => router.replace({ pathname: '/c/chat/[id]', params: { id: result.id, name: f.name } })} />
-          <Button title="إضافة مشترك آخر" kind="ghost" onPress={() => { setF(emptyMember); setDaysLeft(''); setResult(null); setStep(1); }} />
+          <Button title={tr('فتح المحادثة')} kind="light" onPress={() => router.replace({ pathname: '/c/chat/[id]', params: { id: result.id, name: f.name } })} />
+          <Button title={tr('إضافة مشترك آخر')} kind="ghost" onPress={() => { setF(emptyMember); setDaysLeft(''); setResult(null); setStep(1); }} />
         </ScrollView>
       ) : null}
     </KeyboardAvoidingView>
@@ -92,6 +93,6 @@ export default function AddMember() {
 
 function MemberDays({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   useTheme();
-  return <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" placeholder="مثال 45" placeholderTextColor={colors.faint}
-    style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} accessibilityLabel="الأيام الباقية" />;
+  return <TextInput value={value} onChangeText={onChange} keyboardType="number-pad" placeholder={tr('مثال 45')} placeholderTextColor={colors.faint}
+    style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} accessibilityLabel={tr('الأيام الباقية')} />;
 }

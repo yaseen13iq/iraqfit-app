@@ -7,6 +7,7 @@ import { useSession } from '@/lib/session';
 import { cleanCode } from '@/lib/code';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function InviteLink() {
   useTheme();
@@ -14,7 +15,7 @@ export default function InviteLink() {
   const { me, redeem } = useSession();
   const [failed, setFailed] = useState<string | null>(null);
   const clean = cleanCode(String(code || ''));
-  const error = clean.length !== 6 ? 'رابط الدعوة غير صحيح' : failed;
+  const error = clean.length !== 6 ? tr('رابط الدعوة غير صحيح') : failed;
 
   useEffect(() => {
     if (me || clean.length !== 6) return;
@@ -26,12 +27,12 @@ export default function InviteLink() {
       {error ? (
         <>
           <T w="semibold" size={18} style={{ textAlign: 'center' }}>{error}</T>
-          <Button title="إدخال الكود يدوياً" onPress={() => router.replace('/welcome')} style={{ alignSelf: 'stretch' }} />
+          <Button title={tr('إدخال الكود يدوياً')} onPress={() => router.replace('/welcome')} style={{ alignSelf: 'stretch' }} />
         </>
       ) : (
         <>
           <ActivityIndicator color={colors.accent} />
-          <T size={15} color={colors.muted}>جاري تفعيل حسابك…</T>
+          <T size={15} color={colors.muted}>{tr('جاري تفعيل حسابك…')}</T>
         </>
       )}
     </View>

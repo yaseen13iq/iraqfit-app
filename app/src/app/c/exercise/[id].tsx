@@ -11,8 +11,9 @@ import { T, Card, Button, inputStyle } from '@/components/ui';
 import { api, uploadAvatar, uploadLarge, newUploadHandle, type Exercise, type UploadHandle } from '@/lib/api';
 import { videoThumb } from '@/lib/media';
 import { confirm, notice } from '@/lib/confirm';
-import { colors, fmtSize, arNum } from '@/lib/theme';
+import { colors, fmtSize, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 function Pills({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   useTheme();
@@ -21,7 +22,7 @@ return (
     {items.map((m) => (
       <Pressable key={m} onPress={() => onChange(m)} accessibilityRole="radio" accessibilityState={{ selected: value === m }}
         style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: value === m ? colors.strong : colors.card }}>
-        <T w="semibold" size={14} color={value === m ? colors.onStrong : colors.text}>{m}</T>
+        <T w="semibold" size={14} color={value === m ? colors.onStrong : colors.text}>{tr(m)}</T>
       </Pressable>
     ))}
   </View>
@@ -51,12 +52,12 @@ export default function ExerciseEditor() {
 
   useEffect(() => {
     api<any>('/exercises').then((r) => setMeta({ muscles: r.muscles, types: r.types })).catch(() => {});
-    if (!isNew) api<Exercise>(`/exercises/${id}`).then((e) => { setEx(e); setF({ name: e.name, muscle: e.muscle, type: e.type, sets: e.sets, description: e.description || '' }); }).catch((e) => notice('ما انفتح', e.message));
+    if (!isNew) api<Exercise>(`/exercises/${id}`).then((e) => { setEx(e); setF({ name: e.name, muscle: e.muscle, type: e.type, sets: e.sets, description: e.description || '' }); }).catch((e) => notice(tr('ما انفتح'), e.message));
   }, [id, isNew]);
 
   // نحفظ البيانات أولاً (حتى يصير عندنا رقم للتمرين قبل رفع الفيديو)
   const ensureSaved = async (): Promise<Exercise | null> => {
-    if (!f.name.trim()) { notice('اكتب اسم التمرين أولاً'); return null; }
+    if (!f.name.trim()) { notice(tr('اكتب اسم التمرين أولاً')); return null; }
     const body = { ...f, uploadId: pendingRef.current || undefined };
     const e = ex
       ? await api<Exercise>(`/coach/exercises/${ex.id}`, { method: 'PATCH', body })
@@ -68,20 +69,20 @@ export default function ExerciseEditor() {
 
   const save = async () => {
     setBusy(true);
-    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice('ما انحفظ', e.message); } finally { setBusy(false); }
+    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
   };
 
   const pickVideo = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { notice('الصلاحية مطلوبة', 'فعّل الوصول للصور والفيديو من الإعدادات'); return; }
+    if (!perm.granted) { notice(tr('الصلاحية مطلوبة'), tr('فعّل الوصول للصور والفيديو من الإعدادات')); return; }
     // بالآيفون نحوّل الفيديو لـ 1080p حتى يصغر حجمه ويرفع أسرع (فيديو 4K يصير أصغر بكثير)
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1, videoMaxDuration: 600, videoExportPreset: ImagePicker.VideoExportPreset.H264_1920x1080 });
     if (r.canceled || !r.assets?.length) return;
     const a = r.assets[0];
     let size = a.fileSize || 0;
     if (!size) { try { size = (await (await fetch(a.uri)).blob()).size; } catch {} }
-    if (!size) { notice('ما قدرنا نقرأ حجم الفيديو'); return; }
-    if (size > 1024 * 1024 * 1024) { notice('الفيديو كبير', 'أقصى حجم 1 قيقا'); return; }
+    if (!size) { notice(tr('ما قدرنا نقرأ حجم الفيديو')); return; }
+    if (size > 1024 * 1024 * 1024) { notice(tr('الفيديو كبير'), tr('أقصى حجم 1 قيقا')); return; }
     // إذا كان في رفع قديم ما انحفظ نمسحه
     handle.current?.cancel();
     if (pendingRef.current) { api(`/coach/uploads/${pendingRef.current}`, { method: 'DELETE' }).catch(() => {}); pendingRef.current = null; setPendingUpload(null); }
@@ -98,7 +99,7 @@ export default function ExerciseEditor() {
       else { setEx(out); setLocal(null); }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {
-      if (e.code !== 'cancelled' && !h.cancelled) { notice('ما انرفع الفيديو', e.message); setLocal(null); }
+      if (e.code !== 'cancelled' && !h.cancelled) { notice(tr('ما انرفع الفيديو'), e.message); setLocal(null); }
     } finally { if (handle.current === h) { handle.current = null; setProgress(null); } }
   };
   const cancelUpload = () => {
@@ -124,12 +125,12 @@ export default function ExerciseEditor() {
       if (!e) return;
       const out = await uploadAvatar(`/coach/exercises/${e.id}/cover`, r.assets[0].uri, r.assets[0].mimeType || 'image/jpeg');
       setEx({ ...e, coverUrl: (out as any).coverUrl });
-    } catch (e: any) { notice('ما انرفعت الصورة', e.message); }
+    } catch (e: any) { notice(tr('ما انرفعت الصورة'), e.message); }
   };
 
   const remove = async () => {
-    if (!ex || !(await confirm('حذف التمرين', 'ينحذف الفيديو ويختفي من جداول المشتركين.', 'حذف', true))) return;
-    await api(`/coach/exercises/${ex.id}`, { method: 'DELETE' }).catch((e) => notice('ما انحذف', e.message));
+    if (!ex || !(await confirm(tr('حذف التمرين'), tr('ينحذف الفيديو ويختفي من جداول المشتركين.'), tr('حذف'), true))) return;
+    await api(`/coach/exercises/${ex.id}`, { method: 'DELETE' }).catch((e) => notice(tr('ما انحذف'), e.message));
     router.replace('/coach/library');
   };
 
@@ -137,13 +138,13 @@ export default function ExerciseEditor() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/coach/library'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
-          <T size={16} color={colors.accent}>المكتبة</T>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>{tr('المكتبة')}</T>
         </Pressable>
       </View>
       {!meta || (!isNew && !ex) ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 16 }} keyboardShouldPersistTaps="handled">
-          <T w="bold" size={28} style={{ lineHeight: 40 }}>{isNew && !ex ? 'تمرين جديد' : 'تعديل التمرين'}</T>
+          <T w="bold" size={28} style={{ lineHeight: 40 }}>{isNew && !ex ? tr('تمرين جديد') : tr('تعديل التمرين')}</T>
 
           <Card style={{ gap: 12 }}>
             {local ? (
@@ -163,9 +164,9 @@ export default function ExerciseEditor() {
                 </View>
               ) : null}
               <View style={{ flex: 1 }}>
-                <T w="semibold" size={16}>فيديو الشرح</T>
+                <T w="semibold" size={16}>{tr('فيديو الشرح')}</T>
                 <T size={13} color={colors.muted}>
-                  {progress !== null ? `جاري الرفع… ${fmtSize(local?.size)} · تقدر تكمل الكتابة` : pendingUpload ? `انرفع ✓ · ${fmtSize(local?.size)} · اكتب الاسم واحفظ` : ex?.hasVideo ? `مرفوع · ${fmtSize(ex.videoSize)}` : 'ابدأ بالفيديو، ويرفع وأنت تكتب التفاصيل'}
+                  {progress !== null ? tr('جاري الرفع… {0} · تقدر تكمل الكتابة', fmtSize(local?.size)) : pendingUpload ? tr('انرفع ✓ · {0} · اكتب الاسم واحفظ', fmtSize(local?.size)) : ex?.hasVideo ? tr('مرفوع · {0}', fmtSize(ex.videoSize)) : tr('ابدأ بالفيديو، ويرفع وأنت تكتب التفاصيل')}
                 </T>
               </View>
             </View>
@@ -174,15 +175,15 @@ export default function ExerciseEditor() {
                 <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.bg, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.max(3, progress * 100)}%`, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
                 </View>
-                <Button title="إلغاء الرفع" kind="danger" onPress={cancelUpload} />
+                <Button title={tr('إلغاء الرفع')} kind="danger" onPress={cancelUpload} />
               </>
             ) : pendingUpload ? (
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button title="تبديل الفيديو" kind="light" style={{ flex: 1, backgroundColor: colors.bg }} onPress={pickVideo} />
-                <Button title="إزالة" kind="danger" style={{ flex: 1 }} onPress={removePending} />
+                <Button title={tr('تبديل الفيديو')} kind="light" style={{ flex: 1, backgroundColor: colors.bg }} onPress={pickVideo} />
+                <Button title={tr('إزالة')} kind="danger" style={{ flex: 1 }} onPress={removePending} />
               </View>
             ) : (
-              <Button title={ex?.hasVideo ? 'تبديل الفيديو' : 'اختيار فيديو'} kind={ex?.hasVideo ? 'light' : 'accent'} style={ex?.hasVideo ? { backgroundColor: colors.bg } : undefined} onPress={pickVideo} />
+              <Button title={ex?.hasVideo ? tr('تبديل الفيديو') : tr('اختيار فيديو')} kind={ex?.hasVideo ? 'light' : 'accent'} style={ex?.hasVideo ? { backgroundColor: colors.bg } : undefined} onPress={pickVideo} />
             )}
           </Card>
 
@@ -190,35 +191,35 @@ export default function ExerciseEditor() {
             {ex?.coverUrl ? <Image source={{ uri: ex.coverUrl }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
               <Ionicons name="image" size={16} color="#fff" />
-              <T w="semibold" size={13} color="#fff">{ex?.coverUrl ? 'تغيير صورة الغلاف' : 'صورة غلاف (اختياري)'}</T>
+              <T w="semibold" size={13} color="#fff">{ex?.coverUrl ? tr('تغيير صورة الغلاف') : tr('صورة غلاف (اختياري)')}</T>
             </View>
           </Pressable>
 
           <View style={{ gap: 6 }}>
-            <T w="semibold" size={13} color={colors.label}>اسم التمرين *</T>
-            <TextInput value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="مثال: بنش برس بالبار" placeholderTextColor={colors.faint} maxLength={80}
+            <T w="semibold" size={13} color={colors.label}>{tr('اسم التمرين *')}</T>
+            <TextInput value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder={tr('مثال: بنش برس بالبار')} placeholderTextColor={colors.faint} maxLength={80}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 50 }]} />
           </View>
           <View style={{ gap: 8 }}>
-            <T w="semibold" size={13} color={colors.label}>العضلة</T>
+            <T w="semibold" size={13} color={colors.label}>{tr('العضلة')}</T>
             <Pills items={meta.muscles} value={f.muscle} onChange={(v) => setF({ ...f, muscle: v })} />
           </View>
           <View style={{ gap: 8 }}>
-            <T w="semibold" size={13} color={colors.label}>نوع التمرين</T>
+            <T w="semibold" size={13} color={colors.label}>{tr('نوع التمرين')}</T>
             <Pills items={meta.types} value={f.type} onChange={(v) => setF({ ...f, type: v })} />
           </View>
           <View style={{ gap: 6 }}>
-            <T w="semibold" size={13} color={colors.label}>المجموعات والتكرار</T>
-            <TextInput value={f.sets} onChangeText={(v) => setF({ ...f, sets: v })} placeholder="مثال: 4 × 8-12" placeholderTextColor={colors.faint} maxLength={80}
+            <T w="semibold" size={13} color={colors.label}>{tr('المجموعات والتكرار')}</T>
+            <TextInput value={f.sets} onChangeText={(v) => setF({ ...f, sets: v })} placeholder={tr('مثال: 4 × 8-12')} placeholderTextColor={colors.faint} maxLength={80}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, height: 50 }]} />
           </View>
           <View style={{ gap: 6 }}>
-            <T w="semibold" size={13} color={colors.label}>طريقة الأداء والملاحظات</T>
-            <TextInput value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline placeholder="الوضعية، التنفس، الأخطاء الشائعة…" placeholderTextColor={colors.faint} maxLength={3000}
+            <T w="semibold" size={13} color={colors.label}>{tr('طريقة الأداء والملاحظات')}</T>
+            <TextInput value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline placeholder={tr('الوضعية، التنفس، الأخطاء الشائعة…')} placeholderTextColor={colors.faint} maxLength={3000}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, padding: 14, minHeight: 130, textAlignVertical: 'top' }]} />
           </View>
-          <Button title={progress !== null ? `انتظر يكمل رفع الفيديو… ${arNum(Math.round(progress * 100))}%` : 'حفظ'} onPress={save} loading={busy} disabled={!f.name.trim() || progress !== null} />
-          {ex ? <Button title="حذف التمرين" kind="danger" onPress={remove} /> : null}
+          <Button title={progress !== null ? tr('انتظر يكمل رفع الفيديو… {0}%', arNum(Math.round(progress * 100))) : tr('حفظ')} onPress={save} loading={busy} disabled={!f.name.trim() || progress !== null} />
+          {ex ? <Button title={tr('حذف التمرين')} kind="danger" onPress={remove} /> : null}
         </ScrollView>
       )}
     </KeyboardAvoidingView>

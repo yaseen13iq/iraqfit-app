@@ -10,6 +10,7 @@ import { TagPill } from './TagPill';
 import { colors, arNum, fmtRelative } from '@/lib/theme';
 import type { InboxItem } from '@/lib/api';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 const ACTION_W = 74;
 const OPEN = ACTION_W * 3;
@@ -51,16 +52,16 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flag = item.flags[0];
-  const flagText = flag ? (flag.type === 'expiring' ? (flag.days === 0 ? 'ينتهي اليوم' : `ينتهي بعد ${arNum(flag.days || 0)} يوم`) : flag.type === 'expired' ? 'الاشتراك منتهي' : `ساكت من ${arNum(flag.days || 0)} أيام`) : null;
+  const flagText = flag ? (flag.type === 'expiring' ? (flag.days === 0 ? tr('ينتهي اليوم') : tr('ينتهي بعد {0} يوم', arNum(flag.days || 0))) : flag.type === 'expired' ? tr('الاشتراك منتهي') : tr('ساكت من {0} أيام', arNum(flag.days || 0))) : null;
   const flagColor = flag?.type === 'expired' ? colors.danger : flag?.type === 'expiring' ? colors.warn : colors.muted;
   const act = (fn: (i: InboxItem) => void) => () => { settle(0); setTimeout(() => fn(item), 150); };
 
   return (
     <View style={{ overflow: 'hidden' }}>
       <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, flexDirection: 'row', direction: 'ltr' }}>
-        <Btn bg={colors.danger} icon="trash" label="حذف" onPress={act(actions.remove)} />
-        <Btn bg="#F59E0B" icon={item.muted ? 'notifications' : 'notifications-off'} label={item.muted ? 'إلغاء الكتم' : 'كتم'} onPress={act(actions.mute)} />
-        <Btn bg={colors.accent} mci={item.pinned ? 'pin-off' : 'pin'} label={item.pinned ? 'إلغاء' : 'تثبيت'} onPress={act(actions.pin)} />
+        <Btn bg={colors.danger} icon="trash" label={tr('حذف')} onPress={act(actions.remove)} />
+        <Btn bg="#F59E0B" icon={item.muted ? 'notifications' : 'notifications-off'} label={item.muted ? tr('إلغاء الكتم') : tr('كتم')} onPress={act(actions.mute)} />
+        <Btn bg={colors.accent} mci={item.pinned ? 'pin-off' : 'pin'} label={item.pinned ? tr('إلغاء') : tr('تثبيت')} onPress={act(actions.pin)} />
       </View>
       <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: item.pinned ? colors.pinnedBg : colors.bg }}>
         <Pressable onPress={() => (base.current !== 0 ? settle(0) : router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } }))}
@@ -72,13 +73,13 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
               <T w={item.unread ? 'bold' : 'semibold'} size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</T>
               {item.muted ? <Ionicons name="volume-mute" size={14} color={colors.faint} /> : null}
               {item.tags.slice(0, 1).map((t) => <TagPill key={t} tag={t} />)}
-              {item.isNew ? <View style={{ backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 8 }}><T w="semibold" size={11} color={colors.accent} style={{ lineHeight: 19 }}>جديد</T></View> : null}
+              {item.isNew ? <View style={{ backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 8 }}><T w="semibold" size={11} color={colors.accent} style={{ lineHeight: 19 }}>{tr('جديد')}</T></View> : null}
               <View style={{ flex: 1 }} />
               <T size={12} color={item.unread && !item.muted ? colors.accent : colors.faint}>{item.lastMessageAt ? fmtRelative(item.lastMessageAt) : ''}</T>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T size={14} color={item.unread ? colors.text2 : colors.muted} numberOfLines={1} style={{ flex: 1 }}>
-                {item.preview ? (item.lastFromCoach ? 'أنت: ' : '') + item.preview : 'لا توجد رسائل'}
+                {item.preview ? (item.lastFromCoach ? tr('أنت: ') : '') + tr(item.preview) : tr('لا توجد رسائل')}
               </T>
               {item.pinned && !item.unread ? <MaterialCommunityIcons name="pin" size={16} color={colors.faint} style={{ transform: [{ rotate: '45deg' }] }} /> : null}
               {item.unread ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: item.muted ? '#A1A1AA' : colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T w="bold" size={12} color="#fff" style={{ lineHeight: 18 }}>{arNum(item.unread)}</T></View> : null}

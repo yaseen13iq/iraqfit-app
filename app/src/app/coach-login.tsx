@@ -7,8 +7,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { T, Button, inputStyle } from '@/components/ui';
 import { LogoMark } from '@/components/Logo';
 import { useSession } from '@/lib/session';
-import { colors } from '@/lib/theme';
+import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function CoachLogin() {
   useTheme();
@@ -28,28 +29,28 @@ export default function CoachLogin() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ flex: 1, paddingTop: insets.top + 10, paddingHorizontal: 24, paddingBottom: insets.bottom + 24 }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} accessibilityLabel="رجوع" style={{ width: 44, height: 44, justifyContent: 'center' }}>
-          <Ionicons name="chevron-forward" size={28} color={colors.text} />
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} accessibilityLabel={tr('رجوع')} style={{ width: 44, height: 44, justifyContent: 'center' }}>
+          <Ionicons name={chev.back} size={28} color={colors.text} />
         </Pressable>
         <View style={{ marginTop: 24, gap: 14 }}>
           <LogoMark size={52} />
-          <T w="bold" size={30} style={{ lineHeight: 42 }}>دخول المدرب</T>
-          <T size={15} color={colors.muted}>هذا الدخول خاص بحساب المدرب. المشترك يدخل بكود الدعوة.</T>
+          <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('دخول المدرب')}</T>
+          <T size={15} color={colors.muted}>{tr('هذا الدخول خاص بحساب المدرب. المشترك يدخل بكود الدعوة.')}</T>
         </View>
         <View style={{ marginTop: 28, gap: 10 }}>
-          <T w="semibold" size={13} color={colors.label}>كلمة السر</T>
+          <T w="semibold" size={13} color={colors.label}>{tr('كلمة السر')}</T>
           <View style={{ height: 60, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : 'transparent', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 }}>
             <TextInput value={pw} onChangeText={(v) => { setPw(v); setError(null); }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false}
-              autoComplete="password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" accessibilityLabel="كلمة السر"
+              autoComplete="password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" accessibilityLabel={tr('كلمة السر')}
               style={[inputStyle, { flex: 1, fontSize: 18, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }]} />
-            <Pressable onPress={() => setShow((v) => !v)} accessibilityLabel={show ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'} hitSlop={10}>
+            <Pressable onPress={() => setShow((v) => !v)} accessibilityLabel={show ? tr('إخفاء كلمة السر') : tr('إظهار كلمة السر')} hitSlop={10}>
               <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
             </Pressable>
           </View>
           {error ? <T size={14} color={colors.danger}>{error}</T> : null}
         </View>
         <View style={{ marginTop: 'auto' }}>
-          <Button title="دخول" onPress={submit} loading={busy} disabled={!pw} style={{ height: 58 }} />
+          <Button title={tr('دخول')} onPress={submit} loading={busy} disabled={!pw} style={{ height: 58 }} />
         </View>
       </View>
     </KeyboardAvoidingView>

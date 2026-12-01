@@ -11,6 +11,7 @@ import { RequestCallSheet } from '@/components/RequestCallSheet';
 import { Avatar } from '@/components/ui';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function MemberChat() {
   useTheme();
@@ -28,18 +29,18 @@ export default function MemberChat() {
     <ChatView
       mode="member"
       memberId={me.id}
-      pinnedLabel="مثبّت من المدرب"
+      pinnedLabel={tr('مثبّت من المدرب')}
       disabled={!canWrite}
-      disabledText={st === 'paused' ? 'اشتراكك موقوف مؤقتاً. تقدر تقرأ الرسائل، والكتابة ترجع بعد التفعيل.' : 'انتهى اشتراكك. تقدر تقرأ المحادثة، وللتجديد تواصل مع المدرب.'}
-      onCallBack={canWrite && me.permissions?.canCall !== false ? (k) => memberCallConfirm(k, me.coach?.name || 'المدرب') : undefined}
+      disabledText={st === 'paused' ? tr('اشتراكك موقوف مؤقتاً. تقدر تقرأ الرسائل، والكتابة ترجع بعد التفعيل.') : tr('انتهى اشتراكك. تقدر تقرأ المحادثة، وللتجديد تواصل مع المدرب.')}
+      onCallBack={canWrite && me.permissions?.canCall !== false ? (k) => memberCallConfirm(k, me.coach?.name || tr('المدرب')) : undefined}
       header={({ openSearch, typing }) => (
-        <ChatHeader title={me.coach?.name || 'المدرب'} subtitle={presenceText(presence, typing) || 'المدرب'} subtitleColor={typing || online ? colors.success : colors.muted}
+        <ChatHeader title={me.coach?.name || tr('المدرب')} subtitle={presenceText(presence, typing) || tr('المدرب')} subtitleColor={typing || online ? colors.success : colors.muted}
           avatar={<Avatar name={me.coach?.name} uri={me.coach?.avatarUrl} size={40} bg={colors.accent} color="#fff" online={online} />}
           right={
             <View style={{ flexDirection: 'row' }}>
-              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel="بحث بالمحادثة" style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
+              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث بالمحادثة')} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
               {canWrite ? (
-                <Pressable onPress={() => setChoice(true)} accessibilityRole="button" accessibilityLabel="اتصال بالمدرب" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => setChoice(true)} accessibilityRole="button" accessibilityLabel={tr('اتصال بالمدرب')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="call-outline" size={23} color={colors.accent} />
                 </Pressable>
               ) : null}
@@ -48,7 +49,7 @@ export default function MemberChat() {
       )}
     />
     <RequestCallSheet visible={request} onClose={() => setRequest(false)} />
-    <CallChoiceSheet visible={choice} canCall={me.permissions?.canCall !== false} coachName={me.coach?.name || 'المدرب'} onClose={() => setChoice(false)}
+    <CallChoiceSheet visible={choice} canCall={me.permissions?.canCall !== false} coachName={me.coach?.name || tr('المدرب')} onClose={() => setChoice(false)}
       onCall={(k) => memberCall(k)} onSchedule={() => setRequest(true)} />
     </>
   );

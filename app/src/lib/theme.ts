@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { tr, months, weekdays, isRTL, setWhenFormatter } from './i18n';
 
 // هوية التطبيق: نفس هوية صفحة التطبيق app.iraqfit.com
 // فاتح وداكن. «colors» كائن واحد تتبدّل قيمه حسب الوضع (lib/appearance.tsx يبدّله ويعيد رسم الشاشات)
@@ -101,13 +102,11 @@ export const radius = { sm: 12, md: 18, lg: 24, xl: 28, pill: 999 };
 // الأرقام بالإنجليزي (123) بكل التطبيق، والتواريخ بأسماء الأشهر العراقية
 export const arNum = (n: number | string) => String(n);
 
-const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
-const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const baghdad = (t: number) => new Date(t + 3 * 3600000);
 
 export function fmtDate(t: number, withYear = false) {
   const d = baghdad(t);
-  return `${arNum(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}${withYear ? ' ' + arNum(d.getUTCFullYear()) : ''}`;
+  return `${arNum(d.getUTCDate())} ${months()[d.getUTCMonth()]}${withYear ? ' ' + arNum(d.getUTCFullYear()) : ''}`;
 }
 export function fmtTime(t: number) {
   const d = baghdad(t);
@@ -115,21 +114,21 @@ export function fmtTime(t: number) {
   const m = d.getUTCMinutes();
   const pm = h >= 12;
   h = h % 12 || 12;
-  return `${arNum(h)}:${arNum(String(m).padStart(2, '0'))} ${pm ? 'م' : 'ص'}`;
+  return `${arNum(h)}:${arNum(String(m).padStart(2, '0'))} ${pm ? tr('م') : tr('ص')}`;
 }
 export function fmtDay(t: number) {
   const d = baghdad(t);
-  return `${DAYS[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}`;
+  return `${weekdays()[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${months()[d.getUTCMonth()]}`;
 }
 export function fmtRelative(t: number) {
   const diff = Date.now() - t;
-  if (diff < 60000) return 'الآن';
-  if (diff < 3600000) return `قبل ${arNum(Math.floor(diff / 60000))} د`;
+  if (diff < 60000) return tr('الآن');
+  if (diff < 3600000) return tr('قبل {0} د', arNum(Math.floor(diff / 60000)));
   const today = baghdad(Date.now());
   const d = baghdad(t);
   if (d.toDateString() === today.toDateString()) return fmtTime(t);
-  if (diff < 2 * 86400000 && today.getUTCDate() - d.getUTCDate() === 1) return 'أمس';
-  if (diff < 7 * 86400000) return DAYS[d.getUTCDay()];
+  if (diff < 2 * 86400000 && today.getUTCDate() - d.getUTCDate() === 1) return tr('أمس');
+  if (diff < 7 * 86400000) return weekdays()[d.getUTCDay()];
   return fmtDate(t);
 }
 export function fmtDuration(sec: number) {
@@ -142,25 +141,34 @@ export function fmtDuration(sec: number) {
 }
 export function fmtSize(bytes?: number) {
   if (!bytes) return '';
-  if (bytes < 1024 * 1024) return `${arNum(Math.max(1, Math.round(bytes / 1024)))} ك.ب`;
-  return `${arNum((bytes / 1024 / 1024).toFixed(1)).replace('.', '.')} م.ب`;
+  if (bytes < 1024 * 1024) return tr('{0} ك.ب', arNum(Math.max(1, Math.round(bytes / 1024))));
+  return tr('{0} م.ب', arNum((bytes / 1024 / 1024).toFixed(1)));
 }
 export function greeting() {
   const h = baghdad(Date.now()).getUTCHours();
-  return h < 12 ? 'صباح الخير' : 'مساء الخير';
+  return h < 12 ? tr('صباح الخير') : tr('مساء الخير');
 }
 export const initial = (name?: string) => (name || '؟').trim().charAt(0);
 
 // الاتجاهات: على الموبايل نستخدم start/end (تتبع RTL)، وعلى الويب right/left لأن الويب ما يقلبها
+// وبالإنكليزي (من اليسار لليمين) تنقلب
 const WEB = Platform.OS === 'web';
 export const dir = {
-  start: (n: number) => (WEB ? { right: n } : { start: n }),
-  end: (n: number) => (WEB ? { left: n } : { end: n }),
-  bottomStart: (n: number) => (WEB ? { borderBottomRightRadius: n } : { borderBottomStartRadius: n }),
-  bottomEnd: (n: number) => (WEB ? { borderBottomLeftRadius: n } : { borderBottomEndRadius: n })
+  start: (n: number) => (WEB ? (isRTL() ? { right: n } : { left: n }) : { start: n }),
+  end: (n: number) => (WEB ? (isRTL() ? { left: n } : { right: n }) : { end: n }),
+  bottomStart: (n: number) => (WEB ? (isRTL() ? { borderBottomRightRadius: n } : { borderBottomLeftRadius: n }) : { borderBottomStartRadius: n }),
+  bottomEnd: (n: number) => (WEB ? (isRTL() ? { borderBottomLeftRadius: n } : { borderBottomRightRadius: n }) : { borderBottomEndRadius: n })
 };
+// أيقونات الاتجاه: «رجوع» و«التالي» تنقلب حسب اللغة
+export const chev = {
+  get back() { return isRTL() ? 'chevron-forward' : 'chevron-back'; },
+  get next() { return isRTL() ? 'chevron-back' : 'chevron-forward'; }
+} as { readonly back: 'chevron-forward' | 'chevron-back'; readonly next: 'chevron-forward' | 'chevron-back' };
 // داخل صندوق اتجاهه من اليسار لليمين (مثل مقارنة الصور): يسار حقيقي على الويب والموبايل
 export const ltr = {
   left: (n: number) => (WEB ? { left: n } : { start: n }),
   right: (n: number) => (WEB ? { right: n } : { end: n })
 };
+
+// تاريخ ووقت الموعد بنصوص الخادم المترجمة
+setWhenFormatter((t) => `${fmtDay(t)} · ${fmtTime(t)}`);

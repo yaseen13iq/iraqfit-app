@@ -8,10 +8,11 @@ import { T, Avatar, Empty, Chip } from '@/components/ui';
 import { api, type Call } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { startCall } from '@/lib/startCall';
-import { colors, fmtDuration, fmtRelative, arNum } from '@/lib/theme';
+import { colors, fmtDuration, fmtRelative, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
-const LABEL: Record<string, string> = { ended: 'مكتملة', missed: 'فائتة', cancelled: 'فائتة', declined: 'مرفوضة', answered: 'جارية', ringing: 'ترن' };
+const LABEL = (): Record<string, string> => ({ ended: tr('مكتملة'), missed: tr('فائتة'), cancelled: tr('فائتة'), declined: tr('مرفوضة'), answered: tr('جارية'), ringing: tr('ترن') });
 
 export default function CallLog() {
   useTheme();
@@ -29,8 +30,8 @@ export default function CallLog() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8 }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, alignSelf: 'flex-start' }}>
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
-          <T size={16} color={colors.accent}>رجوع</T>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>{tr('رجوع')}</T>
         </Pressable>
       </View>
       <FlatList
@@ -39,19 +40,19 @@ export default function CallLog() {
         contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 24 }}
         ListHeaderComponent={
           <View style={{ gap: 12, paddingBottom: 10 }}>
-            <T w="bold" size={30} style={{ lineHeight: 42 }}>سجل المكالمات</T>
-            {items?.length ? <T size={14} color={colors.muted}>{arNum(items.filter((c) => c.status === 'ended').length)} مكالمة مكتملة · المجموع {fmtDuration(total)}</T> : null}
+            <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('سجل المكالمات')}</T>
+            {items?.length ? <T size={14} color={colors.muted}>{tr('{0} مكالمة مكتملة · المجموع {1}', arNum(items.filter((c) => c.status === 'ended').length), fmtDuration(total))}</T> : null}
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip label="الكل" active={filter === 'all'} onPress={() => setFilter('all')} />
-              <Chip label="الفائتة" active={filter === 'missed'} onPress={() => setFilter('missed')} />
+              <Chip label={tr('الكل')} active={filter === 'all'} onPress={() => setFilter('all')} />
+              <Chip label={tr('الفائتة')} active={filter === 'missed'} onPress={() => setFilter('missed')} />
             </View>
           </View>
         }
-        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : <Empty title="ما في مكالمات" />}
+        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : <Empty title={tr('ما في مكالمات')} />}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.line, marginStart: 60 }} />}
         renderItem={({ item: c }) => {
           const missed = ['missed', 'cancelled', 'declined'].includes(c.status);
-          const name = coach ? c.memberName || 'مشترك' : me?.coach?.name || 'المدرب';
+          const name = coach ? c.memberName || tr('مشترك') : me?.coach?.name || tr('المدرب');
           return (
             <Pressable onPress={coach ? () => startCall(c.memberId, name, c.kind) : undefined} disabled={!coach} accessibilityRole={coach ? 'button' : undefined}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
@@ -60,7 +61,7 @@ export default function CallLog() {
                 <T w="semibold" size={16} color={missed ? colors.danger : colors.text}>{name}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name={c.kind === 'video' ? 'videocam' : 'call'} size={13} color={colors.muted} />
-                  <T size={13} color={colors.muted}>{c.kind === 'video' ? 'فيديو' : 'صوتية'} · {LABEL[c.status] || c.status}{c.duration ? ' · ' + fmtDuration(c.duration) : ''}</T>
+                  <T size={13} color={colors.muted}>{c.kind === 'video' ? tr('فيديو') : tr('صوتية')} · {LABEL()[c.status] || c.status}{c.duration ? ' · ' + fmtDuration(c.duration) : ''}</T>
                 </View>
               </View>
               <T size={12} color={colors.faint}>{fmtRelative(c.createdAt)}</T>

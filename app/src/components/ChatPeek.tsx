@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ قيمة Animated ثابتة عبر useRef */
 // معاينة سريعة للمحادثة بالضغط المطوّل (بدون ما تنقرأ الرسائل)
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { T, Avatar } from './ui';
@@ -9,6 +10,7 @@ import { colors, fmtTime } from '@/lib/theme';
 import { api, type InboxItem, type Message } from '@/lib/api';
 import { kindLabel } from './MessageCards';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 function Act({ icon, mci, label, danger, onPress }: { icon?: any; mci?: any; label: string; danger?: boolean; onPress: () => void }) {
   useTheme();
@@ -51,15 +53,15 @@ export function ChatPeek({ item, onClose, onPin, onMute, onRemove }: { item: Inb
                       <T size={10} color={mine ? 'rgba(255,255,255,0.75)' : colors.faint} style={{ alignSelf: 'flex-end' }}>{fmtTime(m.createdAt)}</T>
                     </View>
                   );
-                }) : <T size={14} color={colors.muted} style={{ textAlign: 'center', marginTop: 30 }}>لا توجد رسائل</T>}
+                }) : <T size={14} color={colors.muted} style={{ textAlign: 'center', marginTop: 30 }}>{tr('لا توجد رسائل')}</T>}
               </ScrollView>
             )}
           </Pressable>
           <View style={{ backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', marginTop: -0.5 }}>
-            <Act icon="chatbubble-outline" label="فتح المحادثة" onPress={go(() => router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } }))} />
-            <Act mci={item.pinned ? 'pin-off-outline' : 'pin-outline'} label={item.pinned ? 'إلغاء التثبيت' : 'تثبيت فوق'} onPress={go(onPin)} />
-            <Act icon={item.muted ? 'notifications-outline' : 'notifications-off-outline'} label={item.muted ? 'إلغاء الكتم' : 'كتم الإشعارات'} onPress={go(onMute)} />
-            <Act icon="trash-outline" label="مسح المحادثة من عندي" danger onPress={go(onRemove)} />
+            <Act icon="chatbubble-outline" label={tr('فتح المحادثة')} onPress={go(() => router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } }))} />
+            <Act mci={item.pinned ? 'pin-off-outline' : 'pin-outline'} label={item.pinned ? tr('إلغاء التثبيت') : tr('تثبيت فوق')} onPress={go(onPin)} />
+            <Act icon={item.muted ? 'notifications-outline' : 'notifications-off-outline'} label={item.muted ? tr('إلغاء الكتم') : tr('كتم الإشعارات')} onPress={go(onMute)} />
+            <Act icon="trash-outline" label={tr('مسح المحادثة من عندي')} danger onPress={go(onRemove)} />
           </View>
         </Animated.View>
       </Pressable>

@@ -6,6 +6,7 @@ import { useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
 import { arNum, colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export default function MemberTabs() {
   useTheme();
@@ -30,12 +31,12 @@ export default function MemberTabs() {
         if (wasChat && route.name !== 'chat') refresh();
       } })}
       tabBar={(p) => <TabBar {...p} badges={{ chat: unread ? arNum(unread) : null }} />}>
-      <Tabs.Screen name="index" options={{ title: 'الرئيسية', tabBarIconName: 'home' } as any} />
-      <Tabs.Screen name="chat" options={{ title: 'المدرب', tabBarIconName: 'chat' } as any} />
-      <Tabs.Screen name="schedule" options={{ title: 'جدولي', tabBarIconName: 'calendar' } as any} />
-      <Tabs.Screen name="progress" options={{ title: 'تقدّمي', tabBarIconName: 'progress' } as any} />
-      <Tabs.Screen name="account" options={{ title: 'حسابي', tabBarIconName: 'account' } as any} />
-      <Tabs.Screen name="files" options={{ title: 'ملفاتي', href: null } as any} />
+      <Tabs.Screen name="index" options={{ title: tr('الرئيسية'), tabBarIconName: 'home' } as any} />
+      <Tabs.Screen name="chat" options={{ title: tr('المدرب'), tabBarIconName: 'chat' } as any} />
+      <Tabs.Screen name="schedule" options={{ title: tr('جدولي'), tabBarIconName: 'calendar' } as any} />
+      <Tabs.Screen name="progress" options={{ title: tr('تقدّمي'), tabBarIconName: 'progress' } as any} />
+      <Tabs.Screen name="account" options={{ title: tr('حسابي'), tabBarIconName: 'account' } as any} />
+      <Tabs.Screen name="files" options={{ title: tr('ملفاتي'), href: null } as any} />
     </Tabs>
   );
 }

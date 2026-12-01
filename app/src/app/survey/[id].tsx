@@ -8,8 +8,9 @@ import { T, Card, Button, Empty, inputStyle } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { notice } from '@/lib/confirm';
-import { colors, arNum, fmtDate } from '@/lib/theme';
+import { colors, arNum, fmtDate, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 type Q = { id: string; type: 'rating' | 'text' | 'choice'; text: string; options?: string[] };
 
@@ -18,13 +19,13 @@ function Results({ id }: { id: string }) {
   const [r, setR] = useState<any>(null);
   useEffect(() => { api(`/coach/surveys/${id}`).then(setR).catch(() => setR(false)); }, [id]);
   if (r === null) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />;
-  if (r === false) return <Empty title="ما قدرنا نحمّل النتائج" />;
+  if (r === false) return <Empty title={tr('ما قدرنا نحمّل النتائج')} />;
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>انرسل لـ</T><T w="bold" size={26}>{arNum(r.sent)}</T></Card>
-        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>جاوبوا</T><T w="bold" size={26}>{arNum(r.responses.length)}</T></Card>
-        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>النسبة</T><T w="bold" size={26}>{r.sent ? arNum(Math.round((r.responses.length / r.sent) * 100)) + '%' : '—'}</T></Card>
+        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('انرسل لـ')}</T><T w="bold" size={26}>{arNum(r.sent)}</T></Card>
+        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('جاوبوا')}</T><T w="bold" size={26}>{arNum(r.responses.length)}</T></Card>
+        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('النسبة')}</T><T w="bold" size={26}>{r.sent ? arNum(Math.round((r.responses.length / r.sent) * 100)) + '%' : '—'}</T></Card>
       </View>
       {r.questions.map((q: Q, i: number) => {
         const sm = r.summary[i];
@@ -35,7 +36,7 @@ function Results({ id }: { id: string }) {
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
                   <T w="bold" size={32} color={colors.accent}>{sm.avg ? arNum(String(sm.avg)).replace('.', '.') : '—'}</T>
-                  <T size={14} color={colors.muted}>من 5 · {arNum(sm.count)} تقييم</T>
+                  <T size={14} color={colors.muted}>{tr('من 5 · {0} تقييم', arNum(sm.count))}</T>
                 </View>
                 {[5, 4, 3, 2, 1].map((n) => (
                   <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -83,35 +84,35 @@ export default function Survey() {
 
   useEffect(() => {
     if (coach) { api<any>(`/coach/surveys/${id}`).then((r) => setTitle(r.title)).catch(() => {}); return; }
-    api<any>(`/surveys/${id}`).then((r) => { setS(r); setTitle(r.title); if (r.answers) { setAnswers(r.answers); setDone(true); } }).catch((e) => notice('ما قدرنا نفتح الاستبيان', e.message));
+    api<any>(`/surveys/${id}`).then((r) => { setS(r); setTitle(r.title); if (r.answers) { setAnswers(r.answers); setDone(true); } }).catch((e) => notice(tr('ما قدرنا نفتح الاستبيان'), e.message));
   }, [id, coach]);
 
   const submit = async () => {
     setBusy(true);
-    try { await api(`/surveys/${id}/responses`, { method: 'POST', body: { answers } }); setDone(true); } catch (e: any) { notice('ما انرسل', e.message); } finally { setBusy(false); }
+    try { await api(`/surveys/${id}/responses`, { method: 'POST', body: { answers } }); setDone(true); } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8 }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6, alignSelf: 'flex-start' }}>
-          <Ionicons name="chevron-forward" size={26} color={colors.accent} />
-          <T size={16} color={colors.accent}>رجوع</T>
+          <Ionicons name={chev.back} size={26} color={colors.accent} />
+          <T size={16} color={colors.accent}>{tr('رجوع')}</T>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View>
-          <T w="semibold" size={13} color={colors.accent}>{coach ? 'نتائج الاستبيان' : 'استبيان من المدرب'}</T>
+          <T w="semibold" size={13} color={colors.accent}>{coach ? tr('نتائج الاستبيان') : tr('استبيان من المدرب')}</T>
           <T w="bold" size={26} style={{ lineHeight: 38 }}>{title}</T>
         </View>
         {coach ? <Results id={String(id)} /> : !s ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : done ? (
           <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 30 }}>
             <Ionicons name="checkmark-circle" size={54} color={colors.success} />
-            <T w="bold" size={20}>شكراً على رأيك</T>
-            <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>إجاباتك وصلت للمدرب وتساعده يطوّر المتابعة.</T>
-            {!s.closed ? <Pressable onPress={() => setDone(false)} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>تعديل الإجابات</T></Pressable> : null}
+            <T w="bold" size={20}>{tr('شكراً على رأيك')}</T>
+            <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('إجاباتك وصلت للمدرب وتساعده يطوّر المتابعة.')}</T>
+            {!s.closed ? <Pressable onPress={() => setDone(false)} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>{tr('تعديل الإجابات')}</T></Pressable> : null}
           </Card>
-        ) : s.closed ? <Empty title="الاستبيان مغلق" /> : (
+        ) : s.closed ? <Empty title={tr('الاستبيان مغلق')} /> : (
           <>
             {s.questions.map((q, i) => (
               <Card key={q.id} style={{ gap: 12 }}>
@@ -119,7 +120,7 @@ export default function Survey() {
                 {q.type === 'rating' ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <Pressable key={n} onPress={() => setAnswers((a) => ({ ...a, [q.id]: n }))} accessibilityRole="radio" accessibilityState={{ selected: answers[q.id] === n }} accessibilityLabel={`${n} من 5`}
+                      <Pressable key={n} onPress={() => setAnswers((a) => ({ ...a, [q.id]: n }))} accessibilityRole="radio" accessibilityState={{ selected: answers[q.id] === n }} accessibilityLabel={tr('{0} من 5', n)}
                         style={{ width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: answers[q.id] >= n ? colors.accent : colors.bg }}>
                         <Ionicons name="star" size={24} color={answers[q.id] >= n ? '#fff' : colors.chevron} />
                       </Pressable>
@@ -136,12 +137,12 @@ export default function Survey() {
                     ))}
                   </View>
                 ) : (
-                  <TextInput value={answers[q.id] || ''} onChangeText={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} multiline placeholder="اكتب رأيك بصراحة" placeholderTextColor={colors.faint}
+                  <TextInput value={answers[q.id] || ''} onChangeText={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} multiline placeholder={tr('اكتب رأيك بصراحة')} placeholderTextColor={colors.faint}
                     style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, padding: 12, minHeight: 90, textAlignVertical: 'top' }]} />
                 )}
               </Card>
             ))}
-            <Button title="إرسال" kind="accent" onPress={submit} loading={busy} disabled={!Object.values(answers).some((v) => v !== '' && v !== undefined)} />
+            <Button title={tr('إرسال')} kind="accent" onPress={submit} loading={busy} disabled={!Object.values(answers).some((v) => v !== '' && v !== undefined)} />
           </>
         )}
       </ScrollView>

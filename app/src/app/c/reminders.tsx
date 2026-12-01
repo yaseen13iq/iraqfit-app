@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 type R = { id: string; memberId: string | null; memberName: string | null; at: number; text: string; done: boolean };
 
@@ -24,7 +25,7 @@ export default function Reminders() {
   const load = useCallback(() => { api<{ items: R[] }>('/coach/reminders').then((r) => setItems(r.items)).catch(() => setItems([])); }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const toggle = async (r: R) => { await api(`/coach/reminders/${r.id}`, { method: 'PATCH', body: { done: !r.done } }).catch(() => {}); load(); };
-  const del = async (r: R) => { if (await confirm('حذف التذكير', r.text, 'حذف', true)) { await api(`/coach/reminders/${r.id}`, { method: 'DELETE' }).catch(() => {}); load(); } };
+  const del = async (r: R) => { if (await confirm(tr('حذف التذكير'), r.text, tr('حذف'), true)) { await api(`/coach/reminders/${r.id}`, { method: 'DELETE' }).catch(() => {}); load(); } };
   const open = (items || []).filter((r) => !r.done);
   const done = (items || []).filter((r) => r.done);
 
@@ -33,17 +34,17 @@ export default function Reminders() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 12 }}>
         <BackLink fallback="/coach/followup" />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <T w="bold" size={30} style={{ lineHeight: 42 }}>تذكيراتي</T>
+          <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('تذكيراتي')}</T>
           <Pressable onPress={() => setSheet(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.strong, borderRadius: 999, height: 40, paddingHorizontal: 14 }}>
             <Ionicons name="add" size={18} color={colors.onStrong} />
-            <T w="semibold" size={14} color={colors.onStrong}>جديد</T>
+            <T w="semibold" size={14} color={colors.onStrong}>{tr('جديد')}</T>
           </Pressable>
         </View>
-        <T size={14} color={colors.muted}>توصلك إشعار بوقتها، وتظهر بلوحة المتابعة.</T>
-        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title="ما عندك تذكيرات" body="مثلاً: «اسأل زينب عن الدورة يوم الخميس» أو «جهّز برنامج مصطفى الجديد»." /> : (
+        <T size={14} color={colors.muted}>{tr('توصلك إشعار بوقتها، وتظهر بلوحة المتابعة.')}</T>
+        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('ما عندك تذكيرات')} body={tr('مثلاً: «اسأل زينب عن الدورة يوم الخميس» أو «جهّز برنامج مصطفى الجديد».')} /> : (
           [open, done].map((list, gi) => list.length ? (
             <Card key={gi} style={{ paddingVertical: 4 }}>
-              {gi === 1 ? <T w="semibold" size={13} color={colors.muted} style={{ paddingTop: 8 }}>تمت</T> : null}
+              {gi === 1 ? <T w="semibold" size={13} color={colors.muted} style={{ paddingTop: 8 }}>{tr('تمت')}</T> : null}
               {list.map((r, i) => (
                 <Pressable key={r.id} onLongPress={() => del(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
                   <Pressable onPress={() => toggle(r)} accessibilityRole="checkbox" accessibilityState={{ checked: r.done }} hitSlop={8}>
@@ -58,7 +59,7 @@ export default function Reminders() {
             </Card>
           ) : null)
         )}
-        {items?.length ? <T size={11} color={colors.faint} style={{ textAlign: 'center' }}>للحذف: اضغط مطوّلاً على التذكير</T> : null}
+        {items?.length ? <T size={11} color={colors.faint} style={{ textAlign: 'center' }}>{tr('للحذف: اضغط مطوّلاً على التذكير')}</T> : null}
       </ScrollView>
       <ReminderSheet visible={sheet} onClose={() => setSheet(false)} onSaved={load} memberId={params.memberId} memberName={params.name} />
     </View>

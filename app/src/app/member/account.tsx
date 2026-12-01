@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtDate, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { LANGS, getLang, tr } from '@/lib/i18n';
 
 const SITE = 'https://app.iraqfit.com';
 
@@ -26,70 +27,71 @@ export default function Account() {
   const sub = me.subscription;
 
   const del = async () => {
-    const ok = await confirm('حذف الحساب نهائياً', 'راح تنحذف محادثتك وكل الصور والملفات ولا يمكن استرجاعها. متأكد؟', 'احذف حسابي', true);
+    const ok = await confirm(tr('حذف الحساب نهائياً'), tr('راح تنحذف محادثتك وكل الصور والملفات ولا يمكن استرجاعها. متأكد؟'), tr('احذف حسابي'), true);
     if (!ok) return;
     setBusy(true);
     try {
       await api('/me', { method: 'DELETE' });
       await logout();
     } catch (e: any) {
-      notice('ما انحذف الحساب', e.message);
+      notice(tr('ما انحذف الحساب'), e.message);
     } finally { setBusy(false); }
   };
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}>
-      <LargeTitle title="حسابي" />
+      <LargeTitle title={tr('حسابي')} />
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
-        <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel="تغيير الصورة الشخصية">
+        <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير الصورة الشخصية')}>
           <Avatar name={me.name} uri={me.avatarUrl} size={80} />
           <View style={{ position: 'absolute', bottom: 0, right: 0, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.card }}>
             <Ionicons name="camera" size={14} color="#fff" />
           </View>
         </Pressable>
         <T w="bold" size={20}>{me.name}</T>
-        <T size={13} color={colors.muted}>مشترك منذ {fmtDate(me.createdAt, true).split(' ').slice(1).join(' ')}</T>
+        <T size={13} color={colors.muted}>{tr('مشترك منذ {0}', fmtDate(me.createdAt, true).split(' ').slice(1).join(' '))}</T>
         {me.instagram ? <T size={13} color={colors.faint}>@{me.instagram}</T> : null}
       </Card>
 
       {sub ? (
         <Card dark style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T w="semibold" size={17} color="#fff">متابعة {sub.planLabel}</T>
-            {sub.state === 'active' ? <Tag label="فعّال" tone="success" /> : sub.state === 'paused' ? <Tag label="موقوف" tone="warn" /> : sub.state === 'expired' ? <Tag label="منتهي" tone="danger" /> : <Tag label="قادم" tone="accent" />}
+            <T w="semibold" size={17} color="#fff">{tr('متابعة {0}', tr(sub.planLabel))}</T>
+            {sub.state === 'active' ? <Tag label={tr('فعّال')} tone="success" /> : sub.state === 'paused' ? <Tag label={tr('موقوف')} tone="warn" /> : sub.state === 'expired' ? <Tag label={tr('منتهي')} tone="danger" /> : <Tag label={tr('قادم')} tone="accent" />}
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1, backgroundColor: colors.inkSoft, borderRadius: 14, padding: 12 }}>
-              <T size={12} color="#A1A1AA">من</T>
+              <T size={12} color="#A1A1AA">{tr('من')}</T>
               <T w="semibold" size={14} color="#fff">{fmtDate(sub.startsAt, true)}</T>
             </View>
             <View style={{ flex: 1, backgroundColor: colors.inkSoft, borderRadius: 14, padding: 12 }}>
-              <T size={12} color="#A1A1AA">إلى</T>
+              <T size={12} color="#A1A1AA">{tr('إلى')}</T>
               <T w="semibold" size={14} color="#fff">{fmtDate(sub.endsAt, true)}</T>
             </View>
           </View>
-          {sub.state === 'active' ? <T size={13} color="#A1A1AA">باقي {arNum(sub.daysLeft)} يوم</T> : null}
-          <T size={12} color="#71717A">التجديد والدفع يتم مباشرة مع المدرب.</T>
+          {sub.state === 'active' ? <T size={13} color="#A1A1AA">{tr('باقي {0} يوم', arNum(sub.daysLeft))}</T> : null}
+          <T size={12} color="#71717A">{tr('التجديد والدفع يتم مباشرة مع المدرب.')}</T>
         </Card>
       ) : null}
 
       <Card style={{ paddingVertical: 4 }}>
-        <SettingsRow icon="folder-open" color="#0E7C66" label="ملفاتي" onPress={() => router.push('/member/files')} />
-        <SettingsRow icon="play-circle" color="#9333EA" label="مكتبة التمارين" onPress={() => router.push('/library')} />
-        <SettingsRow icon="call" color={colors.success} label="سجل المكالمات" onPress={() => router.push('/calls')} last />
+        <SettingsRow icon="folder-open" color="#0E7C66" label={tr('ملفاتي')} onPress={() => router.push('/member/files')} />
+        <SettingsRow icon="play-circle" color="#9333EA" label={tr('مكتبة التمارين')} onPress={() => router.push('/library')} />
+        <SettingsRow icon="call" color={colors.success} label={tr('سجل المكالمات')} onPress={() => router.push('/calls')} last />
       </Card>
       <Card style={{ paddingVertical: 4 }}>
-        <SettingsRow icon="color-palette" color="#8B5CF6" label="المظهر" onPress={() => router.push('/appearance')} />
-        <SettingsRow icon="lock-closed" color="#0EA5E9" label="الخصوصية والمحادثة" onPress={() => router.push('/privacy')} />
-        <SettingsRow icon="notifications" color="#FF3B30" label="الإشعارات" value="إعدادات الجهاز" onPress={() => Linking.openSettings().catch(() => {})} />
-        <SettingsRow icon="shield-checkmark" color="#2563EB" label="سياسة الخصوصية" onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />
-        <SettingsRow icon="document-text" color="#6E6E76" label="الشروط والأحكام" onPress={() => WebBrowser.openBrowserAsync(SITE + '/terms')} />
-        <SettingsRow icon="help-circle" color={colors.accent} label="المساعدة والدعم" onPress={() => WebBrowser.openBrowserAsync(SITE + '/support')} last />
+        <SettingsRow icon="language" color="#0EA5E9" label={tr('اللغة')} value={LANGS.find((l) => l.code === getLang())?.native} onPress={() => router.push('/language')} />
+        <SettingsRow icon="color-palette" color="#8B5CF6" label={tr('المظهر')} onPress={() => router.push('/appearance')} />
+        <SettingsRow icon="lock-closed" color="#0EA5E9" label={tr('الخصوصية والمحادثة')} onPress={() => router.push('/privacy')} />
+        <SettingsRow icon="notifications" color="#FF3B30" label={tr('الإشعارات')} value={tr('إعدادات الجهاز')} onPress={() => Linking.openSettings().catch(() => {})} />
+        <SettingsRow icon="shield-checkmark" color="#2563EB" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />
+        <SettingsRow icon="document-text" color="#6E6E76" label={tr('الشروط والأحكام')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/terms')} />
+        <SettingsRow icon="help-circle" color={colors.accent} label={tr('المساعدة والدعم')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/support')} last />
       </Card>
 
-      <Button title="تسجيل الخروج" kind="light" onPress={async () => { if (await confirm('تسجيل الخروج', 'تقدر ترجع تدخل بكود جديد من المدرب.', 'خروج')) logout(); }} />
-      <Button title="حذف الحساب نهائياً" kind="danger" loading={busy} onPress={del} />
-      <T size={12} color={colors.faint} style={{ textAlign: 'center' }}>عراق فيت · الإصدار {Constants.expoConfig?.version || '1.0.0'}</T>
+      <Button title={tr('تسجيل الخروج')} kind="light" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('تقدر ترجع تدخل بكود جديد من المدرب.'), tr('خروج'))) logout(); }} />
+      <Button title={tr('حذف الحساب نهائياً')} kind="danger" loading={busy} onPress={del} />
+      <T size={12} color={colors.faint} style={{ textAlign: 'center' }}>{tr('عراق فيت · الإصدار {0}', Constants.expoConfig?.version || '1.0.0')}</T>
     </ScrollView>
   );
 }

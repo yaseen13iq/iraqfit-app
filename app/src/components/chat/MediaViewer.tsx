@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/refs, react-hooks/immutability -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // عارض الصور والفيديو بملء الشاشة: مشغّل فيديو خاص (تشغيل، تقديم، وقت، كتم)، حفظ بالجهاز ومشاركة
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Modal, PanResponder, Platform, Pressable, ScrollView, StatusBar, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, PanResponder, Platform, Pressable, ScrollView, StatusBar, View, useWindowDimensions } from 'react-native';
+import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,10 +12,13 @@ import { T } from '../ui';
 import { fmtDuration } from '@/lib/theme';
 import { saveToDevice, shareFile } from '@/lib/media';
 import { notice } from '@/lib/confirm';
+import { tr } from '@/lib/i18n';
+import { useTheme } from '@/lib/appearance';
 
 export type ViewerItem = { url: string; type: 'image' | 'video'; mime?: string; title?: string; poster?: string | null };
 
 function TopButton({ icon, label, onPress, busy }: { icon: any; label: string; onPress: () => void; busy?: boolean }) {
+  useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(40,40,46,0.72)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
@@ -24,6 +28,7 @@ function TopButton({ icon, label, onPress, busy }: { icon: any; label: string; o
 }
 
 export function MediaViewer({ item, canSave, onClose }: { item: ViewerItem; canSave: boolean; onClose: () => void }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [chrome, setChrome] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -35,9 +40,9 @@ export function MediaViewer({ item, canSave, onClose }: { item: ViewerItem; canS
     setSaving(true);
     try {
       const r = await saveToDevice(item.url, item.mime);
-      if (r === 'saved') notice('انحفظ ✓', item.type === 'video' ? 'الفيديو انحفظ بالصور' : 'الصورة انحفظت بالصور');
-      else if (r === 'denied') notice('الصلاحية مطلوبة', 'اسمح للتطبيق يضيف للصور من الإعدادات');
-    } catch (e: any) { notice('ما انحفظ', e?.message || 'جرّب مرة ثانية'); } finally { setSaving(false); }
+      if (r === 'saved') notice(tr('انحفظ ✓'), item.type === 'video' ? tr('الفيديو انحفظ بالصور') : tr('الصورة انحفظت بالصور'));
+      else if (r === 'denied') notice(tr('الصلاحية مطلوبة'), tr('اسمح للتطبيق يضيف للصور من الإعدادات'));
+    } catch (e: any) { notice(tr('ما انحفظ'), e?.message || tr('جرّب مرة ثانية')); } finally { setSaving(false); }
   };
   const share = () => shareFile(item.url, item.mime).catch(() => {});
 
@@ -49,10 +54,10 @@ export function MediaViewer({ item, canSave, onClose }: { item: ViewerItem; canS
           ? <ZoomImage url={item.url} onTap={() => setChrome((v) => !v)} />
           : <VideoPlayerView url={item.url} chrome={chrome} setChrome={setChrome} fade={fade} bottomInset={insets.bottom} poster={item.poster} />}
         <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', opacity: fade, direction: 'ltr' }}>
-          <TopButton icon="close" label="إغلاق" onPress={onClose} />
+          <TopButton icon="close" label={tr('إغلاق')} onPress={onClose} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {canSave && Platform.OS !== 'web' ? <TopButton icon="share-outline" label="مشاركة" onPress={share} /> : null}
-            {canSave ? <TopButton icon="download-outline" label="حفظ بالجهاز" onPress={save} busy={saving} /> : null}
+            {canSave && Platform.OS !== 'web' ? <TopButton icon="share-outline" label={tr('مشاركة')} onPress={share} /> : null}
+            {canSave ? <TopButton icon="download-outline" label={tr('حفظ بالجهاز')} onPress={save} busy={saving} /> : null}
           </View>
         </Animated.View>
       </View>
@@ -61,6 +66,7 @@ export function MediaViewer({ item, canSave, onClose }: { item: ViewerItem; canS
 }
 
 function ZoomImage({ url, onTap }: { url: string; onTap: () => void }) {
+  useTheme();
   const { width, height } = useWindowDimensions();
   // تكبير بإصبعين (آيفون) وضغطة تخفي الأزرار
   return (
@@ -81,6 +87,7 @@ export function useVideoClock(player: any) {
 }
 
 export function Scrubber({ current, duration, buffered, onSeek, onScrubStart }: { current: number; duration: number; buffered?: number; onSeek: (t: number) => void; onScrubStart?: () => void }) {
+  useTheme();
   const w = useRef(1);
   const [drag, setDrag] = useState<number | null>(null);
   const pos = drag !== null ? drag : duration ? current / duration : 0;
@@ -103,6 +110,7 @@ export function Scrubber({ current, duration, buffered, onSeek, onScrubStart }: 
 }
 
 function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster }: { url: string; chrome: boolean; setChrome: (f: (v: boolean) => boolean) => void; fade: Animated.Value; bottomInset: number; poster?: string | null }) {
+  useTheme();
   const player = useVideoPlayer(url, (p) => { p.timeUpdateEventInterval = 0.25; p.loop = false; p.play(); });
   const clock = useVideoClock(player);
   const [muted, setMuted] = useState(false);
@@ -137,12 +145,12 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster }: 
       </Pressable>
       <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: fade }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 34, direction: 'ltr' }}>
-          <Pressable onPress={() => skip(-10)} accessibilityRole="button" accessibilityLabel="رجوع 10 ثواني" hitSlop={10}><Ionicons name="play-back" size={30} color="#fff" /></Pressable>
-          <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={clock.playing ? 'إيقاف' : 'تشغيل'}
+          <Pressable onPress={() => skip(-10)} accessibilityRole="button" accessibilityLabel={tr('رجوع 10 ثواني')} hitSlop={10}><Ionicons name="play-back" size={30} color="#fff" /></Pressable>
+          <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={clock.playing ? tr('إيقاف') : tr('تشغيل')}
             style={({ pressed }) => ({ width: 74, height: 74, borderRadius: 37, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
             <Ionicons name={ended ? 'refresh' : clock.playing ? 'pause' : 'play'} size={36} color="#fff" style={{ marginLeft: !clock.playing && !ended ? 4 : 0 }} />
           </Pressable>
-          <Pressable onPress={() => skip(10)} accessibilityRole="button" accessibilityLabel="تقديم 10 ثواني" hitSlop={10}><Ionicons name="play-forward" size={30} color="#fff" /></Pressable>
+          <Pressable onPress={() => skip(10)} accessibilityRole="button" accessibilityLabel={tr('تقديم 10 ثواني')} hitSlop={10}><Ionicons name="play-forward" size={30} color="#fff" /></Pressable>
         </View>
       </Animated.View>
       <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: bottomInset + 14, paddingHorizontal: 18, paddingTop: 30, opacity: fade, backgroundColor: 'rgba(0,0,0,0.35)' }}>
@@ -150,7 +158,7 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster }: 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', direction: 'ltr' }}>
           <T size={13} color="#E4E4E7" style={{ fontVariant: ['tabular-nums'] }}>{fmtDuration(clock.currentTime)}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Pressable onPress={() => { const m = !muted; setMuted(m); player.muted = m; kick(); }} accessibilityRole="button" accessibilityLabel={muted ? 'تشغيل الصوت' : 'كتم الصوت'} hitSlop={8}>
+            <Pressable onPress={() => { const m = !muted; setMuted(m); player.muted = m; kick(); }} accessibilityRole="button" accessibilityLabel={muted ? tr('تشغيل الصوت') : tr('كتم الصوت')} hitSlop={8}>
               <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={22} color="#fff" />
             </Pressable>
             <T size={13} color="#E4E4E7" style={{ fontVariant: ['tabular-nums'] }}>-{fmtDuration(Math.max(0, duration - clock.currentTime))}</T>

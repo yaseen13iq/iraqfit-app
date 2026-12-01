@@ -5,18 +5,19 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { T } from './ui';
 import { colors, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr, weekdays, months } from '@/lib/i18n';
 
 const DAY = 86400000;
 const OFF = 3 * 3600000;
-const WD = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+
+
 
 // منتصف الليل بتوقيت بغداد لليوم اللي فيه الوقت t
 export const baghdadMidnight = (t: number) => Math.floor((t + OFF) / DAY) * DAY - OFF;
 export const minuteLabel = (m: number) => {
   const h = Math.floor(m / 60), mm = m % 60;
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${arNum(h12)}:${arNum(String(mm).padStart(2, '0'))} ${h < 12 ? 'ص' : 'م'}`;
+  return tr('{0}:{1} {2}', arNum(h12), arNum(String(mm).padStart(2, '0')), h < 12 ? tr('ص') : tr('م'));
 };
 
 export function WhenPicker({ value, onChange, days = 14, from = 8 * 60, to = 23 * 60, step = 30 }: {
@@ -46,9 +47,9 @@ export function WhenPicker({ value, onChange, days = 14, from = 8 * 60, to = 23 
             <Pressable key={d} disabled={free === undefined} onPress={() => onChange(d + ((selMin !== null && d + selMin * 60000 > now + 15 * 60000 ? selMin : free) as number) * 60000)}
               accessibilityRole="button" accessibilityState={{ selected: on }}
               style={{ width: 62, paddingVertical: 8, borderRadius: 14, alignItems: 'center', backgroundColor: on ? colors.strong : colors.bg, opacity: free === undefined ? 0.35 : 1 }}>
-              <T size={11} color={on ? '#A1A1AA' : colors.muted}>{i === 0 ? 'اليوم' : i === 1 ? 'باچر' : WD[dt.getUTCDay()]}</T>
+              <T size={11} color={on ? '#A1A1AA' : colors.muted}>{i === 0 ? tr('اليوم') : i === 1 ? tr('باچر') : weekdays()[dt.getUTCDay()]}</T>
               <T w="bold" size={20} color={on ? colors.onStrong : colors.text} style={{ lineHeight: 28 }}>{arNum(dt.getUTCDate())}</T>
-              <T size={10} color={on ? '#A1A1AA' : colors.faint}>{MONTHS[dt.getUTCMonth()]}</T>
+              <T size={10} color={on ? '#A1A1AA' : colors.faint}>{months()[dt.getUTCMonth()]}</T>
             </Pressable>
           );
         })}
@@ -74,6 +75,6 @@ export function fmtWhen(t: number) {
   const d = new Date(t + OFF);
   const mid = baghdadMidnight(t);
   const today = baghdadMidnight(Date.now());
-  const dayLabel = mid === today ? 'اليوم' : mid === today + DAY ? 'باچر' : `${WD[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}`;
+  const dayLabel = mid === today ? tr('اليوم') : mid === today + DAY ? tr('باچر') : `${weekdays()[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${months()[d.getUTCMonth()]}`;
   return `${dayLabel} · ${minuteLabel(Math.round((t - mid) / 60000))}`;
 }

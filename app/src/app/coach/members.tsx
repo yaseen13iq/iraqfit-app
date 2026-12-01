@@ -7,19 +7,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { T, Card, Avatar, Chip, Empty, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
 import { api, type InboxItem } from '@/lib/api';
-import { colors, arNum } from '@/lib/theme';
+import { colors, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 type F = 'all' | 'active' | 'expiring' | 'expired' | 'paused';
 
 function subLine(i: InboxItem) {
   const s = i.subscription;
-  if (!s) return ['بدون اشتراك', colors.muted];
-  if (s.state === 'expired') { const d = Math.max(0, Math.floor((Date.now() - s.endsAt) / 86400000)); return [d ? `انتهى قبل ${arNum(d)} يوم` : 'انتهى اليوم', colors.danger]; }
-  if (s.state === 'paused') return ['موقوف مؤقتاً', colors.warn];
-  if (s.state === 'upcoming') return ['اشتراك قادم', colors.accent];
-  if (s.daysLeft <= 7) return [s.daysLeft === 0 ? 'ينتهي اليوم' : `ينتهي بعد ${arNum(s.daysLeft)} يوم`, colors.warn];
-  return [`${s.planLabel} · باقي ${arNum(s.daysLeft)} يوم`, colors.muted];
+  if (!s) return [tr('بدون اشتراك'), colors.muted];
+  if (s.state === 'expired') { const d = Math.max(0, Math.floor((Date.now() - s.endsAt) / 86400000)); return [d ? tr('انتهى قبل {0} يوم', arNum(d)) : tr('انتهى اليوم'), colors.danger]; }
+  if (s.state === 'paused') return [tr('موقوف مؤقتاً'), colors.warn];
+  if (s.state === 'upcoming') return [tr('اشتراك قادم'), colors.accent];
+  if (s.daysLeft <= 7) return [s.daysLeft === 0 ? tr('ينتهي اليوم') : tr('ينتهي بعد {0} يوم', arNum(s.daysLeft)), colors.warn];
+  return [tr('{0} · باقي {1} يوم', tr(s.planLabel), arNum(s.daysLeft)), colors.muted];
 }
 
 export default function Members() {
@@ -62,22 +63,22 @@ export default function Members() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <View>
-          <T w="semibold" size={13} color={colors.accent}>وضع المدرب</T>
-          <T w="bold" size={32} style={{ lineHeight: 44 }}>المشتركين</T>
+          <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
+          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المشتركين')}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
           <Pressable onPress={() => router.push('/c/import')} style={{ height: 40, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="cloud-upload-outline" size={18} color={colors.text} />
-            <T w="semibold" size={14}>نقل جماعي</T>
+            <T w="semibold" size={14}>{tr('نقل جماعي')}</T>
           </Pressable>
-          <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={() => router.push('/c/add')} accessibilityLabel={tr('إضافة مشترك')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="add" size={24} color={colors.onStrong} />
           </Pressable>
         </View>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18 }}>
-        {([['active', 'فعّال', colors.text], ['expiring', 'ينتهي قريباً', colors.warn], ['expired', 'منتهي', colors.danger]] as const).map(([k, l, c]) => (
+        {([['active', tr('فعّال'), colors.text], ['expiring', tr('ينتهي قريباً'), colors.warn], ['expired', tr('منتهي'), colors.danger]] as const).map(([k, l, c]) => (
           <Pressable key={k} onPress={() => setF(f === k ? 'all' : k)} style={{ flex: 1 }}>
             <Card style={{ padding: 14, borderWidth: 2, borderColor: f === k ? colors.strong : 'transparent' }}>
               <T w="bold" size={28} color={c} style={{ lineHeight: 36 }}>{arNum(counts[k])}</T>
@@ -89,18 +90,18 @@ export default function Members() {
 
       <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
         <Ionicons name="search" size={18} color={colors.faint} />
-        <TextInput value={q} onChangeText={setQ} placeholder="ابحث بالاسم أو الإنستغرام أو التصنيف" placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('ابحث بالاسم أو الإنستغرام أو التصنيف')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-        <Chip label="الكل" count={arNum(counts.all)} active={f === 'all'} onPress={() => setF('all')} />
-        <Chip label="فعّال" count={arNum(counts.active)} active={f === 'active'} onPress={() => setF('active')} />
-        <Chip label="ينتهي قريباً" count={arNum(counts.expiring)} active={f === 'expiring'} onPress={() => setF('expiring')} />
-        <Chip label="منتهي" count={arNum(counts.expired)} active={f === 'expired'} onPress={() => setF('expired')} />
-        <Chip label="موقوف" count={arNum(counts.paused)} active={f === 'paused'} onPress={() => setF('paused')} />
+        <Chip label={tr('الكل')} count={arNum(counts.all)} active={f === 'all'} onPress={() => setF('all')} />
+        <Chip label={tr('فعّال')} count={arNum(counts.active)} active={f === 'active'} onPress={() => setF('active')} />
+        <Chip label={tr('ينتهي قريباً')} count={arNum(counts.expiring)} active={f === 'expiring'} onPress={() => setF('expiring')} />
+        <Chip label={tr('منتهي')} count={arNum(counts.expired)} active={f === 'expired'} onPress={() => setF('expired')} />
+        <Chip label={tr('موقوف')} count={arNum(counts.paused)} active={f === 'paused'} onPress={() => setF('paused')} />
       </ScrollView>
 
-      {!items ? (error ? <Empty title="ما قدرنا نحمّل المشتركين" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
-        <Empty title={items.length ? 'ما في نتائج' : 'ما عندك مشتركين بعد'} body={items.length ? undefined : 'أضف مشتركينك واحد واحد، أو استخدم «نقل جماعي» لنقلهم كلهم مرة وحدة.'} />
+      {!items ? (error ? <Empty title={tr('ما قدرنا نحمّل المشتركين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+        <Empty title={items.length ? tr('ما في نتائج') : tr('ما عندك مشتركين بعد')} body={items.length ? undefined : tr('أضف مشتركينك واحد واحد، أو استخدم «نقل جماعي» لنقلهم كلهم مرة وحدة.')} />
       ) : (
         <Card style={{ marginHorizontal: 18, paddingVertical: 4, paddingHorizontal: 14 }}>
           {list.map((i, idx) => {
@@ -116,7 +117,7 @@ export default function Members() {
                   </View>
                   <T size={13} color={color}>{line}</T>
                 </View>
-                <Ionicons name="chevron-back" size={18} color={colors.chevron} />
+                <Ionicons name={chev.next} size={18} color={colors.chevron} />
               </Pressable>
             );
           })}

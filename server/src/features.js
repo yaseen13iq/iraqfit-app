@@ -622,29 +622,29 @@ export function registerFeatures(app, coach, h) {
       const sub = pickSub(subs.get(u.id), t);
       const st = subStatus(sub, t);
       const active = st.state === 'active';
-      if (u.unread > 0 && u.last_sender !== COACH_ID) sections.needsReply.push(await card(u, u.unread === 1 ? 'رسالة وحدة' : `${u.unread} رسائل`, u.last_message_at));
+      if (u.unread > 0 && u.last_sender !== COACH_ID) sections.needsReply.push(await card(u, u.unread === 1 ? 'رسالة وحدة' : `${u.unread} رسائل`, u.last_message_at, { tk: u.unread === 1 ? ['رسالة وحدة'] : ['{0} رسائل', u.unread] }));
       if (!u.joined_at) {
-        if (u.invited_at && t - u.invited_at > 2 * DAY) sections.notJoined.push(await card(u, `ما دخل التطبيق من ${days(t - u.invited_at)} أيام`, u.invited_at));
+        if (u.invited_at && t - u.invited_at > 2 * DAY) sections.notJoined.push(await card(u, `ما دخل التطبيق من ${days(t - u.invited_at)} أيام`, u.invited_at, { tk: ['ما دخل التطبيق من {0} أيام', days(t - u.invited_at)] }));
         continue;
       }
       if (active) {
         const plan = parsePlan(u.week_plan);
         const since = u.last_workout || u.joined_at;
-        if (isTrainingPlan(plan) && t - since >= 3 * DAY) sections.noWorkout.push(await card(u, u.last_workout ? `آخر تمرين قبل ${days(t - u.last_workout)} أيام` : `ما سجّل أي تمرين من ${days(t - u.joined_at)} أيام`, since));
-        if (u.last_sender === COACH_ID && u.last_message_at && t - u.last_message_at > 2 * DAY && (!u.last_member_at || u.last_member_at < u.last_message_at)) sections.waiting.push(await card(u, `ما رد على رسالتك من ${days(t - u.last_message_at)} أيام`, u.last_message_at));
-        if (st.daysLeft <= 7) sections.expiring.push(await card(u, st.daysLeft <= 0 ? 'ينتهي اليوم' : `ينتهي بعد ${st.daysLeft} يوم`, sub.ends_at, { daysLeft: st.daysLeft }));
+        if (isTrainingPlan(plan) && t - since >= 3 * DAY) sections.noWorkout.push(await card(u, u.last_workout ? `آخر تمرين قبل ${days(t - u.last_workout)} أيام` : `ما سجّل أي تمرين من ${days(t - u.joined_at)} أيام`, since, { tk: u.last_workout ? ['آخر تمرين قبل {0} أيام', days(t - u.last_workout)] : ['ما سجّل أي تمرين من {0} أيام', days(t - u.joined_at)] }));
+        if (u.last_sender === COACH_ID && u.last_message_at && t - u.last_message_at > 2 * DAY && (!u.last_member_at || u.last_member_at < u.last_message_at)) sections.waiting.push(await card(u, `ما رد على رسالتك من ${days(t - u.last_message_at)} أيام`, u.last_message_at, { tk: ['ما رد على رسالتك من {0} أيام', days(t - u.last_message_at)] }));
+        if (st.daysLeft <= 7) sections.expiring.push(await card(u, st.daysLeft <= 0 ? 'ينتهي اليوم' : `ينتهي بعد ${st.daysLeft} يوم`, sub.ends_at, { daysLeft: st.daysLeft, tk: st.daysLeft <= 0 ? ['ينتهي اليوم'] : ['ينتهي بعد {0} يوم', st.daysLeft] }));
         const lastCk = u.last_checkin || u.joined_at;
-        if (t - lastCk > 14 * DAY) sections.noCheckin.push(await card(u, u.last_checkin ? `آخر وزن قبل ${days(t - u.last_checkin)} يوم` : 'ما سجّل وزنه بعد', lastCk));
+        if (t - lastCk > 14 * DAY) sections.noCheckin.push(await card(u, u.last_checkin ? `آخر وزن قبل ${days(t - u.last_checkin)} يوم` : 'ما سجّل وزنه بعد', lastCk, { tk: u.last_checkin ? ['آخر وزن قبل {0} يوم', days(t - u.last_checkin)] : ['ما سجّل وزنه بعد'] }));
       } else if (st.state === 'expired' && sub && t - sub.ends_at < 14 * DAY) {
-        sections.expired.push(await card(u, `انتهى قبل ${days(t - sub.ends_at)} يوم`, sub.ends_at));
+        sections.expired.push(await card(u, `انتهى قبل ${days(t - sub.ends_at)} يوم`, sub.ends_at, { tk: ['انتهى قبل {0} يوم', days(t - sub.ends_at)] }));
       }
     }
     const { results: appts } = await c.env.DB.prepare(`SELECT * FROM appointments WHERE status IN ('requested', 'scheduled') AND at > ? ORDER BY at LIMIT 100`).bind(t - 2 * 3600000).all();
     for (const a of appts) {
       const u = byId.get(a.member_id);
       if (!u) continue;
-      if (a.status === 'requested') sections.requests.push(await card(u, `يطلب مكالمة ${a.kind === 'video' ? 'فيديو' : 'صوتية'}: ${fmtWhen(a.at)}${a.note ? ' · ' + a.note : ''}`, a.at, { appointmentId: a.id, kind: a.kind }));
-      else if (a.at < t + DAY) sections.today.push(await card(u, `مكالمة ${a.kind === 'video' ? 'فيديو' : 'صوتية'} ${fmtWhen(a.at)}`, a.at, { appointmentId: a.id, kind: a.kind }));
+      if (a.status === 'requested') sections.requests.push(await card(u, `يطلب مكالمة ${a.kind === 'video' ? 'فيديو' : 'صوتية'}: ${fmtWhen(a.at)}${a.note ? ' · ' + a.note : ''}`, a.at, { appointmentId: a.id, kind: a.kind, tk: ['يطلب مكالمة {0}: {1}{2}', { t: a.kind === 'video' ? 'فيديو' : 'صوتية' }, { when: a.at }, a.note ? ' · ' + a.note : ''] }));
+      else if (a.at < t + DAY) sections.today.push(await card(u, `مكالمة ${a.kind === 'video' ? 'فيديو' : 'صوتية'} ${fmtWhen(a.at)}`, a.at, { appointmentId: a.id, kind: a.kind, tk: ['مكالمة {0} {1}', { t: a.kind === 'video' ? 'فيديو' : 'صوتية' }, { when: a.at }] }));
     }
     const { results: rems } = await c.env.DB.prepare(`SELECT r.*, u.name, u.avatar_key FROM reminders r LEFT JOIN users u ON u.id = r.member_id WHERE r.done_at IS NULL AND r.at <= ? ORDER BY r.at LIMIT 100`).bind(t + DAY).all();
     for (const r of rems) sections.reminders.push({ reminderId: r.id, memberId: r.member_id, name: r.name, avatarUrl: await avatarUrl(c.env, r.avatar_key), detail: r.text, at: r.at, overdue: r.at < t });

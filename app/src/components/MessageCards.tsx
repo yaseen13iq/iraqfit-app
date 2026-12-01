@@ -9,19 +9,20 @@ import { T } from './ui';
 import type { Message } from '@/lib/api';
 import { colors, radius, fmtTime, fmtDuration, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 export function kindLabel(m: Message) {
-  if (m.deleted) return 'رسالة محذوفة';
+  if (m.deleted) return tr('رسالة محذوفة');
   switch (m.kind) {
     case 'text': return m.body;
-    case 'image': return 'صورة';
-    case 'audio': return 'بصمة صوتية';
-    case 'video': return 'فيديو';
-    case 'file': return 'ملف: ' + (m.body || m.media?.name || '');
-    case 'location': return 'الموقع' + (m.body ? ': ' + m.body : '');
-    case 'exercise': return 'تمرين: ' + m.body;
-    case 'survey': return 'استبيان: ' + m.body;
-    case 'checkin': return 'تسجيل قياسات: ' + m.body;
+    case 'image': return tr('صورة');
+    case 'audio': return tr('بصمة صوتية');
+    case 'video': return tr('فيديو');
+    case 'file': return tr('ملف: ') + (m.body || m.media?.name || '');
+    case 'location': return tr('الموقع') + (m.body ? ': ' + m.body : '');
+    case 'exercise': return tr('تمرين: ') + m.body;
+    case 'survey': return tr('استبيان: ') + m.body;
+    case 'checkin': return tr('تسجيل قياسات: ') + m.body;
     default: return m.body;
   }
 }
@@ -41,7 +42,7 @@ export function CallPill({ m, onCallBack }: { m: Message; onCallBack?: (kind: 'a
       </View>
       <T w="medium" size={13} color={missed ? colors.danger : colors.text}>{m.body}</T>
       <T size={12} color={colors.faint}>{fmtTime(m.createdAt)}</T>
-      {onCallBack ? <T w="semibold" size={12} color={colors.accent}>اتصال</T> : null}
+      {onCallBack ? <T w="semibold" size={12} color={colors.accent}>{tr('اتصال')}</T> : null}
     </Pressable>
   );
 }
@@ -66,7 +67,7 @@ export async function openMaps(lat: number, lng: number, label?: string) {
   const web = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   if (Platform.OS === 'ios' && apps.length > 1) {
     ActionSheetIOS.showActionSheetWithOptions(
-      { title: label || 'فتح الموقع', message: 'اختر تطبيق الخرائط', options: [...apps.map((a) => a.label), 'إلغاء'], cancelButtonIndex: apps.length },
+      { title: label || tr('فتح الموقع'), message: tr('اختر تطبيق الخرائط'), options: [...apps.map((a) => a.label), tr('إلغاء')], cancelButtonIndex: apps.length },
       (i) => { if (i < apps.length) Linking.openURL(apps[i].url).catch(() => Linking.openURL(web)); }
     );
     return;
@@ -78,7 +79,7 @@ export function LocationCard({ m, mine }: { m: Message; mine: boolean }) {
   useTheme();
   const lat = m.media?.lat || 0, lng = m.media?.lng || 0;
   return (
-    <Pressable onPress={() => openMaps(lat, lng, m.media?.label)} accessibilityRole="button" accessibilityLabel="فتح الموقع بالخرائط" style={{ width: 230, gap: 8 }}>
+    <Pressable onPress={() => openMaps(lat, lng, m.media?.label)} accessibilityRole="button" accessibilityLabel={tr('فتح الموقع بالخرائط')} style={{ width: 230, gap: 8 }}>
       <View style={{ height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: mine ? 'rgba(255,255,255,0.18)' : colors.placeholder }}>
         {/* شكل خريطة مبسّط */}
         {[0.2, 0.45, 0.72].map((y, i) => <View key={'h' + i} style={{ position: 'absolute', left: 0, right: 0, top: `${y * 100}%`, height: i === 1 ? 7 : 3, backgroundColor: mine ? 'rgba(255,255,255,0.35)' : colors.card }} />)}
@@ -89,8 +90,8 @@ export function LocationCard({ m, mine }: { m: Message; mine: boolean }) {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="navigate" size={14} color={mine ? '#fff' : colors.accent} />
-        <T w="semibold" size={14} color={mine ? '#fff' : colors.text} numberOfLines={1} style={{ flex: 1 }}>{m.media?.label || 'موقعي'}</T>
-        <T size={12} color={mine ? '#E0E0FF' : colors.accent}>فتح بالخرائط</T>
+        <T w="semibold" size={14} color={mine ? '#fff' : colors.text} numberOfLines={1} style={{ flex: 1 }}>{m.media?.label || tr('موقعي')}</T>
+        <T size={12} color={mine ? '#E0E0FF' : colors.accent}>{tr('فتح بالخرائط')}</T>
       </View>
     </Pressable>
   );
@@ -100,7 +101,7 @@ export function ExerciseCard({ m, mine }: { m: Message; mine: boolean }) {
   useTheme();
   const id = m.media?.exerciseId;
   return (
-    <Pressable onPress={() => id && router.push({ pathname: '/exercise/[id]', params: { id } })} accessibilityRole="button" accessibilityLabel={`فتح تمرين ${m.body}`}
+    <Pressable onPress={() => id && router.push({ pathname: '/exercise/[id]', params: { id } })} accessibilityRole="button" accessibilityLabel={tr('فتح تمرين {0}', m.body)}
       style={{ width: 240, borderRadius: 16, overflow: 'hidden', backgroundColor: mine ? 'rgba(255,255,255,0.14)' : colors.card }}>
       <View style={{ height: 110, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
         {m.media?.coverUrl ? <Image source={{ uri: m.media.coverUrl }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" /> : null}
@@ -110,7 +111,7 @@ export function ExerciseCard({ m, mine }: { m: Message; mine: boolean }) {
       </View>
       <View style={{ padding: 10, gap: 2 }}>
         <T w="bold" size={15} color={mine ? '#fff' : colors.text} numberOfLines={1}>{m.body}</T>
-        <T size={12} color={mine ? '#E0E0FF' : colors.muted}>{[m.media?.muscle, m.media?.sets].filter(Boolean).join(' · ')}</T>
+        <T size={12} color={mine ? '#E0E0FF' : colors.muted}>{[m.media?.muscle && tr(m.media.muscle), m.media?.sets].filter(Boolean).join(' · ')}</T>
       </View>
     </Pressable>
   );
@@ -127,12 +128,12 @@ export function SurveyCard({ m, mine }: { m: Message; mine: boolean }) {
           <Ionicons name="clipboard" size={20} color={mine ? '#fff' : colors.accent} />
         </View>
         <View style={{ flex: 1 }}>
-          <T size={12} color={mine ? '#E0E0FF' : colors.muted}>استبيان · {arNum(m.media?.questions || 0)} أسئلة</T>
+          <T size={12} color={mine ? '#E0E0FF' : colors.muted}>{tr('استبيان · {0} أسئلة', arNum(m.media?.questions || 0))}</T>
           <T w="bold" size={15} color={mine ? '#fff' : colors.text} numberOfLines={2}>{m.body}</T>
         </View>
       </View>
       <View style={{ height: 38, borderRadius: 12, backgroundColor: mine ? 'rgba(255,255,255,0.2)' : colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <T w="semibold" size={14} color="#fff">{mine ? 'عرض النتائج' : 'جاوب الاستبيان'}</T>
+        <T w="semibold" size={14} color="#fff">{mine ? tr('عرض النتائج') : tr('جاوب الاستبيان')}</T>
       </View>
     </Pressable>
   );
@@ -142,19 +143,19 @@ export function CheckinCard({ m, mine }: { m: Message; mine: boolean }) {
   useTheme();
   const d = m.media || {};
   const diff = d.weight !== null && d.weight !== undefined && d.prevWeight !== null && d.prevWeight !== undefined ? Math.round((d.weight - d.prevWeight) * 10) / 10 : null;
-  const rows: [string, number | null | undefined][] = [['الخصر', d.waist], ['الصدر', d.chest], ['الورك', d.hips], ['الذراع', d.arm], ['الفخذ', d.thigh], ['الدهون%', d.bodyFat]];
+  const rows: [string, number | null | undefined][] = [[tr('الخصر'), d.waist], [tr('الصدر'), d.chest], [tr('الورك'), d.hips], [tr('الذراع'), d.arm], [tr('الفخذ'), d.thigh], [tr('الدهون%'), d.bodyFat]];
   const fg = mine ? '#fff' : colors.text;
   const sub = mine ? '#E0E0FF' : colors.muted;
   return (
     <View style={{ width: 230, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name="scale-outline" size={18} color={mine ? '#fff' : colors.accent} />
-        <T w="semibold" size={13} color={sub}>تسجيل الوزن والقياسات</T>
+        <T w="semibold" size={13} color={sub}>{tr('تسجيل الوزن والقياسات')}</T>
       </View>
       {d.weight !== null && d.weight !== undefined ? (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <T w="bold" size={30} color={fg} style={{ lineHeight: 40 }}>{n1(d.weight)}</T>
-          <T size={14} color={sub}>كغم</T>
+          <T size={14} color={sub}>{tr('كغم')}</T>
           {diff !== null && diff !== 0 ? (
             <View style={{ backgroundColor: diff < 0 ? (mine ? 'rgba(74,222,128,0.25)' : colors.successSoft) : (mine ? 'rgba(251,191,36,0.25)' : colors.warnSoft), borderRadius: 999, paddingHorizontal: 8 }}>
               <T w="semibold" size={12} color={mine ? '#fff' : diff < 0 ? colors.success : colors.warn}>{diff < 0 ? '↓' : '↑'} {n1(Math.abs(diff))}</T>

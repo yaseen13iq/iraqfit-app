@@ -7,6 +7,7 @@ import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-au
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 const RATES = [1, 1.5, 2];
 let current: { pause: () => void } | null = null; // بصمة وحدة تشتغل بنفس الوقت
@@ -83,7 +84,7 @@ export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: str
   const showTime = status.playing || (status.currentTime && status.currentTime < total) ? status.currentTime : total;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 236, direction: 'ltr' }}>
-      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? 'إيقاف البصمة' : 'تشغيل البصمة'}
+      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? tr('إيقاف البصمة') : tr('تشغيل البصمة')}
         style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: mine ? '#FFFFFF' : colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
         <Ionicons name={status.playing ? 'pause' : 'play'} size={20} color={mine ? colors.accent : '#fff'} style={{ marginLeft: status.playing ? 0 : 2 }} />
       </Pressable>
@@ -94,7 +95,7 @@ export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: str
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T size={11} color={mine ? 'rgba(255,255,255,0.85)' : colors.muted}>{fmtDuration(showTime || 0)}</T>
           {status.playing || rate !== 1 ? (
-            <Pressable onPress={cycleRate} hitSlop={8} accessibilityRole="button" accessibilityLabel={`السرعة ${rate}x`}
+            <Pressable onPress={cycleRate} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr('السرعة {0}x', rate)}
               style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: mine ? 'rgba(255,255,255,0.22)' : colors.accentSoft }}>
               <T w="bold" size={11} color={mine ? '#fff' : colors.accent}>{rate}x</T>
             </Pressable>

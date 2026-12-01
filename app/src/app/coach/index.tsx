@@ -13,9 +13,10 @@ import { ChatPeek } from '@/components/ChatPeek';
 import { MuteSheet } from '@/components/ConvSettingsSheet';
 import { confirm, notice } from '@/lib/confirm';
 import { useTheme } from '@/lib/appearance';
+import { tr } from '@/lib/i18n';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
-const FILTERS: [Filter, string][] = [['all', 'الكل'], ['needsReply', 'يحتاج رد'], ['new', 'جدد'], ['expiring', 'قريب ينتهي'], ['expired', 'منتهي']];
+const FILTERS = (): [Filter, string][] => ([['all', tr('الكل')], ['needsReply', tr('يحتاج رد')], ['new', tr('جدد')], ['expiring', tr('قريب ينتهي')], ['expired', tr('منتهي')]]);
 
 export default function Inbox() {
   useTheme();
@@ -47,15 +48,15 @@ export default function Inbox() {
   const conv = async (i: InboxItem, body: any, local: Partial<InboxItem>) => {
     patchLocal(i.id, local);
     try { await api(`/coach/members/${i.id}/conversation`, { method: 'PATCH', body }); load(); }
-    catch (e: any) { notice('ما تغيّر', e.message); load(); }
+    catch (e: any) { notice(tr('ما تغيّر'), e.message); load(); }
   };
   const actions = {
     pin: (i: InboxItem) => conv(i, { pinned: !i.pinned }, { pinned: !i.pinned }),
     mute: (i: InboxItem) => (i.muted ? conv(i, { mutedUntil: null }, { muted: false, mutedUntil: null }) : setMuting(i)),
     remove: async (i: InboxItem) => {
-      if (!(await confirm('مسح المحادثة من عندك؟', `راح تنمسح رسائل ${i.name} من عندك فقط، وتبقى عنده. المشترك ما ينحذف.`, 'مسح', true))) return;
+      if (!(await confirm(tr('مسح المحادثة من عندك؟'), tr('راح تنمسح رسائل {0} من عندك فقط، وتبقى عنده. المشترك ما ينحذف.', i.name), tr('مسح'), true))) return;
       patchLocal(i.id, { preview: null, lastMessageAt: null, unread: 0 });
-      try { await api(`/coach/members/${i.id}/conversation`, { method: 'DELETE' }); load(); } catch (e: any) { notice('ما انمسحت', e.message); load(); }
+      try { await api(`/coach/members/${i.id}/conversation`, { method: 'DELETE' }); load(); } catch (e: any) { notice(tr('ما انمسحت'), e.message); load(); }
     },
     peek: (i: InboxItem) => setPeek(i)
   };
@@ -85,32 +86,32 @@ export default function Inbox() {
           <View style={{ paddingTop: insets.top + 14, gap: 12, paddingBottom: 6 }}>
             <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View>
-                <T w="semibold" size={13} color={colors.accent}>وضع المدرب</T>
-                <T w="bold" size={32} style={{ lineHeight: 44 }}>الرسائل</T>
+                <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
+                <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('الرسائل')}</T>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
-                <Pressable onPress={() => router.push('/c/settings')} accessibilityLabel="الإعدادات" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => router.push('/c/settings')} accessibilityLabel={tr('الإعدادات')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="settings-outline" size={21} color={colors.text} />
                 </Pressable>
-                <Pressable onPress={() => router.push('/c/add')} accessibilityLabel="إضافة مشترك" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => router.push('/c/add')} accessibilityLabel={tr('إضافة مشترك')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="person-add-outline" size={19} color={colors.onStrong} />
                 </Pressable>
               </View>
             </View>
             <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
               <Ionicons name="search" size={18} color={colors.faint} />
-              <TextInput value={q} onChangeText={setQ} placeholder="ابحث بالاسم أو بالرسائل" placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel="بحث" />
+              <TextInput value={q} onChangeText={setQ} placeholder={tr('ابحث بالاسم أو بالرسائل')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel={tr('بحث')} />
               {q ? <Pressable onPress={() => setQ('')} hitSlop={8}><Ionicons name="close-circle" size={18} color={colors.faint} /></Pressable> : null}
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-              {FILTERS.map(([f, label]) => <Chip key={f} label={label} count={data ? arNum(data.counts[f] ?? 0) : undefined} active={filter === f} onPress={() => setFilter(f)} />)}
+              {FILTERS().map(([f, label]) => <Chip key={f} label={label} count={data ? arNum(data.counts[f] ?? 0) : undefined} active={filter === f} onPress={() => setFilter(f)} />)}
             </ScrollView>
           </View>
         }
-        ListEmptyComponent={!data ? (error ? <Empty title="ما قدرنا نحمّل الرسائل" body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+        ListEmptyComponent={!data ? (error ? <Empty title={tr('ما قدرنا نحمّل الرسائل')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
           data.counts.all === 0
-            ? <Empty title="ما عندك مشتركين بعد" body="اضغط زر الإضافة فوق، وأرسل للمشترك كود الدعوة حتى يدخل." />
-            : <Empty title={filter === 'needsReply' && !q ? 'كل الرسائل مردود عليها' : 'ما في نتائج'} body={filter === 'needsReply' && !q ? 'عاشت إيدك، ماكو أحد ينتظر رد.' : undefined} />
+            ? <Empty title={tr('ما عندك مشتركين بعد')} body={tr('اضغط زر الإضافة فوق، وأرسل للمشترك كود الدعوة حتى يدخل.')} />
+            : <Empty title={filter === 'needsReply' && !q ? tr('كل الرسائل مردود عليها') : tr('ما في نتائج')} body={filter === 'needsReply' && !q ? tr('عاشت إيدك، ماكو أحد ينتظر رد.') : undefined} />
         )}
         contentContainerStyle={{ paddingBottom: 20 }}
       />

@@ -13,8 +13,9 @@ import { api, uploadFile, type InboxItem } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate, fmtTime, fmtDuration } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { tr, weekdays } from '@/lib/i18n';
 
-const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
 type Audience = { type: 'all' | 'tags' | 'expiring'; tags: string[] };
 type Attach = { kind: 'image' | 'video' | 'audio' | 'file'; uri: string; type: string; name?: string; duration?: number };
 const fmtMinute = (m: number) => fmtTime(Date.UTC(2026, 0, 1, Math.floor(m / 60), m % 60) - 3 * 3600000);
@@ -77,7 +78,7 @@ export default function Broadcast() {
       return;
     }
     const p = await AudioModule.requestRecordingPermissionsAsync();
-    if (!p.granted) { notice('الصلاحية مطلوبة', 'فعّل المايكروفون من الإعدادات'); return; }
+    if (!p.granted) { notice(tr('الصلاحية مطلوبة'), tr('فعّل المايكروفون من الإعدادات')); return; }
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
     await recorder.prepareToRecordAsync();
     recorder.record();
@@ -87,7 +88,7 @@ export default function Broadcast() {
   const send = async () => {
     if (!body.trim() && !attach) return;
     const target = count ?? 0;
-    if (!repeat && !(await confirm('إرسال الرسالة الجماعية', `راح توصل لـ ${arNum(target)} مشترك، كل واحد بمحادثته الخاصة.`, 'إرسال'))) return;
+    if (!repeat && !(await confirm(tr('إرسال الرسالة الجماعية'), tr('راح توصل لـ {0} مشترك، كل واحد بمحادثته الخاصة.', arNum(target)), tr('إرسال')))) return;
     setBusy(true);
     try {
       let mediaKey: string | undefined;
@@ -97,15 +98,15 @@ export default function Broadcast() {
         body: { audience: aud, kind: attach ? attach.kind : 'text', body: body.trim(), mediaKey, repeat: repeat ? { weekday, minute } : null, remindAfterHours: remind ? 24 : null }
       });
       setBody(''); setAttach(null);
-      notice(r.sent !== null ? `انرسلت لـ ${arNum(r.sent)} مشترك` : 'تمت الجدولة', r.broadcast.nextAt ? `الإرسال القادم: ${DAYS[weekday]} ${fmtMinute(minute)}` : undefined);
+      notice(r.sent !== null ? tr('انرسلت لـ {0} مشترك', arNum(r.sent)) : tr('تمت الجدولة'), r.broadcast.nextAt ? tr('الإرسال القادم: {0} {1}', weekdays()[weekday], fmtMinute(minute)) : undefined);
       load();
-    } catch (e: any) { notice('ما انرسلت', e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('ما انرسلت'), e.message); } finally { setBusy(false); }
   };
 
   const groups: [string, string, number, Audience][] = [
-    ['all', 'الكل', active.length, { type: 'all', tags: [] }],
+    ['all', tr('الكل'), active.length, { type: 'all', tags: [] }],
     ...tagCounts.map(([t, n]) => ['tag:' + t, t, n, { type: 'tags', tags: [t] }] as [string, string, number, Audience]),
-    ['expiring', 'ينتهي قريباً', expiring, { type: 'expiring', tags: [] }]
+    ['expiring', tr('ينتهي قريباً'), expiring, { type: 'expiring', tags: [] }]
   ];
   const isOn = (a: Audience) => a.type === aud.type && (a.type !== 'tags' || aud.tags.includes(a.tags[0]));
   const toggleGroup = (a: Audience) => {
@@ -118,12 +119,12 @@ export default function Broadcast() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View>
-          <BackLink label="المزيد" fallback="/coach/more" />
-          <T w="bold" size={32} style={{ lineHeight: 44 }}>رسالة جماعية</T>
+          <BackLink label={tr('المزيد')} fallback="/coach/more" />
+          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('رسالة جماعية')}</T>
         </View>
 
         <Card style={{ gap: 10 }}>
-          <T w="semibold" size={14} color={colors.muted}>إلى</T>
+          <T w="semibold" size={14} color={colors.muted}>{tr('إلى')}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {groups.map(([k, l, n, a]) => {
               const on = isOn(a);
@@ -136,27 +137,27 @@ export default function Broadcast() {
               );
             })}
           </View>
-          <T size={12} color={colors.faint}>تصل لكل مشترك فعّال داخل محادثته الخاصة معك، وما يشوف باقي المشتركين.</T>
+          <T size={12} color={colors.faint}>{tr('تصل لكل مشترك فعّال داخل محادثته الخاصة معك، وما يشوف باقي المشتركين.')}</T>
         </Card>
 
         <Card style={{ gap: 10 }}>
-          <T w="semibold" size={14} color={colors.muted}>الرسالة</T>
-          <TextInput value={body} onChangeText={setBody} multiline placeholder="مثال: صباح الخير يا أبطال، اليوم يوم التقرير. أرسلوا الوزن على الريق وثلاث صور." placeholderTextColor={colors.faint}
+          <T w="semibold" size={14} color={colors.muted}>{tr('الرسالة')}</T>
+          <TextInput value={body} onChangeText={setBody} multiline placeholder={tr('مثال: صباح الخير يا أبطال، اليوم يوم التقرير. أرسلوا الوزن على الريق وثلاث صور.')} placeholderTextColor={colors.faint}
             style={[inputStyle, { minHeight: 110, textAlignVertical: 'top', backgroundColor: colors.bg, borderRadius: 14, padding: 12 }]} />
           {attach ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.accentSoft, borderRadius: 14, padding: 10 }}>
               <Ionicons name={attach.kind === 'audio' ? 'mic' : attach.kind === 'file' ? 'document-text' : attach.kind === 'video' ? 'videocam' : 'image'} size={20} color={colors.accent} />
               <T w="medium" size={14} color={colors.accent} style={{ flex: 1 }} numberOfLines={1}>
-                {attach.kind === 'audio' ? `بصمة ${fmtDuration(attach.duration || 0)}` : attach.kind === 'file' ? attach.name : attach.kind === 'video' ? 'فيديو' : 'صورة'}
+                {attach.kind === 'audio' ? tr('بصمة {0}', fmtDuration(attach.duration || 0)) : attach.kind === 'file' ? attach.name : attach.kind === 'video' ? tr('فيديو') : tr('صورة')}
               </T>
-              <Pressable onPress={() => setAttach(null)} hitSlop={8} accessibilityLabel="إزالة المرفق"><Ionicons name="close-circle" size={20} color={colors.accent} /></Pressable>
+              <Pressable onPress={() => setAttach(null)} hitSlop={8} accessibilityLabel={tr('إزالة المرفق')}><Ionicons name="close-circle" size={20} color={colors.accent} /></Pressable>
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[
-              [recording ? 'stop-circle' : 'mic-outline', recording ? fmtDuration((rec.durationMillis || 0) / 1000) : 'بصمة', toggleRec, recording],
-              ['image-outline', 'صورة', pickImage, false],
-              ['document-outline', 'ملف', pickFile, false]
+              [recording ? 'stop-circle' : 'mic-outline', recording ? fmtDuration((rec.durationMillis || 0) / 1000) : tr('بصمة'), toggleRec, recording],
+              ['image-outline', tr('صورة'), pickImage, false],
+              ['document-outline', tr('ملف'), pickFile, false]
             ].map(([icon, label, fn, hot]: any) => (
               <Pressable key={icon} onPress={fn} style={{ flex: 1, height: 42, borderRadius: 12, backgroundColor: hot ? colors.dangerSoft : colors.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Ionicons name={icon} size={18} color={hot ? colors.danger : colors.text} />
@@ -169,56 +170,56 @@ export default function Broadcast() {
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
-              <T w="semibold" size={15}>تكرار تلقائي</T>
-              <T size={13} color={colors.muted}>{repeat ? `كل ${DAYS[weekday]} · ${fmtMinute(minute)}` : 'ترسل مرة وحدة الآن'}</T>
+              <T w="semibold" size={15}>{tr('تكرار تلقائي')}</T>
+              <T size={13} color={colors.muted}>{repeat ? tr('كل {0} · {1}', weekdays()[weekday], fmtMinute(minute)) : tr('ترسل مرة وحدة الآن')}</T>
             </View>
             <Switch value={repeat} onValueChange={setRepeat} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
           </View>
           {repeat ? (
             <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {DAYS.map((d, i) => (
+                {weekdays().map((d, i) => (
                   <Pressable key={d} onPress={() => setWeekday(i)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: weekday === i ? colors.strong : colors.bg }}>
                     <T w="semibold" size={13} color={weekday === i ? colors.onStrong : colors.text}>{d}</T>
                   </Pressable>
                 ))}
               </ScrollView>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Pressable onPress={() => setMinute((m) => (m + 1440 - 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أبكر نص ساعة"><Ionicons name="remove" size={20} color={colors.text} /></Pressable>
+                <Pressable onPress={() => setMinute((m) => (m + 1440 - 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('أبكر نص ساعة')}><Ionicons name="remove" size={20} color={colors.text} /></Pressable>
                 <T w="bold" size={20} style={{ flex: 1, textAlign: 'center' }}>{fmtMinute(minute)}</T>
-                <Pressable onPress={() => setMinute((m) => (m + 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="أخّر نص ساعة"><Ionicons name="add" size={20} color={colors.text} /></Pressable>
+                <Pressable onPress={() => setMinute((m) => (m + 30) % 1440)} style={{ width: 44, height: 40, borderRadius: 12, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={tr('أخّر نص ساعة')}><Ionicons name="add" size={20} color={colors.text} /></Pressable>
               </View>
             </>
           ) : null}
           <View style={{ height: 1, backgroundColor: colors.line }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
-              <T w="semibold" size={15}>تذكير من لم يرد</T>
-              <T size={13} color={colors.muted}>بعد 24 ساعة، فقط للي ما ردّوا</T>
+              <T w="semibold" size={15}>{tr('تذكير من لم يرد')}</T>
+              <T size={13} color={colors.muted}>{tr('بعد 24 ساعة، فقط للي ما ردّوا')}</T>
             </View>
             <Switch value={remind} onValueChange={setRemind} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
           </View>
         </Card>
 
-        <Button title={recording ? 'أوقف التسجيل أولاً' : `${repeat ? 'جدولة' : 'إرسال'} لـ ${count === null ? '…' : arNum(count)} مشترك`} onPress={send} loading={busy}
+        <Button title={recording ? tr('أوقف التسجيل أولاً') : tr('{0} لـ {1} مشترك', repeat ? tr('جدولة') : tr('إرسال'), count === null ? '…' : arNum(count))} onPress={send} loading={busy}
           disabled={recording || (!body.trim() && !attach) || count === 0} style={{ height: 58 }} />
 
         {list.length ? (
           <View style={{ gap: 10, marginTop: 6 }}>
-            <T w="semibold" size={18}>المجدولة</T>
+            <T w="semibold" size={18}>{tr('المجدولة')}</T>
             {list.map((b) => (
               <Card key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={b.repeat ? 'repeat' : 'alarm-outline'} size={20} color={colors.accent} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <T w="semibold" size={15} numberOfLines={1}>{b.body || (b.kind === 'audio' ? 'بصمة' : b.kind === 'image' ? 'صورة' : 'ملف')}</T>
+                  <T w="semibold" size={15} numberOfLines={1}>{b.body || (b.kind === 'audio' ? tr('بصمة') : b.kind === 'image' ? tr('صورة') : tr('ملف'))}</T>
                   <T size={12} color={colors.muted}>
-                    {b.repeat ? `كل ${DAYS[b.repeat.weekday]} · ${fmtMinute(b.repeat.minute)}` : b.nextAt ? `${fmtDate(b.nextAt)} ${fmtTime(b.nextAt)}` : 'بانتظار التذكير'}
-                    {b.lastSentAt ? ` · آخر إرسال ${fmtDate(b.lastSentAt)}` : ''}
+                    {b.repeat ? tr('كل {0} · {1}', weekdays()[b.repeat.weekday], fmtMinute(b.repeat.minute)) : b.nextAt ? `${fmtDate(b.nextAt)} ${fmtTime(b.nextAt)}` : tr('بانتظار التذكير')}
+                    {b.lastSentAt ? tr(' · آخر إرسال {0}', fmtDate(b.lastSentAt)) : ''}
                   </T>
                 </View>
-                <Pressable onPress={async () => { if (await confirm('إيقاف الرسالة المجدولة', 'ما راح تنرسل مرة ثانية.', 'إيقاف', true)) { await api(`/coach/broadcasts/${b.id}`, { method: 'DELETE' }).catch(() => {}); load(); } }} hitSlop={8} accessibilityLabel="إيقاف">
+                <Pressable onPress={async () => { if (await confirm(tr('إيقاف الرسالة المجدولة'), tr('ما راح تنرسل مرة ثانية.'), tr('إيقاف'), true)) { await api(`/coach/broadcasts/${b.id}`, { method: 'DELETE' }).catch(() => {}); load(); } }} hitSlop={8} accessibilityLabel={tr('إيقاف')}>
                   <Ionicons name="trash-outline" size={20} color={colors.danger} />
                 </Pressable>
               </Card>
