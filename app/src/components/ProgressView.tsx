@@ -56,7 +56,7 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
             <T w="semibold" size={13} color="#5F6068">الوزن</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <TextInput value={f.weight || ''} onChangeText={set('weight')} keyboardType="decimal-pad" placeholder={last?.weight ? n1(last.weight) : '٠٠٫٠'} placeholderTextColor="#C4C4CC" accessibilityLabel="الوزن" autoFocus
-                style={[inputStyle, { fontSize: 44, fontFamily: undefined, fontWeight: '700', minWidth: 140, textAlign: 'center', writingDirection: 'ltr', paddingVertical: 0 }]} />
+                style={[inputStyle, { fontSize: 44, fontFamily: undefined, fontWeight: '700', width: 170, textAlign: 'center', writingDirection: 'ltr', paddingVertical: 0 }]} />
               <T w="semibold" size={18} color={colors.muted}>كغم</T>
             </View>
           </View>

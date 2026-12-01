@@ -1,0 +1,6 @@
+{
+  "name": "iraqfit-demo",
+  "private": true,
+  "description": "نسخة معاينة تشغّل التطبيق والخادم داخل المتصفح",
+  "devDependencies": { "esbuild": "0.28.2", "sql.js": "1.13.0" }
+}

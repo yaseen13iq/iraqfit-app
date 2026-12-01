@@ -22,7 +22,7 @@ export const ICONS: Record<string, string> = {
 };
 const FILLABLE = new Set(['home', 'chat', 'files', 'account']);
 
-export function TabBar({ state, descriptors, navigation, badges = {} }: any) {
+export function TabBar({ state, descriptors, navigation, emitter, navigateToTab, badges = {} }: any) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>
@@ -36,8 +36,11 @@ export function TabBar({ state, descriptors, navigation, badges = {} }: any) {
         return (
           <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={options.title}
             onPress={() => {
-              const ev = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !ev.defaultPrevented) navigation.navigate(route.name);
+              // expo-router الجديد يعطي emitter و navigateToTab بدل navigation
+              const ev = (emitter ?? navigation)?.emit?.({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (focused || ev?.defaultPrevented) return;
+              if (navigateToTab) navigateToTab(route.key);
+              else navigation?.navigate(route.name, route.params);
             }}
             style={{ flex: 1, alignItems: 'center', gap: 2 }}>
             <View>

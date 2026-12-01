@@ -1,6 +1,6 @@
 // عناصر الواجهة المشتركة
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextProps, View, ViewStyle, StyleProp, TextStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextProps, View, ViewStyle, StyleProp, TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { colors, fonts, radius, initial, dir } from '@/lib/theme';
 
@@ -83,4 +83,5 @@ export const s = StyleSheet.create({
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line }
 });
 
-export const inputStyle: TextStyle = { fontFamily: fonts.regular, fontSize: 16, color: colors.text, writingDirection: 'rtl' };
+// بالويب نشيل إطار التركيز الأسود ونخلي الحقل يصغر داخل الصف
+export const inputStyle: TextStyle = { fontFamily: fonts.regular, fontSize: 16, color: colors.text, writingDirection: 'rtl', minWidth: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) };

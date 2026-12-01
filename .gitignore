@@ -6,3 +6,5 @@ dist/
 web-build/
 *.log
 .DS_Store
+demo/node_modules
+demo/dist

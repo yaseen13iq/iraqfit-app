@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>عراق فيت · نسخة تجريبية</title>
+<style>
+/* VOICE: هادئ واحترافي مثل التطبيق نفسه
+   IDEA: التطبيق الحقيقي يشتغل، وفوقه بطاقة صغيرة فيها أكواد التجربة
+   PICTURE: التطبيق نفسه
+   COLOUR and TYPE: خلفية #F5F5F7، حبر #111114، بنفسجي #4F46E5، IBM Plex Sans Arabic
+   LAYOUT: التطبيق بعرض الموبايل، والبطاقة من الأسفل */
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:#E9E9EE}
+#root{display:flex;height:100%;flex:1;background:#F5F5F7}
+@media (min-width:600px){#root{max-width:430px;margin:0 auto;box-shadow:0 0 0 1px rgba(17,17,20,.06),0 30px 80px rgba(17,17,20,.16)}}
+.iq,.iq *{box-sizing:border-box;font-family:IBMPlexSansArabic_400Regular,"IBM Plex Sans Arabic",-apple-system,system-ui,sans-serif;letter-spacing:0}
+.iq{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;direction:rtl;background:rgba(17,17,20,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:1;transition:opacity .25s}
+.iq.hide{opacity:0;pointer-events:none}
+.iq.center{align-items:center;padding:20px}
+.card{width:100%;max-width:430px;background:#fff;color:#111114;border-radius:28px 28px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(17,17,20,.25);transform:translateY(0);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.iq.center .card{border-radius:24px;padding:22px;max-width:340px}
+.iq.hide .card{transform:translateY(30px)}
+.head{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:14px;background:#111114;display:grid;place-items:center;flex:none}
+.head h1{margin:0;font-size:21px;line-height:1.3;font-family:IBMPlexSansArabic_700Bold,"IBM Plex Sans Arabic",-apple-system,sans-serif;font-weight:700}
+.head p{margin:2px 0 0;font-size:14px;color:#6E6E76}
+.lead{margin:16px 0 14px;font-size:15.5px;line-height:1.75;color:#3A3A40}
+.rows{background:#F5F5F7;border-radius:18px;padding:4px 14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.row+.row{border-top:1px solid #E4E4E8}
+.row small{display:block;font-size:13px;color:#6E6E76}
+.row b{display:block;font-size:22px;line-height:1.35;direction:ltr;text-align:right;font-family:IBMPlexSansArabic_700Bold,ui-monospace,monospace;letter-spacing:.04em}
+.copy{border:0;background:#fff;color:#4F46E5;font-size:14px;font-weight:600;min-width:64px;height:40px;border-radius:12px;box-shadow:0 0 0 1px #E4E4E8;cursor:pointer}
+.note{margin:12px 2px 0;font-size:13px;line-height:1.7;color:#6E6E76}
+.go{display:block;width:100%;height:54px;margin-top:16px;border:0;border-radius:16px;background:#4F46E5;color:#fff;font-size:17px;font-family:IBMPlexSansArabic_600SemiBold,"IBM Plex Sans Arabic",sans-serif;font-weight:600;cursor:pointer;transition:opacity .2s}
+.go:disabled{opacity:.55;cursor:default}
+.go.ghost{background:#F5F5F7;color:#111114}
+.go.red{background:#DC2626}
+.btns{display:flex;gap:10px}.btns .go{flex:1}
+.reset{display:block;margin:12px auto 0;border:0;background:none;color:#6E6E76;font-size:13px;text-decoration:underline;cursor:pointer;min-height:36px}
+.dlg h2{margin:0 0 6px;font-size:18px;font-family:IBMPlexSansArabic_700Bold,sans-serif}
+.dlg p{margin:0;font-size:15px;line-height:1.7;color:#3A3A40;white-space:pre-line}
+button:focus-visible{outline:3px solid #A5B4FC;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.iq,.card{transition:none}}
+</style>
+<script>
+(function () {
+  var here = location.href.replace(/[?#].*$/, '');
+  window.__IQ_START = here;
+  window.__IQB = here.replace(/\/[^\/]*$/, '');
+  ['pushState', 'replaceState'].forEach(function (k) {
+    var o = history[k].bind(history);
+    history[k] = function () { try { return o.apply(null, arguments); } catch (e) {} };
+  });
+})();
+</script>
+</head>
+<body>
+<div id="root"></div>
+
+<div class="iq" id="iqStart" role="dialog" aria-modal="true" aria-labelledby="iqTitle">
+  <div class="card">
+    <div class="head">
+      <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32"><path d="M5 16h4l3.2-7.5L17 23l3.4-8.4L22 17h5" fill="none" stroke="#4F46E5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><h1 id="iqTitle">عراق فيت</h1><p>نسخة تجريبية للتطبيق</p></div>
+    </div>
+    <p class="lead">هذا نفس التطبيق ونفس الخادم، يشتغل داخل الصفحة ببيانات تجريبية. أي شي تسويه ينحفظ بجهازك فقط.</p>
+    <div class="rows">
+      <div class="row"><div><small>كود المشترك (حساب المراجعة)</small><b id="cMember">RVW7KQ</b></div><button class="copy" data-copy="RVW7KQ" type="button">نسخ</button></div>
+      <div class="row"><div><small>كلمة سر المدرب (للتجربة فقط)</small><b>123456</b></div><button class="copy" data-copy="123456" type="button">نسخ</button></div>
+    </div>
+    <p class="note">لدخول المدرب: من الشاشة الأولى اضغط «عندي حساب، الدخول بكلمة السر». المكالمات والكاميرا والمايك والموقع تشتغل بالتطبيق الحقيقي على الموبايل، ومو بهذي المعاينة.</p>
+    <button class="go" id="iqGo" type="button" disabled>نجهّز البيانات…</button>
+    <button class="reset" id="iqReset" type="button">إرجاع البيانات للبداية</button>
+  </div>
+</div>
+
+<div class="iq center hide" id="iqDlg" role="alertdialog" aria-modal="true">
+  <div class="card dlg"><h2 id="dT"></h2><p id="dM"></p><div class="btns" style="margin-top:16px"><button class="go ghost" id="dNo" type="button">إلغاء</button><button class="go" id="dOk" type="button">تأكيد</button></div></div>
+</div>
+
+
+<script src="demo-shim.js"></script>
+<script>
+{
+  const SCRIPTS = [__SCRIPTS__];
+  const $ = (id) => document.getElementById(id);
+  // المسار الداخلي للتطبيق يبدأ من الرئيسية مهما كان رابط الصفحة
+  try { if (location.pathname !== '/') history.replaceState(null, '', '/'); } catch (e) {}
+  for (const s of SCRIPTS) {
+    const el = document.createElement('script');
+    el.src = window.__IQB + s;
+    el.async = false;
+    document.body.appendChild(el);
+  }
+
+  const start = $('iqStart'), go = $('iqGo');
+  window.__iqDemo.ready.then(() => { go.disabled = false; go.textContent = 'ابدأ التجربة'; }, () => { go.disabled = false; go.textContent = 'ابدأ التجربة'; });
+  go.addEventListener('click', () => { start.classList.add('hide'); });
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم ✓'; }
+      catch (e) { b.textContent = 'انسخه يدوياً'; }
+      setTimeout(() => { b.textContent = 'نسخ'; }, 1600);
+    });
+  }
+
+  // نوافذ التأكيد والتنبيه داخل الصفحة
+  const dlg = $('iqDlg'), dT = $('dT'), dM = $('dM'), dOk = $('dOk'), dNo = $('dNo');
+  let done = null;
+  function openDlg(title, msg, ok, danger, cancel) {
+    dT.textContent = title; dM.textContent = msg || '';
+    dOk.textContent = ok; dOk.classList.toggle('red', !!danger);
+    dNo.hidden = !cancel;
+    dlg.classList.remove('hide');
+    return new Promise((r) => { done = r; });
+  }
+  function closeDlg(v) { dlg.classList.add('hide'); if (done) { const d = done; done = null; d(v); } }
+  dOk.addEventListener('click', () => closeDlg(true));
+  dNo.addEventListener('click', () => closeDlg(false));
+  window.__iqConfirm = (title, msg, ok, danger) => openDlg(title, msg, ok || 'تأكيد', danger, true);
+  window.__iqNotice = (title, msg) => { openDlg(title, msg, 'تمام', false, false); };
+
+  $('iqReset').addEventListener('click', async () => {
+    const ok = await openDlg('إرجاع البيانات للبداية', 'تنمسح كل التجارب اللي سويتها وترجع البيانات التجريبية من جديد.', 'إرجاع', true, true);
+    if (!ok) return;
+    await window.__iqDemo.reset();
+    location.href = window.__IQ_START;
+  });
+}
+</script>
+</body>
+</html>
