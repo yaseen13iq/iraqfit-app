@@ -4,6 +4,11 @@ set -x
 PKG=com.iraqfit.app
 OUT=$PWD/e2e-out; mkdir -p "$OUT/shots"
 adb root >/dev/null 2>&1; sleep 3
+# المحاكي البطيء يطلّع نافذة «System UI isn't responding» من النظام نفسه وتغطي الشاشة: نطفيها ونخلي النظام يهدأ
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+sleep 45
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 adb install -r app-release.apk
 size() { adb shell "du -sk /data/data/$PKG /data/user_de/0/$PKG 2>/dev/null; du -sk /sdcard/Android/data/$PKG 2>/dev/null" | awk -v t="$1" '{s+=$1} END {print t": "s" KB"}' >> "$OUT/size.txt"; adb shell "du -ak /data/data/$PKG 2>/dev/null | sort -n | tail -25" >> "$OUT/size.txt"; }
 size installed
