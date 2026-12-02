@@ -1,6 +1,6 @@
 // تحديد الجدول الأسبوعي للمشترك
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,6 +13,7 @@ import { notice } from '@/lib/confirm';
 import { colors, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, weekdays } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 
 const ORDER = [6, 0, 1, 2, 3, 4, 5];
@@ -73,7 +74,7 @@ export default function PlanEditor() {
           <T w="bold" size={16} color={colors.accent}>{tr('حفظ')}</T>
         </Pressable>
       </View>
-      {!plan ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
+      {!plan ? <SkeletonCards /> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 10 }} keyboardShouldPersistTaps="handled">
           <View style={{ marginBottom: 6 }}>
             <T w="semibold" size={13} color={colors.accent}>{name}</T>

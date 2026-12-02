@@ -1,6 +1,6 @@
 // إعدادات المدرب: ساعات العمل والرد التلقائي، وماذا يصير بعد انتهاء الاشتراك
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtTime, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { LANGS, getLang, tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 const fmtMinute = (m: number) => fmtTime(Date.UTC(2026, 0, 1, Math.floor(m / 60), m % 60) - 3 * 3600000);
 
@@ -58,7 +59,7 @@ export default function CoachSettings() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 14 }} keyboardShouldPersistTaps="handled">
         <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('الإعدادات')}</T>
-        {!s ? <ActivityIndicator color={colors.accent} /> : (
+        {!s ? <SkeletonCards /> : (
           <>
             <Card style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

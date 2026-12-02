@@ -1,6 +1,6 @@
 // تذكيرات المدرب الخاصة (توصلك كإشعار بوقتها)
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -13,6 +13,7 @@ import { confirm } from '@/lib/confirm';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 type R = { id: string; memberId: string | null; memberName: string | null; at: number; text: string; done: boolean };
 
@@ -41,7 +42,7 @@ export default function Reminders() {
           </Pressable>
         </View>
         <T size={14} color={colors.muted}>{tr('يصلك إشعار في موعدها، وتظهر في لوحة المتابعة.')}</T>
-        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('لا توجد لديك تذكيرات')} body={tr('مثلاً: «اسأل زينب عن الدورة يوم الخميس» أو «جهّز برنامج مصطفى الجديد».')} /> : (
+        {!items ? <SkeletonList /> : !items.length ? <Empty title={tr('لا توجد لديك تذكيرات')} body={tr('مثلاً: «اسأل زينب عن الدورة يوم الخميس» أو «جهّز برنامج مصطفى الجديد».')} /> : (
           [open, done].map((list, gi) => list.length ? (
             <Card key={gi} style={{ paddingVertical: 4 }}>
               {gi === 1 ? <T w="semibold" size={13} color={colors.muted} style={{ paddingTop: 8 }}>{tr('تمت')}</T> : null}

@@ -1,6 +1,6 @@
 // ملف المدرب: يفتحه المشترك من رأس المحادثة. التعريف، الشارات، الحالة، الاتصال، آخر التحديثات، والوسائط المشتركة
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -18,6 +18,7 @@ import { useFeatures } from '@/lib/features';
 import { colors, chev, fmtDate, fmtRelative } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 type Profile = { name: string; title: string; bio: string; instagram: string | null; avatarUrl: string | null; badges: Badge[]; memberSince: number; counts: { media: number; files: number; voice: number }; updates: Message[]; media: Message[] };
 
@@ -80,7 +81,7 @@ export default function CoachProfile() {
             <Action icon="videocam" label={tr('فيديو')} disabled={!canCall} onPress={() => memberCallConfirm('video', p?.name || tr('المدرب'))} />
           </Animated.View>
 
-          {!p ? (error ? <T color={colors.muted} style={{ textAlign: 'center' }}>{error}</T> : <ActivityIndicator color={colors.accent} />) : (
+          {!p ? (error ? <T color={colors.muted} style={{ textAlign: 'center' }}>{error}</T> : <SkeletonCards />) : (
             <Animated.View entering={FadeIn.duration(300)} style={{ gap: 16 }}>
               {p.badges.length ? (
                 <Press haptic="select" onPress={() => setBadges(true)} style={{ backgroundColor: colors.card, borderRadius: 20, padding: 14, gap: 10 }}>

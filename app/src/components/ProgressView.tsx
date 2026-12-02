@@ -1,6 +1,6 @@
 // التقدّم: الوزن والقياسات، الرسم البياني، السجل الأسبوعي والشهري، وصور قبل وبعد
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { router, useFocusEffect } from 'expo-router';
@@ -15,6 +15,7 @@ import { colors, arNum, fmtDate, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
 import { tr, months } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 const DAY = 86400000;
 const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
@@ -145,7 +146,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       {header}
-      {!data ? (error ? <Empty title={tr('تعذّر تحميل التقدّم')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!data ? (error ? <Empty title={tr('تعذّر تحميل التقدّم')} body={error} /> : <SkeletonCards />) : (
         <>
           <Card dark style={{ gap: 14, padding: 18 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>

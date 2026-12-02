@@ -24,6 +24,7 @@ import { colors, arNum, fmtDate, fmtTime, fmtDuration, fmtRelative, chev } from 
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 function Action({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
   useTheme();
@@ -70,7 +71,7 @@ export default function MemberProfile() {
     api<any>(`/coach/members/${id}/call-log`).then((r) => setCallLog(r.items)).catch(() => setCallLog([]));
   }, [tab, id]);
 
-  if (!m) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}><ActivityIndicator color={colors.accent} /></View>;
+  if (!m) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}><SkeletonCards /></View>;
   const sub = m.subscription;
 
   const subAction = async (b: any) => {

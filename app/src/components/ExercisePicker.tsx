@@ -1,6 +1,6 @@
 // اختيار تمرين من المكتبة (للإرسال بالمحادثة أو للجدول)
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -10,6 +10,7 @@ import { api, type Exercise } from '@/lib/api';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 export function useExercises(enabled = true) {
   const [data, setData] = useState<{ muscles: string[]; types: string[]; items: Exercise[] } | null>(null);
@@ -74,7 +75,7 @@ export function ExercisePicker({ visible, onClose, onPick, title = tr('اختر 
           <Chip label={tr('الكل')} active={!muscle} onPress={() => setMuscle(null)} />
           {(data?.muscles || []).filter((m) => data?.items.some((e) => e.muscle === m)).map((m) => <Chip key={m} label={tr(m)} active={muscle === m} onPress={() => setMuscle(m)} />)}
         </ScrollView>
-        {!data ? (error ? <Empty title={tr('تعذّر تحميل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : (
+        {!data ? (error ? <Empty title={tr('تعذّر تحميل المكتبة')} body={error} /> : <SkeletonList />) : (
           <FlatList data={list} keyExtractor={(e) => e.id} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 20 }}
             ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.line }} />}
             ListEmptyComponent={<Empty title={data.items.length ? tr('لا توجد نتائج') : tr('المكتبة فارغة')} body={data.items.length ? undefined : tr('أضف تمارين من تبويب المكتبة أولاً.')} />}

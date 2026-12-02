@@ -1,6 +1,6 @@
 // تصنيف عراق فيت: أفضل 50 نتيجة (بس اللي وافقوا يشاركون)، والأوائل الثلاثة يطلع عندهم تاج
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -13,6 +13,7 @@ import { tr } from '@/lib/i18n';
 import { fapi, refreshForum, type FAuthor } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
+import { SkeletonList } from '@/components/Skeleton';
 
 type Row = { rank: number; user: FAuthor; change: number; startWeight: number; currentWeight: number; workouts30: number };
 type Data = { items: Row[]; mine: (Omit<Row, 'user' | 'rank'> & { rank: number | null }) | null; canShare: boolean };
@@ -91,7 +92,7 @@ export default function Rankings() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <FHeader title={tr('تصنيف الأبطال')} sub={tr('أفضل 50 نتيجة')} />
-      {!d ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!d ? <SkeletonList /> : (
         <FlatList data={d.items.slice(3)} keyExtractor={(r) => r.user.id!} ListHeaderComponent={header} contentContainerStyle={{ paddingBottom: 30 }}
           renderItem={({ item }) => (
             <Pressable onPress={() => router.push({ pathname: '/forum/user/[id]', params: { id: item.user.id! } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 6, padding: 12, borderRadius: 16, backgroundColor: pressed ? colors.pressed : colors.card })}>

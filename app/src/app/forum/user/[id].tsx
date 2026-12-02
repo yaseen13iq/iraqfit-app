@@ -1,6 +1,6 @@
 // الملف الشخصي بالمجتمع: الصورة (مع التاج للأوائل)، الشارة، الأرقام، الصداقة والمتابعة والرسائل، والمنشورات وومضات
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -18,6 +18,7 @@ import { useFeatures } from '@/lib/features';
 import { fapi, count, refreshForum, type FAuthor, type FPost, type FReel, type FRelation, at } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
+import { SkeletonPosts } from '@/components/Skeleton';
 
 type Profile = FAuthor & { bio: string; createdAt: number; relation: FRelation; counts: { posts: number; reels: number; followers: number; following: number; friends: number }; followsHidden: boolean; canMessage: boolean; results: { change: number; startWeight: number; currentWeight: number; workouts30: number } | null };
 
@@ -57,7 +58,7 @@ export default function UserScreen() {
     if (feature('reels').on) fapi<{ items: FReel[] }>(`/users/${id}/reels`).then((r) => setReels(r.items)).catch(() => {});
   }, [id, feature]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  if (!p) return <View style={{ flex: 1, backgroundColor: colors.bg }}><FHeader title="" /><ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /></View>;
+  if (!p) return <View style={{ flex: 1, backgroundColor: colors.bg }}><FHeader title="" /><SkeletonPosts /></View>;
   const rel = p.relation;
   const self = !!rel.self;
   const act = async (path: string, method: string, body?: any) => {

@@ -1,6 +1,6 @@
 // الدعم المباشر: محادثة مع فريق عراق فيت (للزائر قبل الدخول، وللمشترك والمدرب من الإعدادات)
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ import { tr } from '@/lib/i18n';
 import { visitorPushToken } from '@/lib/push';
 import { supportThread, supportStart, supportSend, supportUpload, supportPush, type SupportMsg, type SupportThread } from '@/lib/support';
 import { haptic } from '@/lib/haptics';
+import { SkeletonBubbles } from '@/components/Skeleton';
 
 const MAX_MB = 25;
 
@@ -230,7 +231,7 @@ export default function SupportScreen() {
         </Pressable>
       </View>
 
-      {!supportF.on ? <FeatureLocked f={supportF} title={tr('الدعم المباشر')} /> : loading ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : !thread ? (
+      {!supportF.on ? <FeatureLocked f={supportF} title={tr('الدعم المباشر')} /> : loading ? <SkeletonBubbles /> : !thread ? (
         <View style={{ flex: 1, padding: 22, justifyContent: 'center', gap: 16 }}>
           <View style={{ alignItems: 'center', gap: 12 }}>
             <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>

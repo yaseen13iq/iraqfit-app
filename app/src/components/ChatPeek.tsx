@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ قيمة Animated ثابتة عبر useRef */
 // معاينة سريعة للمحادثة بالضغط المطوّل (بدون ما تنقرأ الرسائل)
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { Ionicons } from '@/components/Icon';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { api, type InboxItem, type Message } from '@/lib/api';
 import { kindLabel } from './MessageCards';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonBubbles } from '@/components/Skeleton';
 
 function Act({ icon, mci, label, danger, onPress }: { icon?: any; mci?: any; label: string; danger?: boolean; onPress: () => void }) {
   useTheme();
@@ -44,7 +45,7 @@ export function ChatPeek({ item, onClose, onPin, onMute, onRemove }: { item: Inb
               <Avatar name={item.name} uri={item.avatarUrl} size={38} />
               <T w="semibold" size={16} style={{ flex: 1 }} numberOfLines={1}>{item.name}</T>
             </View>
-            {!msgs ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
+            {!msgs ? <SkeletonBubbles /> : (
               <ScrollView contentContainerStyle={{ padding: 10, gap: 4, justifyContent: 'flex-end', flexGrow: 1 }} ref={(r) => { r?.scrollToEnd({ animated: false }); }} pointerEvents="none">
                 {msgs.length ? msgs.map((m) => {
                   const mine = m.fromCoach;

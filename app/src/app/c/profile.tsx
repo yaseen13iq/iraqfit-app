@@ -1,6 +1,6 @@
 // ملف المدرب التعريفي: اللقب، النبذة، والإنستغرام (يظهر للمشترك لما يضغط اسمك بالمحادثة)
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -13,6 +13,7 @@ import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { SkeletonCards } from '@/components/Skeleton';
 
 export default function CoachProfileEdit() {
   useTheme();
@@ -34,7 +35,7 @@ export default function CoachProfileEdit() {
           <T size={16} color={colors.accent}>{tr('رجوع')}</T>
         </Press>
       </View>
-      {!f ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!f ? <SkeletonCards /> : (
         <KeyboardAwareScrollView bottomOffset={30} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30, gap: 14 }}>
           <T w="bold" size={28}>{tr('ملفي التعريفي')}</T>
           <T size={14} color={colors.muted} style={{ lineHeight: 22 }}>{tr('يظهر للمشترك عندما يضغط على اسمك أو صورتك أعلى المحادثة.')}</T>

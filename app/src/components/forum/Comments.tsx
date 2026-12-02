@@ -1,6 +1,6 @@
 // التعليقات: قائمة وكتابة، وصاحب المنشور يحذف أي تعليق
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -14,6 +14,7 @@ import { tr } from '@/lib/i18n';
 import { fapi, ago, useForum, type FComment } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
+import { SkeletonList } from '@/components/Skeleton';
 
 export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts' | 'reels'; id: string; onCount?: (n: number) => void; header?: React.ReactElement; dark?: boolean }) {
   useTheme();
@@ -54,7 +55,7 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingBottom: 16 }}
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} /> : <T color={dark ? '#aaa' : colors.muted} style={{ textAlign: 'center', padding: 30 }}>{locked ? tr('التعليقات مغلقة') : tr('لا توجد تعليقات بعد، كن أول من يعلّق')}</T>}
+        ListEmptyComponent={!items ? <SkeletonList /> : <T color={dark ? '#aaa' : colors.muted} style={{ textAlign: 'center', padding: 30 }}>{locked ? tr('التعليقات مغلقة') : tr('لا توجد تعليقات بعد، كن أول من يعلّق')}</T>}
         renderItem={({ item }) => (
           <Pressable onLongPress={() => { haptic.press(); setMenu(item); }} delayLongPress={300}
             style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: item.priority ? (dark ? 'rgba(122,114,255,0.12)' : colors.accentSoft) : 'transparent' }}>

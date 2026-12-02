@@ -16,6 +16,7 @@ import { tr } from '@/lib/i18n';
 import { fapi, forumUpload, refreshForum, useForum, type FAuthor, at } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
+import { SkeletonBubbles } from '@/components/Skeleton';
 
 type Msg = { id: string; sender: string; body: string; createdAt: number; deleted: boolean; mediaUrl?: string; media?: { type: string; width?: number; height?: number }; storyId?: string; pending?: boolean };
 
@@ -92,7 +93,7 @@ export default function DmThread() {
           </Pressable>
         ) : <View style={{ flex: 1 }} />}
       </View>
-      {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!items ? <SkeletonBubbles /> : (
         <FlatList ref={list} data={data} inverted keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, gap: 4 }} keyboardShouldPersistTaps="handled"
           ListFooterComponent={user ? (
             <View style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>

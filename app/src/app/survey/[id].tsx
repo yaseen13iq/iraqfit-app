@@ -1,6 +1,6 @@
 // الاستبيان: المشترك يجاوب، والمدرب يشوف النتائج
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 type Q = { id: string; type: 'rating' | 'text' | 'choice'; text: string; options?: string[] };
 
@@ -19,7 +20,7 @@ function Results({ id }: { id: string }) {
   useTheme();
   const [r, setR] = useState<any>(null);
   useEffect(() => { api(`/coach/surveys/${id}`).then(setR).catch(() => setR(false)); }, [id]);
-  if (r === null) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />;
+  if (r === null) return <SkeletonCards />;
   if (r === false) return <Empty title={tr('تعذّر تحميل النتائج')} />;
   return (
     <View style={{ gap: 14 }}>
@@ -106,7 +107,7 @@ export default function Survey() {
           <T w="semibold" size={13} color={colors.accent}>{coach ? tr('نتائج الاستبيان') : tr('استبيان من المدرب')}</T>
           <T w="bold" size={26} style={{ lineHeight: 38 }}>{title}</T>
         </View>
-        {coach ? <Results id={String(id)} /> : !s ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : done ? (
+        {coach ? <Results id={String(id)} /> : !s ? <SkeletonCards /> : done ? (
           <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 30 }}>
             <Ionicons name="checkmark-circle" size={54} color={colors.success} />
             <T w="bold" size={20}>{tr('شكراً على رأيك')}</T>

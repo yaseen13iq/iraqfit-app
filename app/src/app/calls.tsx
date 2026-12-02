@@ -1,6 +1,6 @@
 // سجل المكالمات
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -11,6 +11,7 @@ import { startCall } from '@/lib/startCall';
 import { colors, fmtDuration, fmtRelative, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 const LABEL = (): Record<string, string> => ({ ended: tr('مكتملة'), missed: tr('فائتة'), cancelled: tr('فائتة'), declined: tr('مرفوضة'), answered: tr('جارية'), ringing: tr('ترنّ') });
 
@@ -48,7 +49,7 @@ export default function CallLog() {
             </View>
           </View>
         }
-        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : <Empty title={tr('لا توجد مكالمات')} />}
+        ListEmptyComponent={!items ? <SkeletonList /> : <Empty title={tr('لا توجد مكالمات')} />}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.line, marginStart: 60 }} />}
         renderItem={({ item: c }) => {
           const missed = ['missed', 'cancelled', 'declined'].includes(c.status);

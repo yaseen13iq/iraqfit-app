@@ -1,6 +1,6 @@
 // الرسائل الخاصة بالمجتمع: قائمة المحادثات
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
 import { T } from '@/components/ui';
@@ -10,6 +10,7 @@ import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, refreshForum, type FAuthor } from '@/lib/forum';
+import { SkeletonList } from '@/components/Skeleton';
 
 type Th = { id: string; user: FAuthor; lastAt: number; preview: string; fromMe: boolean; unread: boolean };
 
@@ -25,7 +26,7 @@ export default function Dms() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.card }}>
       <FHeader title={tr('الرسائل')} right={<Pressable onPress={() => router.push('/forum/search')} accessibilityRole="button" accessibilityLabel={tr('رسالة جديدة')} style={{ padding: 10 }}><Ionicons name="create-outline" size={24} color={colors.accent} /></Pressable>} />
-      {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!items ? <SkeletonList /> : (
         <FlatList data={items} keyExtractor={(x) => x.id}
           ListEmptyComponent={(
             <View style={{ alignItems: 'center', padding: 40, gap: 10 }}>

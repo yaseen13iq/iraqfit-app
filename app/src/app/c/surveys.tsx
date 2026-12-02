@@ -1,6 +1,6 @@
 // الاستبيانات: إنشاء وإرسال ومتابعة النتائج
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { router, useFocusEffect } from 'expo-router';
@@ -13,6 +13,7 @@ import { confirm, notice } from '@/lib/confirm';
 import { colors, arNum, fmtDate, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 type Q = { type: 'rating' | 'text' | 'choice'; text: string; options?: string[] };
 const TEMPLATE = (): { title: string; questions: Q[] } => ({
@@ -59,7 +60,7 @@ export default function Surveys() {
             <T w="semibold" size={14} color={colors.onStrong}>{tr('استبيان')}</T>
           </Pressable>
         </View>
-        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('لم ترسل أي استبيان بعد')} body={tr('تعرّف على رأي المشتركين في المتابعة. أعددنا لك نموذجاً جاهزاً يمكنك تعديله.')} /> : items.map((s) => (
+        {!items ? <SkeletonList /> : !items.length ? <Empty title={tr('لم ترسل أي استبيان بعد')} body={tr('تعرّف على رأي المشتركين في المتابعة. أعددنا لك نموذجاً جاهزاً يمكنك تعديله.')} /> : items.map((s) => (
           <Pressable key={s.id} onPress={() => router.push({ pathname: '/survey/[id]', params: { id: s.id } })} accessibilityRole="button">
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="clipboard" size={22} color={colors.accent} /></View>

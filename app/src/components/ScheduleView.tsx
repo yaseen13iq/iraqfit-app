@@ -1,6 +1,6 @@
 // الجدول: تمرين اليوم و«تمرّنت اليوم»، التقويم الشهري، الجدول الأسبوعي، ومواعيد المكالمات
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
 import { T, Card, Button, Empty, Tag } from './ui';
@@ -15,6 +15,7 @@ import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
 import { tr, weekdays, weekdaysShort, months } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { SkeletonCards } from '@/components/Skeleton';
 
 
 
@@ -101,7 +102,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(month); setRefreshing(false); }} />}>
       {header}
-      {!s ? (error ? <Empty title={tr('تعذّر تحميل الجدول')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!s ? (error ? <Empty title={tr('تعذّر تحميل الجدول')} body={error} /> : <SkeletonCards />) : (
         <>
           {/* تمرين اليوم */}
           {!coach ? (

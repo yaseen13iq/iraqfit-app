@@ -1,6 +1,6 @@
 // الأرشيف: قصصي حتى بعد ما تنتهي (تبقى 60 يوم وبعدها تنحذف)
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@/components/Icon';
@@ -12,6 +12,7 @@ import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, useForum, type FStory } from '@/lib/forum';
+import { SkeletonList } from '@/components/Skeleton';
 
 type A = FStory & { live: boolean; deleteAt: number };
 const day = (t: number) => new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
@@ -31,7 +32,7 @@ export default function Archive() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <FHeader title={tr('الأرشيف')} sub={tr('تبقى القصص هنا 60 يوماً')} />
-      {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!items ? <SkeletonList /> : (
         <FlatList data={items} keyExtractor={(s) => s.id} numColumns={3} columnWrapperStyle={{ gap: 2 }} contentContainerStyle={{ gap: 2 }}
           ListEmptyComponent={<View style={{ alignItems: 'center', padding: 40, gap: 10 }}><Ionicons name="archive-outline" size={44} color={colors.faint} /><T color={colors.muted}>{tr('لا توجد قصص في الأرشيف')}</T></View>}
           renderItem={({ item, index }) => (

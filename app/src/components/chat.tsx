@@ -31,6 +31,7 @@ import { useAutoDownload } from '@/lib/autoDownload';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { SkeletonBubbles } from '@/components/Skeleton';
 
 export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '💪'];
 
@@ -359,7 +360,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       ) : null}
       <View style={{ flex: 1 }}>
       {chat.loading ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>
+        <View style={{ flex: 1 }}><SkeletonBubbles /></View>
       ) : chat.error && !chat.messages.length ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 }}>
           <T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{chat.error}</T>

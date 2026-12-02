@@ -1,6 +1,6 @@
 // صندوق رسائل المدرب: الأولوية لمن يحتاج رد
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -14,6 +14,7 @@ import { MuteSheet } from '@/components/ConvSettingsSheet';
 import { confirm, notice } from '@/lib/confirm';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
 const FILTERS = (): [Filter, string][] => ([['all', tr('الكل')], ['needsReply', tr('يحتاج رد')], ['new', tr('جدد')], ['expiring', tr('قريب ينتهي')], ['expired', tr('منتهي')]]);
@@ -108,7 +109,7 @@ export default function Inbox() {
             </ScrollView>
           </View>
         }
-        ListEmptyComponent={!data ? (error ? <Empty title={tr('تعذّر تحميل الرسائل')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+        ListEmptyComponent={!data ? (error ? <Empty title={tr('تعذّر تحميل الرسائل')} body={error} /> : <SkeletonList />) : (
           data.counts.all === 0
             ? <Empty title={tr('لا يوجد لديك مشتركون بعد')} body={tr('اضغط زر الإضافة في الأعلى، وأرسل للمشترك كود الدعوة ليتمكّن من الدخول.')} />
             : <Empty title={filter === 'needsReply' && !q ? tr('كل الرسائل مردود عليها') : tr('لا توجد نتائج')} body={filter === 'needsReply' && !q ? tr('أحسنت، لا أحد ينتظر رداً.') : undefined} />

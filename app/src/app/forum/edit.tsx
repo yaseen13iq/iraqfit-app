@@ -1,6 +1,6 @@
 // تعديل حساب المجتمع: الصورة، الاسم، النبذة، الخصوصية، كلمة السر، المحظورين، والخروج
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -13,12 +13,13 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, forumUpload, forumLogout, refreshForum, patchForumMe, useForum, type FAuthor, type FMe, type FPrivacy } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { SkeletonCards } from '@/components/Skeleton';
 
 export default function ForumEdit() {
   useTheme();
   const { me } = useForum();
   // ننتظر بيانات الحساب قبل ما نعبّي الحقول (عند الفتح المباشر)
-  if (!me) return <View style={{ flex: 1, backgroundColor: colors.bg }}><FHeader title={tr('تعديل الملف')} /><ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /></View>;
+  if (!me) return <View style={{ flex: 1, backgroundColor: colors.bg }}><FHeader title={tr('تعديل الملف')} /><SkeletonCards /></View>;
   return <EditForm me={me} />;
 }
 

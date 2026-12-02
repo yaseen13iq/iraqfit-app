@@ -1,6 +1,6 @@
 // إضافة أو تعديل تمرين بالمكتبة: تختار الفيديو أول شي ويبدأ يرفع فوراً، وتكمل الكتابة وهو يرفع
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { colors, fmtSize, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { SkeletonCards } from '@/components/Skeleton';
 
 function Pills({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   useTheme();
@@ -143,7 +144,7 @@ export default function ExerciseEditor() {
           <T size={16} color={colors.accent}>{tr('المكتبة')}</T>
         </Pressable>
       </View>
-      {!meta || (!isNew && !ex) ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : (
+      {!meta || (!isNew && !ex) ? <SkeletonCards /> : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 16 }} keyboardShouldPersistTaps="handled">
           <T w="bold" size={28} style={{ lineHeight: 40 }}>{isNew && !ex ? tr('تمرين جديد') : tr('تعديل التمرين')}</T>
 

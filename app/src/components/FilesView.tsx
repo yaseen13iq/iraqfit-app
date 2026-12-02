@@ -1,6 +1,6 @@
 // ملفات المحادثة: البرامج (PDF) وصور التقدّم والفيديوهات
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
@@ -11,6 +11,7 @@ import { api, type Message } from '@/lib/api';
 import { colors, radius, fmtDate, fmtSize, arNum, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 export function FilesView({ path, top = 0, header }: { path: string; top?: number; header?: React.ReactNode }) {
   useTheme();
@@ -44,7 +45,7 @@ export function FilesView({ path, top = 0, header }: { path: string; top?: numbe
         <Chip label={tr('الفيديو')} count={arNum(videos.length)} active={tab === 'video'} onPress={() => setTab('video')} />
       </ScrollView>
 
-      {!data && !error ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : null}
+      {!data && !error ? <SkeletonList /> : null}
       {error && !data ? <Empty title={tr('تعذّر تحميل الملفات')} body={error} /> : null}
       {data && !items.length ? <Empty title={tr('لا توجد ملفات بعد')} body={tr('تُجمع هنا تلقائياً البرامج والصور المُرسلة في المحادثة.')} /> : null}
 

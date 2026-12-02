@@ -1,6 +1,6 @@
 // التخزين والبيانات: حجم الكاش حسب النوع مع مسحه (مثل تيليجرام)، والتنزيل التلقائي
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -12,6 +12,7 @@ import { tr } from '@/lib/i18n';
 import { confirm } from '@/lib/confirm';
 import { cacheUsage, clearCache, storageSupported, type Cat, type Usage } from '@/lib/storage';
 import { haptic } from '@/lib/haptics';
+import { SkeletonCards } from '@/components/Skeleton';
 
 const CATS: { k: Cat; label: string; color: string; icon: any }[] = [
   { k: 'images', label: 'الصور', color: '#3B82F6', icon: 'image' },
@@ -75,7 +76,7 @@ export default function StorageScreen() {
         <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('التخزين والبيانات')}</T>
 
         <Card style={{ gap: 14 }}>
-          {!u ? <ActivityIndicator color={colors.accent} style={{ padding: 40 }} /> : (
+          {!u ? <SkeletonCards /> : (
             <>
               <Donut u={u} />
               {!storageSupported ? <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>{tr('في المتصفح، يدير المتصفح نفسه الملفات المؤقتة.')}</T> : null}

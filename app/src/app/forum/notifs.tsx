@@ -1,6 +1,6 @@
 // إشعارات المجتمع: لايكات، تعليقات، متابعة، صداقة، ومنو صوّر قصتك
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
 import { T } from '@/components/ui';
@@ -10,6 +10,7 @@ import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, refreshForum, useForum, type FAuthor } from '@/lib/forum';
+import { SkeletonList } from '@/components/Skeleton';
 
 type N = { id: string; type: string; actor: FAuthor | null; targetType: string | null; targetId: string | null; body: string | null; read: boolean; at: number };
 const TEXT: Record<string, [string, any, string]> = {
@@ -40,7 +41,7 @@ export default function Notifs() {
           <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#F43F5E', alignItems: 'center', justifyContent: 'center' }}><T w="bold" size={12} color="#fff">{String(me.friendRequests)}</T></View>
         </Pressable>
       ) : null}
-      {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!items ? <SkeletonList /> : (
         <FlatList data={items} keyExtractor={(n) => n.id} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 40 }}>{tr('لا توجد إشعارات بعد')}</T>}
           renderItem={({ item }) => {
             const [txt, icon, color] = TEXT[item.type] || ['', 'notifications', colors.muted];

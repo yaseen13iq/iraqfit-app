@@ -1,6 +1,6 @@
 // المشتركين والاشتراكات
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -10,6 +10,7 @@ import { api, type InboxItem } from '@/lib/api';
 import { colors, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 type F = 'all' | 'active' | 'expiring' | 'expired' | 'paused';
 
@@ -100,7 +101,7 @@ export default function Members() {
         <Chip label={tr('موقوف')} count={arNum(counts.paused)} active={f === 'paused'} onPress={() => setF('paused')} />
       </ScrollView>
 
-      {!items ? (error ? <Empty title={tr('تعذّر تحميل المشتركين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+      {!items ? (error ? <Empty title={tr('تعذّر تحميل المشتركين')} body={error} /> : <SkeletonList />) : !list.length ? (
         <Empty title={items.length ? tr('لا توجد نتائج') : tr('لا يوجد لديك مشتركون بعد')} body={items.length ? undefined : tr('أضف مشتركيك واحداً تلو الآخر، أو استخدم «نقل جماعي» لنقلهم جميعاً دفعة واحدة.')} />
       ) : (
         <Card style={{ marginHorizontal: 18, paddingVertical: 4, paddingHorizontal: 14 }}>

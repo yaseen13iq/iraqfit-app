@@ -1,6 +1,6 @@
 // شرح التمرين بالفيديو
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -13,6 +13,7 @@ import { ExercisePlayer } from '@/components/ExercisePlayer';
 import { useTheme } from '@/lib/appearance';
 import { StatusBar } from 'expo-status-bar';
 import { tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 
 export default function ExerciseDetail() {
@@ -40,7 +41,7 @@ export default function ExerciseDetail() {
           </Pressable>
         ) : null}
       </View>
-      {!ex ? (error ? <Empty title={tr('تعذّر فتح التمرين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!ex ? (error ? <Empty title={tr('تعذّر فتح التمرين')} body={error} /> : <SkeletonCards />) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
           <View style={{ backgroundColor: colors.night, alignItems: 'center' }}>
             {ex.videoUrl ? <ExercisePlayer url={ex.videoUrl} width={w} poster={ex.coverUrl} /> : (

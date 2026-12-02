@@ -1,6 +1,6 @@
 // لوحة المتابعة: منو يحتاج انتباهك اليوم
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -13,6 +13,7 @@ import { startCall } from '@/lib/startCall';
 import { colors, arNum, fmtRelative, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, trKey, type TKey } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 type Item = { memberId: string | null; name: string | null; avatarUrl: string | null; detail: string; at: number; appointmentId?: string; reminderId?: string; kind?: 'audio' | 'video'; overdue?: boolean; daysLeft?: number; tk?: TKey };
 type Data = { counts: Record<string, number>; sections: Record<string, Item[]> };
@@ -62,7 +63,7 @@ export default function Followup() {
         </Pressable>
       </View>
 
-      {!data ? (error ? <Empty title={tr('تعذّر تحميل المتابعة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : total === 0 ? (
+      {!data ? (error ? <Empty title={tr('تعذّر تحميل المتابعة')} body={error} /> : <SkeletonCards />) : total === 0 ? (
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 36 }}>
           <Ionicons name="checkmark-done-circle" size={56} color={colors.success} />
           <T w="bold" size={20}>{tr('كل شيء على ما يرام')}</T>

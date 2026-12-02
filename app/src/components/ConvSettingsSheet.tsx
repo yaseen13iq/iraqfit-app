@@ -1,6 +1,6 @@
 // إعدادات محادثة مشترك عند المدرب: تثبيت، كتم بمدة، منع الاتصال، منع حفظ الوسائط، مسح من عندي
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -11,6 +11,7 @@ import { confirm, notice } from '@/lib/confirm';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { SkeletonCards } from '@/components/Skeleton';
 
 export const MUTES = (): [string, number][] => ([[tr('ساعة'), 3600000], [tr('8 ساعات'), 8 * 3600000], [tr('يوم'), 86400000], [tr('أسبوع'), 7 * 86400000], [tr('للأبد'), -1]]);
 
@@ -73,7 +74,7 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 12, paddingBottom: 16 + insets.bottom, gap: 10 }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         <T w="bold" size={17} style={{ textAlign: 'center' }}>{name}</T>
-        {!s ? <ActivityIndicator color={colors.accent} style={{ padding: 30 }} /> : (
+        {!s ? <SkeletonCards /> : (
           <>
             <View style={{ backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden' }}>
               <Row icon={s.pinned ? 'pin' : 'pin-outline'} label={s.pinned ? tr('إلغاء تثبيت المحادثة') : tr('تثبيت المحادثة في الأعلى')} onPress={() => patch({ pinned: !s.pinned })} />

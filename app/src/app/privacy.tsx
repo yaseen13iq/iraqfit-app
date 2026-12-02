@@ -1,6 +1,6 @@
 // الخصوصية والمحادثة (للمدرب والمشترك): آخر ظهور، متصل الآن، علامات القراءة، والتفاعل السريع
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -13,6 +13,7 @@ import { REACTIONS } from '@/components/chat';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { SkeletonCards } from '@/components/Skeleton';
 
 function Toggle({ label, sub, value, onChange, last }: { label: string; sub: string; value: boolean; onChange: (v: boolean) => void; last?: boolean }) {
   useTheme();
@@ -70,7 +71,7 @@ export default function PrivacyScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 14 }}>
         <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('الخصوصية والمحادثة')}</T>
-        {!p ? <ActivityIndicator color={colors.accent} /> : (
+        {!p ? <SkeletonCards /> : (
           <Card style={{ paddingVertical: 2 }}>
             <Toggle label={tr('آخر ظهور')} sub={isCoach ? tr('يرى المشتركون آخر وقت فتحت فيه التطبيق') : tr('يرى المدرب آخر وقت فتحت فيه التطبيق')} value={p.lastSeen} onChange={(v) => change('lastSeen', v)} />
             <Toggle label={tr('متصل الآن')} sub={isCoach ? tr('يظهر للمشتركين أنك تستخدم التطبيق الآن') : tr('يظهر للمدرب أنك تستخدم التطبيق الآن')} value={p.online} onChange={(v) => change('online', v)} />

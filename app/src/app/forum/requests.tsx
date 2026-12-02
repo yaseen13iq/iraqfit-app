@@ -1,6 +1,6 @@
 // طلبات الصداقة: الواصلة (قبول أو رفض) والمرسلة
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { T } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
@@ -10,6 +10,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, refreshForum, type FAuthor, at } from '@/lib/forum';
 import { haptic } from '@/lib/haptics';
+import { SkeletonList } from '@/components/Skeleton';
 
 type Req = { user: FAuthor; at: number };
 
@@ -39,7 +40,7 @@ export default function Requests() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.card }}>
       <FHeader title={tr('طلبات الصداقة')} />
-      {!data ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+      {!data ? <SkeletonList /> : (
         <ScrollView>
           <T w="semibold" size={13} color={colors.muted} style={{ padding: 14, paddingBottom: 0 }}>{tr('الطلبات الواصلة')}</T>
           {data.received.length ? data.received.map((r) => <Row key={r.user.id!} r={r} />) : <T color={colors.muted} style={{ padding: 14 }}>{tr('لا توجد طلبات')}</T>}

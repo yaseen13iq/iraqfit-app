@@ -1,6 +1,6 @@
 // الإحصائيات
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackLink } from '@/components/BackLink';
@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { colors, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, monthsShort } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 
 const num = (n: number) => arNum(n.toLocaleString('en-US')).replace(/,/g, ',');
@@ -43,7 +44,7 @@ export default function Stats() {
           <T size={13} color={colors.muted}>{tr('آخر 30 يوماً')}</T>
         </View>
       </View>
-      {!s ? (error ? <Empty title={tr('تعذّر تحميل الإحصائيات')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!s ? (error ? <Empty title={tr('تعذّر تحميل الإحصائيات')} body={error} /> : <SkeletonCards />) : (
         <>
           <Card dark style={{ gap: 16, padding: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>

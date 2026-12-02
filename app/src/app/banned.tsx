@@ -1,6 +1,6 @@
 // شاشة الحظر: السبب والمدة، وتقديم طعن، والتواصل مع الدعم
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -11,6 +11,7 @@ import { useTheme } from '@/lib/appearance';
 import { useSession } from '@/lib/session';
 import { notice, confirm } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 type Appeal = { id: string; status: 'pending' | 'accepted' | 'rejected'; text: string; reply?: string | null; createdAt: number; decidedAt?: number | null };
 
@@ -44,7 +45,7 @@ export default function BannedScreen() {
         <T w="bold" size={26} style={{ textAlign: 'center', lineHeight: 36 }}>{tr('حسابك محظور')}</T>
         <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('لا يمكنك استخدام التطبيق خلال فترة الحظر. إذا كنت ترى أنه حدث عن طريق الخطأ، قدّم طعناً وسنراجعه.')}</T>
       </View>
-      {!data ? <ActivityIndicator color={colors.accent} /> : (
+      {!data ? <SkeletonCards /> : (
         <>
           <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>

@@ -1,6 +1,6 @@
 // مكتبة التمارين: مصنّفة حسب العضلة ونوع التمرين
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@/components/Icon';
@@ -9,6 +9,7 @@ import { api, type Exercise } from '@/lib/api';
 import { colors, arNum, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { SkeletonList } from '@/components/Skeleton';
 
 
 export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
@@ -78,7 +79,7 @@ export function LibraryView({ coach, top = 0, header }: { coach?: boolean; top?:
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
         {(data?.types || []).map((t) => <Chip key={t} tone="accent" label={tr(t)} active={type === t} onPress={() => setType(type === t ? null : t)} />)}
       </ScrollView>
-      {!data ? (error ? <Empty title={tr('تعذّر تحميل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+      {!data ? (error ? <Empty title={tr('تعذّر تحميل المكتبة')} body={error} /> : <SkeletonList />) : !list.length ? (
         <Empty title={data.items.length ? tr('لا توجد نتائج') : coach ? tr('المكتبة فارغة') : tr('المكتبة قريباً')} body={data.items.length ? undefined : coach ? tr('أضف أول تمرين مع فيديو الشرح، وصنّفه حسب العضلة.') : tr('سيضيف المدرب فيديوهات شرح التمارين هنا.')} />
       ) : groups.map(([m, items]) => (
         <View key={m} style={{ gap: 10, paddingHorizontal: 18 }}>

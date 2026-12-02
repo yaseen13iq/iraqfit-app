@@ -1,6 +1,6 @@
 // تبويب المجتمع: المنتدى (القصص والمنشورات) وومضات
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -17,6 +17,7 @@ import { realtime } from '@/lib/realtime';
 import { useFeatures } from '@/lib/features';
 import { fapi, refreshForum, useForum, type FPost, type FStoryGroup } from '@/lib/forum';
 import { haptic } from '@/lib/haptics';
+import { SkeletonPosts } from '@/components/Skeleton';
 
 function IconBtn({ icon, label, n, onPress }: { icon: any; label: string; n?: number; onPress: () => void }) {
   useTheme();
@@ -103,7 +104,7 @@ export function Community() {
     </View>
   );
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }}>{header}<ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /></View>;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }}>{header}<SkeletonPosts /></View>;
   if (!me) return <View style={{ flex: 1, backgroundColor: colors.bg }}>{header}<Welcome has={hasAccount} /></View>;
   if (active === 'reels') return <View style={{ flex: 1, backgroundColor: '#000' }}>{header}<ReelsFeed embedded /></View>;
 
@@ -137,7 +138,7 @@ export function Community() {
             {me.postBan ? <View style={{ backgroundColor: colors.dangerSoft, margin: 12, marginTop: 0, borderRadius: 14, padding: 12 }}><T size={13} color={colors.danger}>{tr('النشر موقوف عن حسابك حتى {0}', new Date(me.postBan.until).toISOString().slice(0, 10))}{me.postBan.reason ? ' · ' + me.postBan.reason : ''}</T></View> : null}
           </View>
         }
-        ListEmptyComponent={loading ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
+        ListEmptyComponent={loading ? <SkeletonPosts /> : (
           <View style={{ alignItems: 'center', padding: 40, gap: 8 }}>
             <Ionicons name="newspaper-outline" size={44} color={colors.faint} />
             <T w="semibold" size={17}>{tr('لا توجد منشورات بعد')}</T>

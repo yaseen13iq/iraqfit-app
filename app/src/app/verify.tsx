@@ -1,6 +1,6 @@
 // التوثيق والشارات: شاراتي، وطلب شارة جديدة بشروط (رقم الهاتف، البريد، أصالة الحساب، الالتزام)
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -13,6 +13,7 @@ import { useSession } from '@/lib/session';
 import { useFeatures, allow } from '@/lib/features';
 import { notice } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
+import { SkeletonCards } from '@/components/Skeleton';
 
 type TypeInfo = { type: string; label: string; color: string; desc: string; requestable: boolean; pending: boolean; retryAt: number | null };
 type Req = { id: string; type: string; status: string; reason?: string; createdAt: number; decidedAt?: number };
@@ -47,7 +48,7 @@ export default function VerifyScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 30, gap: 14 }}>
         <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('التوثيق والشارات')}</T>
-        {!data ? <ActivityIndicator color={colors.accent} /> : (
+        {!data ? <SkeletonCards /> : (
           <>
             {mine.length ? (
               <Card style={{ paddingVertical: 4 }}>

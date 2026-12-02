@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import { colors, fonts, radius, initial, dir } from '@/lib/theme';
 import { isRTL } from '@/lib/i18n';
 import { useTheme } from '@/lib/appearance';
+import { Ionicons } from './Icon';
 
 type W = 'regular' | 'medium' | 'semibold' | 'bold';
 export function T({ w = 'regular', size = 16, color = colors.text, style, ...p }: TextProps & { w?: W; size?: number; color?: string }) {
@@ -76,12 +77,34 @@ export function LargeTitle({ title, kicker, right }: { title: string; kicker?: s
   );
 }
 
-export function Empty({ title, body }: { title: string; body?: string }) {
+// صفحة فارغة مرسومة: رسمة لطيفة تناسب المكان + جملة توجّه المستخدم شنو يسوي (الرقم 10 بالخطة)
+type EmptyIcon = React.ComponentProps<typeof Ionicons>['name'];
+const EMPTY_PICK: [RegExp, EmptyIcon][] = [
+  [/تعذّر|خطأ/, 'cloud-upload-outline'], [/رسال|محادث/, 'chatbubble-ellipses-outline'], [/مكالم/, 'call-outline'],
+  [/ملف|وسائط|صور/, 'folder-open-outline'], [/منشور|مجتمع/, 'newspaper-outline'], [/تذكير|موعد/, 'alarm-outline'],
+  [/استبيان/, 'clipboard-outline'], [/مشترك/, 'people'], [/بحث|نتائج/, 'search'], [/إشعار/, 'notifications-outline'],
+  [/تمرين|مكتبة/, 'barbell'], [/جدول/, 'calendar-outline'], [/ملصق/, 'happy-outline']
+];
+
+export function Empty({ title, body, icon, action, onAction }: { title: string; body?: string; icon?: EmptyIcon; action?: string; onAction?: () => void }) {
   useTheme();
+  const ic = icon || EMPTY_PICK.find(([re]) => re.test(title))?.[1] || 'sparkles';
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 6 }}>
+    <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 28, gap: 8 }}>
+      <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+        <View style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: colors.accentSoft, opacity: 0.55 }} />
+        <View style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, backgroundColor: colors.accentSoft }} />
+        <View style={{ position: 'absolute', top: 12, right: 18, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accent, opacity: 0.25 }} />
+        <View style={{ position: 'absolute', bottom: 16, left: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent, opacity: 0.35 }} />
+        <Ionicons name={ic} size={40} color={colors.accent} />
+      </View>
       <T w="semibold" size={17} style={{ textAlign: 'center' }}>{title}</T>
-      {body ? <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{body}</T> : null}
+      {body ? <T size={14} color={colors.muted} style={{ textAlign: 'center', maxWidth: 300, lineHeight: 22 }}>{body}</T> : null}
+      {action && onAction ? (
+        <Pressable onPress={onAction} accessibilityRole="button" style={{ marginTop: 8, paddingHorizontal: 20, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.accent }}>
+          <T w="semibold" size={15} color="#fff">{action}</T>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
