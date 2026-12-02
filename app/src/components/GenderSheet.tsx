@@ -41,15 +41,15 @@ export function GenderSheet({ visible, onClose, first }: { visible: boolean; onC
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, paddingBottom: insets.bottom + 18, gap: 14 }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         <View style={{ gap: 4 }}>
-          <T w="bold" size={20} style={{ textAlign: 'center' }}>{tr('ذكر لو أنثى؟')}</T>
-          <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('اختياري، حتى نطوّر عراق فيت بشكل أفضل. ما يبين لأي أحد.')}</T>
+          <T w="bold" size={20} style={{ textAlign: 'center' }}>{tr('ذكر أم أنثى؟')}</T>
+          <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('اختياري، لنطوّر عراق فيت بشكل أفضل. لا يظهر لأي أحد.')}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Opt g="m" icon="man" label={tr('ذكر')} on={me?.gender === 'm'} busy={busy} onPick={pick} />
           <Opt g="f" icon="woman" label={tr('أنثى')} on={me?.gender === 'f'} busy={busy} onPick={pick} />
         </View>
         <Pressable disabled={busy} onPress={() => pick('skip')} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20 }}>
-          <T w="medium" color={colors.muted}>{tr('أفضّل ما أحدد')}</T>
+          <T w="medium" color={colors.muted}>{tr('أفضّل عدم التحديد')}</T>
         </Pressable>
       </View>
     </Modal>

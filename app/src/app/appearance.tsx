@@ -105,7 +105,7 @@ export default function AppearanceScreen() {
           </View>
         </Card>
         <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>
-          {pref === 'system' ? tr('هسه الجهاز على الوضع {0}، والتطبيق يتبدّل وياه تلقائياً.', scheme === 'dark' ? tr('الداكن') : tr('الفاتح')) : tr('التطبيق يبقى على هذا الوضع حتى لو تغيّر وضع الجهاز.')}
+          {pref === 'system' ? tr('الجهاز الآن على الوضع {0}، ويتبدّل التطبيق معه تلقائياً.', scheme === 'dark' ? tr('الداكن') : tr('الفاتح')) : tr('يبقى التطبيق على هذا الوضع حتى لو تغيّر وضع الجهاز.')}
         </T>
 
         <Card style={{ gap: 12 }}>

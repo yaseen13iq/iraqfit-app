@@ -47,7 +47,7 @@ export function WhenPicker({ value, onChange, days = 14, from = 8 * 60, to = 23 
             <Pressable key={d} disabled={free === undefined} onPress={() => onChange(d + ((selMin !== null && d + selMin * 60000 > now + 15 * 60000 ? selMin : free) as number) * 60000)}
               accessibilityRole="button" accessibilityState={{ selected: on }}
               style={{ width: 62, paddingVertical: 8, borderRadius: 14, alignItems: 'center', backgroundColor: on ? colors.strong : colors.bg, opacity: free === undefined ? 0.35 : 1 }}>
-              <T size={11} color={on ? '#A1A1AA' : colors.muted}>{i === 0 ? tr('اليوم') : i === 1 ? tr('باچر') : weekdays()[dt.getUTCDay()]}</T>
+              <T size={11} color={on ? '#A1A1AA' : colors.muted}>{i === 0 ? tr('اليوم') : i === 1 ? tr('غداً') : weekdays()[dt.getUTCDay()]}</T>
               <T w="bold" size={20} color={on ? colors.onStrong : colors.text} style={{ lineHeight: 28 }}>{arNum(dt.getUTCDate())}</T>
               <T size={10} color={on ? '#A1A1AA' : colors.faint}>{months()[dt.getUTCMonth()]}</T>
             </Pressable>
@@ -75,6 +75,6 @@ export function fmtWhen(t: number) {
   const d = new Date(t + OFF);
   const mid = baghdadMidnight(t);
   const today = baghdadMidnight(Date.now());
-  const dayLabel = mid === today ? tr('اليوم') : mid === today + DAY ? tr('باچر') : `${weekdays()[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${months()[d.getUTCMonth()]}`;
+  const dayLabel = mid === today ? tr('اليوم') : mid === today + DAY ? tr('غداً') : `${weekdays()[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${months()[d.getUTCMonth()]}`;
   return `${dayLabel} · ${minuteLabel(Math.round((t - mid) / 60000))}`;
 }

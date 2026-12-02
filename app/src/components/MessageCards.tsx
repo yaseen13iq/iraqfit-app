@@ -16,7 +16,7 @@ export function kindLabel(m: Message) {
   switch (m.kind) {
     case 'text': return m.media?.sticker ? tr('ملصق') + ' ' + tr(m.body) : m.body;
     case 'image': return tr('صورة');
-    case 'audio': return tr('بصمة صوتية');
+    case 'audio': return tr('رسالة صوتية');
     case 'video': return tr('فيديو');
     case 'file': return tr('ملف: ') + (m.body || m.media?.name || '');
     case 'location': return tr('الموقع') + (m.body ? ': ' + m.body : '');

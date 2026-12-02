@@ -29,7 +29,7 @@ export default function Stats() {
   const kpis = s ? [
     { l: tr('متوسط وقت ردّك'), v: avg === null ? '—' : avg < 60 ? tr('{0} د', arNum(avg)) : tr('{0} س', arNum(Math.round(avg / 6) / 10).replace('.', '.')), n: tr('آخر 30 يوم') },
     { l: tr('نسبة التجديد'), v: s.renewal.rate === null ? '—' : `${arNum(s.renewal.rate)}%`, n: s.renewal.ended ? tr('{0} من {1} جدّدوا', arNum(s.renewal.renewed), arNum(s.renewal.ended)) : tr('آخر 90 يوم') },
-    { l: tr('الرسائل'), v: num(s.messages.total), n: tr('منها {0} بصمة', num(s.messages.audio)) },
+    { l: tr('الرسائل'), v: num(s.messages.total), n: tr('منها {0} رسالة صوتية', num(s.messages.audio)) },
     { l: tr('المكالمات'), v: num(s.calls.count), n: s.calls.minutes >= 60 ? tr('{0} ساعة', arNum(Math.round(s.calls.minutes / 60))) : tr('{0} دقيقة', arNum(s.calls.minutes)) }
   ] : [];
 
@@ -43,7 +43,7 @@ export default function Stats() {
           <T size={13} color={colors.muted}>{tr('آخر 30 يوماً')}</T>
         </View>
       </View>
-      {!s ? (error ? <Empty title={tr('ما قدرنا نحمّل الإحصائيات')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!s ? (error ? <Empty title={tr('تعذّر تحميل الإحصائيات')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <>
           <Card dark style={{ gap: 16, padding: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>

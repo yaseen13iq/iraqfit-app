@@ -63,12 +63,12 @@ export function ExercisePlayer({ url, width, poster }: { url: string; width: num
       <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: fade }}>
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.22)' }} />
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 34, direction: 'ltr' }}>
-          <Round icon="play-back" label={tr('رجوع 5 ثواني')} onPress={() => skip(-5)} />
+          <Round icon="play-back" label={tr('رجوع 5 ثوانٍ')} onPress={() => skip(-5)} />
           <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={clock.playing ? tr('إيقاف') : tr('تشغيل')}
             style={({ pressed }) => ({ width: 66, height: 66, borderRadius: 33, backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
             <Ionicons name={clock.playing ? 'pause' : 'play'} size={32} color="#fff" style={clock.playing ? undefined : { marginLeft: 4 }} />
           </Pressable>
-          <Round icon="play-forward" label={tr('تقديم 5 ثواني')} onPress={() => skip(5)} />
+          <Round icon="play-forward" label={tr('تقديم 5 ثوانٍ')} onPress={() => skip(5)} />
         </View>
         <View style={{ paddingHorizontal: 12, paddingBottom: 6, gap: 2 }}>
           <Scrubber current={clock.currentTime} duration={duration} buffered={clock.buffered} onSeek={(t) => { player.currentTime = t; kick(); }} onScrubStart={kick} />

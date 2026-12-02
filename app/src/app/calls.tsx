@@ -12,7 +12,7 @@ import { colors, fmtDuration, fmtRelative, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 
-const LABEL = (): Record<string, string> => ({ ended: tr('مكتملة'), missed: tr('فائتة'), cancelled: tr('فائتة'), declined: tr('مرفوضة'), answered: tr('جارية'), ringing: tr('ترن') });
+const LABEL = (): Record<string, string> => ({ ended: tr('مكتملة'), missed: tr('فائتة'), cancelled: tr('فائتة'), declined: tr('مرفوضة'), answered: tr('جارية'), ringing: tr('ترنّ') });
 
 export default function CallLog() {
   useTheme();
@@ -48,7 +48,7 @@ export default function CallLog() {
             </View>
           </View>
         }
-        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : <Empty title={tr('ما في مكالمات')} />}
+        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : <Empty title={tr('لا توجد مكالمات')} />}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.line, marginStart: 60 }} />}
         renderItem={({ item: c }) => {
           const missed = ['missed', 'cancelled', 'declined'].includes(c.status);

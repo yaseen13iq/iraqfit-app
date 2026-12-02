@@ -99,13 +99,13 @@ export function registerAdmin(app, h) {
     const password = String(b.password || '');
     let staff = null;
     if (username === 'owner') {
-      if (!c.env.OWNER_PASSWORD) return err(c, 500, 'not_configured', 'كلمة سر المالك (OWNER_PASSWORD) غير مضافة بإعدادات Cloudflare');
-      if (!safeEqual(password, c.env.OWNER_PASSWORD)) return err(c, 401, 'wrong', 'اسم المستخدم أو كلمة السر غير صحيحة');
+      if (!c.env.OWNER_PASSWORD) return err(c, 500, 'not_configured', 'كلمة مرور المالك (OWNER_PASSWORD) غير مضافة في إعدادات Cloudflare');
+      if (!safeEqual(password, c.env.OWNER_PASSWORD)) return err(c, 401, 'wrong', 'اسم المستخدم أو كلمة المرور غير صحيحة');
       await ensureOwner(c.env);
       staff = await c.env.DB.prepare('SELECT * FROM staff WHERE id = ?').bind(OWNER_ID).first();
     } else {
       const s = await c.env.DB.prepare(`SELECT * FROM staff WHERE username = ? AND kind = 'mod'`).bind(username).first();
-      if (!s || s.disabled_at || !(await checkPassword(password, s.pass_hash))) return err(c, 401, 'wrong', 'اسم المستخدم أو كلمة السر غير صحيحة');
+      if (!s || s.disabled_at || !(await checkPassword(password, s.pass_hash))) return err(c, 401, 'wrong', 'اسم المستخدم أو كلمة المرور غير صحيحة');
       staff = s;
     }
     const token = newToken();
@@ -132,7 +132,7 @@ export function registerAdmin(app, h) {
   });
   const need = (perm) => async (c, next) => {
     const s = c.get('staff');
-    if (perm === 'owner' ? s.kind !== 'owner' : !(s.kind === 'owner' || c.get('perms')[perm])) return err(c, 403, 'forbidden', 'ما عندك صلاحية لهذا القسم');
+    if (perm === 'owner' ? s.kind !== 'owner' : !(s.kind === 'owner' || c.get('perms')[perm])) return err(c, 403, 'forbidden', 'ليست لديك صلاحية لهذا القسم');
     await next();
   };
 
@@ -275,7 +275,7 @@ export function registerAdmin(app, h) {
   admin.post('/users/:id/ban', need('users_edit'), async (c) => {
     const u = await userRow(c.env, c.req.param('id'));
     if (!u) return err(c, 404, 'not_found', 'المستخدم غير موجود');
-    if (u.role === 'coach' && c.get('staff').kind !== 'owner') return err(c, 403, 'forbidden', 'بس المالك يقدر يحظر الكابتن');
+    if (u.role === 'coach' && c.get('staff').kind !== 'owner') return err(c, 403, 'forbidden', 'المالك فقط يستطيع حظر المدرب');
     const b = await c.req.json().catch(() => ({}));
     const scope = b.scope === 'forum' ? 'forum' : 'app';
     const days = Number(b.days) > 0 ? Math.min(Number(b.days), 3650) : null;
@@ -365,9 +365,9 @@ export function registerAdmin(app, h) {
     const b = await c.req.json().catch(() => ({}));
     const aud = (v) => (['none', 'all', 'members', 'coach'].includes(v) ? v : 'none');
     const version = clip(b.version, 20);
-    if (version && !/^\d+\.\d+(\.\d+)?$/.test(version)) return err(c, 400, 'bad_version', 'رقم الإصدار لازم يكون مثل 1.3.0');
+    if (version && !/^\d+\.\d+(\.\d+)?$/.test(version)) return err(c, 400, 'bad_version', 'يجب أن يكون رقم الإصدار بصيغة مثل 1.3.0');
     const url = (v) => { const s = clip(v, 400); return !s || /^https:\/\//.test(s) ? s : null; };
-    if (url(b.iosUrl) === null || url(b.androidUrl) === null) return err(c, 400, 'bad_url', 'الرابط لازم يبدي بـ https://');
+    if (url(b.iosUrl) === null || url(b.androidUrl) === null) return err(c, 400, 'bad_url', 'يجب أن يبدأ الرابط بـ https://');
     const cur = (await getSetting(c.env, 'app_update', {})) || {};
     const imageKey = b.imageKey === null ? null : typeof b.imageKey === 'string' && /^u\/[a-z0-9]+$/.test(b.imageKey) ? b.imageKey : cur.imageKey || null;
     const next = { version, title: clip(b.title, 80) || 'تحديث جديد', notes: clip(b.notes, 2000), imageKey, showTo: aud(b.showTo), forceFor: aud(b.forceFor), iosUrl: url(b.iosUrl), androidUrl: url(b.androidUrl), publishedAt: now() };
@@ -379,10 +379,10 @@ export function registerAdmin(app, h) {
 
   async function uploadImage(c, prefix) {
     const ct = (c.req.header('content-type') || '').split(';')[0].trim();
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(ct)) return err(c, 415, 'bad_type', 'الصورة لازم تكون JPG أو PNG أو WEBP');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(ct)) return err(c, 415, 'bad_type', 'يجب أن تكون الصورة بصيغة JPG أو PNG أو WEBP');
     const key = `${prefix}/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
-    if (!obj || obj.size > 8 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الصورة كبيرة (الحد 8 ميغا)'); }
+    if (!obj || obj.size > 8 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الصورة كبيرة (الحد الأقصى 8 ميغابايت)'); }
     return c.json({ key, url: await signMedia(c.env, origin(c), key, 30 * DAY) }, 201);
   }
 
@@ -469,7 +469,7 @@ export function registerAdmin(app, h) {
     const s = c.get('staff');
     let t = now();
     const id = newId();
-    const pv = kind === 'text' ? clip(body, 120) : kind === 'image' ? 'صورة' : kind === 'video' ? 'فيديو' : kind === 'audio' ? 'بصمة صوتية' : 'ملف';
+    const pv = kind === 'text' ? clip(body, 120) : kind === 'image' ? 'صورة' : kind === 'video' ? 'فيديو' : kind === 'audio' ? 'رسالة صوتية' : 'ملف';
     // «انضم فلان إلى المحادثة» أول ما يرد مشرف جديد (المشرف يقدر يطفيها لنفسه، والمالك يطفيها للكل)
     const scfg = { ...SUPPORT_DEFAULT, ...((await getSetting(c.env, 'support', {})) || {}) };
     if (th.agent_id !== s.id && scfg.joinNotice && s.join_notice !== 0) {
@@ -496,7 +496,7 @@ export function registerAdmin(app, h) {
     if (!SUPPORT_MEDIA[ct]) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
     const key = `s/${th.id}/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
-    if (!obj || obj.size > SUPPORT_MAX) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد 25 ميغا)'); }
+    if (!obj || obj.size > SUPPORT_MAX) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد الأقصى 25 ميغابايت)'); }
     return c.json({ key }, 201);
   });
   admin.post('/support/:tid/status', need('support'), async (c) => {
@@ -525,7 +525,7 @@ export function registerAdmin(app, h) {
     if (!u) return err(c, 404, 'not_found', 'المستخدم غير موجود');
     const b = await c.req.json().catch(() => ({}));
     if (!BADGE_MAP[b.type]) return err(c, 400, 'bad_type', 'نوع الشارة غير معروف');
-    if (!canGrant(c, b.type)) return err(c, 403, 'forbidden', 'ما عندك صلاحية تمنح هاي الشارة');
+    if (!canGrant(c, b.type)) return err(c, 403, 'forbidden', 'ليست لديك صلاحية منح هذه الشارة');
     const days = b.type === 'founder' ? null : Number(b.days) > 0 ? Math.min(Number(b.days), 3650) : null;
     const t = now();
     await c.env.DB.prepare(`UPDATE badges SET status = 'revoked', updated_at = ? WHERE user_id = ? AND type = ? AND status != 'revoked'`).bind(t, u.id, b.type).run();
@@ -539,7 +539,7 @@ export function registerAdmin(app, h) {
   admin.patch('/badges/:bid', need('badges'), async (c) => {
     const row = await c.env.DB.prepare('SELECT * FROM badges WHERE id = ?').bind(c.req.param('bid')).first();
     if (!row) return err(c, 404, 'not_found', 'غير موجود');
-    if (!canGrant(c, row.type)) return err(c, 403, 'forbidden', 'ما عندك صلاحية على هاي الشارة');
+    if (!canGrant(c, row.type)) return err(c, 403, 'forbidden', 'ليست لديك صلاحية على هذه الشارة');
     const b = await c.req.json().catch(() => ({}));
     const t = now();
     const status = ['active', 'suspended', 'revoked'].includes(b.status) ? b.status : row.status;
@@ -571,7 +571,7 @@ export function registerAdmin(app, h) {
     const r = await c.env.DB.prepare('SELECT * FROM badge_requests WHERE id = ?').bind(c.req.param('rid')).first();
     if (!r) return err(c, 404, 'not_found', 'الطلب غير موجود');
     if (r.status !== 'pending') return err(c, 409, 'decided', 'هذا الطلب تمت مراجعته');
-    if (!canGrant(c, r.type)) return err(c, 403, 'forbidden', 'ما عندك صلاحية على هاي الشارة');
+    if (!canGrant(c, r.type)) return err(c, 403, 'forbidden', 'ليست لديك صلاحية على هذه الشارة');
     const b = await c.req.json().catch(() => ({}));
     const approve = b.decision === 'approve';
     const t = now();
@@ -630,8 +630,8 @@ export function registerAdmin(app, h) {
   admin.post('/staff', need('owner'), async (c) => {
     const b = await c.req.json().catch(() => ({}));
     const username = clip(b.username, 30).toLowerCase();
-    if (!/^[a-z0-9_.]{3,30}$/.test(username) || username === 'owner') return err(c, 400, 'bad_username', 'اسم المستخدم: حروف إنجليزية وأرقام بس (3 أحرف على الأقل)');
-    if (String(b.password || '').length < 8) return err(c, 400, 'weak', 'كلمة السر 8 أحرف على الأقل');
+    if (!/^[a-z0-9_.]{3,30}$/.test(username) || username === 'owner') return err(c, 400, 'bad_username', 'اسم المستخدم: أحرف إنجليزية وأرقام فقط (3 أحرف على الأقل)');
+    if (String(b.password || '').length < 8) return err(c, 400, 'weak', 'كلمة المرور 8 أحرف على الأقل');
     const name = clip(b.name, 40);
     if (!name) return err(c, 400, 'name', 'اكتب الاسم');
     const exists = await c.env.DB.prepare('SELECT id FROM staff WHERE username = ?').bind(username).first();
@@ -647,7 +647,7 @@ export function registerAdmin(app, h) {
     if (!s) return err(c, 404, 'not_found', 'غير موجود');
     const b = await c.req.json().catch(() => ({}));
     const pass = b.password ? (String(b.password).length >= 8 ? await hashPassword(String(b.password)) : null) : s.pass_hash;
-    if (!pass) return err(c, 400, 'weak', 'كلمة السر 8 أحرف على الأقل');
+    if (!pass) return err(c, 400, 'weak', 'كلمة المرور 8 أحرف على الأقل');
     const disabled = b.disabled === undefined ? s.disabled_at : b.disabled ? s.disabled_at || now() : null;
     await c.env.DB.prepare('UPDATE staff SET name = ?, perms = ?, pass_hash = ?, hidden = ?, alias = ?, disabled_at = ? WHERE id = ?')
       .bind(clip(b.name, 40) || s.name, b.perms ? JSON.stringify(cleanPerms(b.perms)) : s.perms, pass, b.hidden === undefined ? s.hidden : b.hidden ? 1 : 0, b.alias === undefined ? s.alias : clip(b.alias, 40) || null, disabled, s.id).run();
@@ -743,7 +743,7 @@ export function registerAdmin(app, h) {
       const r = await c.env.DB.prepare('SELECT * FROM reels WHERE (video_key = ? OR cover_key = ?) AND deleted_at IS NULL').bind(key, key).first(); if (r) await deleteReel(c.env, r);
     }
     // المكتبة مهمة: ما تنحذف إلا بكتابة «مسح»
-    if (key.startsWith('x/') && String(b.confirm || '').trim() !== 'مسح') return err(c, 400, 'confirm', 'اكتب كلمة «مسح» حتى تأكد حذف ملف من المكتبة');
+    if (key.startsWith('x/') && String(b.confirm || '').trim() !== 'مسح') return err(c, 400, 'confirm', 'اكتب كلمة «مسح» لتأكيد حذف ملف من المكتبة');
     const head = await c.env.MEDIA.head(key);
     if (!head) return err(c, 404, 'not_found', 'الملف غير موجود');
     await c.env.MEDIA.delete(key);
@@ -864,7 +864,7 @@ export function registerAdmin(app, h) {
     if (b.priorityDays !== undefined) { const d = Number(b.priorityDays); pUntil = d > 0 ? t + Math.min(d, 3650) * DAY : d < 0 ? 9000000000000000 : null; pScope = pUntil ? (['posts', 'comments', 'stories', 'reels', 'all'].includes(b.priorityScope) ? b.priorityScope : 'all') : null; }
     if (b.featured !== undefined) featured = b.featured ? 1 : 0;
     if (b.password) {
-      if (String(b.password).length < 8) return err(c, 400, 'weak', 'كلمة السر 8 أحرف على الأقل');
+      if (String(b.password).length < 8) return err(c, 400, 'weak', 'كلمة المرور 8 أحرف على الأقل');
       pass = await forumHash(String(b.password));
       await c.env.DB.prepare('DELETE FROM forum_sessions WHERE forum_id = ?').bind(f.id).run();
     }
@@ -891,7 +891,7 @@ export function registerAdmin(app, h) {
     if (!['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'].includes(ct)) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
     const key = `${c.req.param('kind') === 'story' ? 'st' : 'p'}/founder/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
-    if (!obj || obj.size > 40 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد 40 ميغا)'); }
+    if (!obj || obj.size > 40 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد الأقصى 40 ميغابايت)'); }
     return c.json({ key, type: ct.startsWith('video/') ? 'video' : 'image' }, 201);
   });
   admin.post('/forum/founder/:what{post|story|comment}', need('owner'), async (c) => {
@@ -949,7 +949,7 @@ export async function runBadgeExpiry(env) {
     await env.DB.prepare('UPDATE badges SET expiry_notified = 1 WHERE id = ?').bind(b.id).run();
     const label = (BADGE_MAP[b.type] || {}).label || 'الشارة';
     await hubPush(env, b.user_id, { type: 'badges' });
-    await sendPush(env, [b.user_id], { title: 'عراق فيت', body: `انتهت صلاحية ${label}، تقدر تقدّم طلب تجديد`, tk: { title: ['عراق فيت'], body: ['انتهت صلاحية {0}، تقدر تقدّم طلب تجديد', { t: label }] }, data: { type: 'badges' } });
+    await sendPush(env, [b.user_id], { title: 'عراق فيت', body: `انتهت صلاحية ${label}، تقدر تقدّم طلب تجديد`, tk: { title: ['عراق فيت'], body: ['انتهت صلاحية {0}، ويمكنك تقديم طلب تجديد', { t: label }] }, data: { type: 'badges' } });
   }
   // تنظيف الجلسات المنتهية للوحة
   await env.DB.prepare('DELETE FROM staff_sessions WHERE expires_at < ?').bind(t).run();

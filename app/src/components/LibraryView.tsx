@@ -78,8 +78,8 @@ export function LibraryView({ coach, top = 0, header }: { coach?: boolean; top?:
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
         {(data?.types || []).map((t) => <Chip key={t} tone="accent" label={tr(t)} active={type === t} onPress={() => setType(type === t ? null : t)} />)}
       </ScrollView>
-      {!data ? (error ? <Empty title={tr('ما قدرنا نحمّل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
-        <Empty title={data.items.length ? tr('ما في نتائج') : coach ? tr('المكتبة فاضية') : tr('المكتبة قريباً')} body={data.items.length ? undefined : coach ? tr('أضف أول تمرين مع فيديو الشرح، وصنّفه حسب العضلة.') : tr('المدرب راح يضيف فيديوهات شرح التمارين هنا.')} />
+      {!data ? (error ? <Empty title={tr('تعذّر تحميل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+        <Empty title={data.items.length ? tr('لا توجد نتائج') : coach ? tr('المكتبة فارغة') : tr('المكتبة قريباً')} body={data.items.length ? undefined : coach ? tr('أضف أول تمرين مع فيديو الشرح، وصنّفه حسب العضلة.') : tr('سيضيف المدرب فيديوهات شرح التمارين هنا.')} />
       ) : groups.map(([m, items]) => (
         <View key={m} style={{ gap: 10, paddingHorizontal: 18 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>

@@ -47,13 +47,13 @@ export function UpdateGate({ update }: { update: AppUpdate | null | undefined })
             <T w="semibold" size={13} color="#fff" style={{ writingDirection: 'ltr' }}>{'v' + update.version}</T>
           </View>
           <T w="bold" size={28} style={{ marginTop: 12, textAlign: 'center', lineHeight: 40 }}>{tr(update.title || 'تحديث جديد')}</T>
-          <T size={15} color={colors.muted} style={{ textAlign: 'center', marginTop: 4 }}>{update.forced ? tr('لازم تحدّث التطبيق حتى تكمل') : tr('نسخة جديدة من عراق فيت صارت جاهزة')}</T>
+          <T size={15} color={colors.muted} style={{ textAlign: 'center', marginTop: 4 }}>{update.forced ? tr('يجب تحديث التطبيق للمتابعة') : tr('نسخة جديدة من عراق فيت جاهزة الآن')}</T>
         </Animated.View>
         {update.notes ? (
           <View style={{ marginTop: 26, backgroundColor: colors.card, borderRadius: 22, padding: 18, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Ionicons name="sparkles" size={18} color={colors.accent} />
-              <T w="semibold" size={16}>{tr('شنو الجديد')}</T>
+              <T w="semibold" size={16}>{tr('ما الجديد')}</T>
             </View>
             <T size={15} color={colors.text2} style={{ lineHeight: 26 }}>{update.notes}</T>
           </View>

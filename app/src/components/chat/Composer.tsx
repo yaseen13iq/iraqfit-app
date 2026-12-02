@@ -109,7 +109,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     const p = await AudioModule.getRecordingPermissionsAsync().catch(() => null);
     if (!p || !p.granted) {
       const r = await AudioModule.requestRecordingPermissionsAsync().catch(() => null);
-      if (!r || !r.granted) notice(tr('الصلاحية مطلوبة'), tr('فعّل المايكروفون للتطبيق من الإعدادات حتى تسجل بصمة'));
+      if (!r || !r.granted) notice(tr('الصلاحية مطلوبة'), tr('فعّل الميكروفون للتطبيق من الإعدادات لتسجيل رسالة صوتية'));
       setRec('idle');
       return false;
     }
@@ -145,7 +145,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
 
   const sendVoice = (uri: string, dur: number) => {
     Haptics.selectionAsync().catch(() => {});
-    onSend({ kind: 'audio', uri, contentType: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4', duration: dur, replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسلت'), e.message));
+    onSend({ kind: 'audio', uri, contentType: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4', duration: dur, replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message));
     onCancelReply();
   };
 
@@ -190,8 +190,8 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   const sendMedia = (items: PickedMedia[]) => {
     if (!allow(fm('media'))) return;
     for (const a of items) {
-      if (a.size && a.size > MAX_MEDIA_MB * 1024 * 1024) { notice(tr('الملف كبير'), tr('أقصى حجم {0} ميغا للملف الواحد', MAX_MEDIA_MB)); continue; }
-      onSend({ kind: a.type, uri: a.uri, contentType: a.mimeType || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration, replyTo: replyTo?.id, name: a.name }).catch((e) => notice(tr('ما انرسلت'), e.message));
+      if (a.size && a.size > MAX_MEDIA_MB * 1024 * 1024) { notice(tr('الملف كبير'), tr('الحد الأقصى {0} ميغابايت للملف الواحد', MAX_MEDIA_MB)); continue; }
+      onSend({ kind: a.type, uri: a.uri, contentType: a.mimeType || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration, replyTo: replyTo?.id, name: a.name }).catch((e) => notice(tr('تعذّر الإرسال'), e.message));
     }
     onCancelReply();
   };
@@ -200,12 +200,12 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
     if (r.canceled || !r.assets?.length) return;
     const a = r.assets[0];
-    onSend({ kind: 'file', uri: a.uri, contentType: 'application/pdf', name: a.name, body: a.name.replace(/\.pdf$/i, ''), replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسل'), e.message));
+    onSend({ kind: 'file', uri: a.uri, contentType: 'application/pdf', name: a.name, body: a.name.replace(/\.pdf$/i, ''), replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message));
     onCancelReply();
   };
   const sendLocation = async () => {
     const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
-    if (!perm || !perm.granted) { notice(tr('الصلاحية مطلوبة'), tr('فعّل الموقع للتطبيق من الإعدادات حتى ترسل موقعك')); return; }
+    if (!perm || !perm.granted) { notice(tr('الصلاحية مطلوبة'), tr('فعّل خدمة الموقع للتطبيق من الإعدادات لإرسال موقعك')); return; }
     setLocating(true);
     try {
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
@@ -216,11 +216,11 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
         if (a) label = [a.district || a.street || a.name, a.city || a.subregion].filter(Boolean).join(tr('، '));
       }
       setLocating(false);
-      if (!(await confirm(tr('إرسال موقعك الحالي؟'), label || tr('راح يوصل موقعك بالمحادثة.'), tr('إرسال')))) return;
+      if (!(await confirm(tr('إرسال موقعك الحالي؟'), label || tr('سيُرسل موقعك في المحادثة.'), tr('إرسال')))) return;
       await onSend({ kind: 'location', lat: pos.coords.latitude, lng: pos.coords.longitude, label: label || tr('موقعي الحالي'), replyTo: replyTo?.id });
       onCancelReply();
     } catch (e: any) {
-      notice(tr('ما قدرنا نحدد موقعك'), e?.message || tr('جرّب مرة ثانية'));
+      notice(tr('تعذّر تحديد موقعك'), e?.message || tr('حاول مرة أخرى'));
     } finally { setLocating(false); }
   };
 
@@ -236,7 +236,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     if (!editing) return;
     const body = editValue.trim();
     if (!body || body === editing.body) { onCancelEdit(); setEditText(null); return; }
-    try { await onSaveEdit(editing, body); onCancelEdit(); setEditText(null); } catch (e: any) { notice(tr('ما تعدّلت'), e.message); }
+    try { await onSaveEdit(editing, body); onCancelEdit(); setEditText(null); } catch (e: any) { notice(tr('تعذّر التعديل'), e.message); }
   };
 
   if (disabled) {
@@ -314,7 +314,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
               </Pressable>
             </Animated.View>
             {micHidden ? null : <Animated.View pointerEvents={hasText || editing ? 'none' : 'auto'} style={{ position: 'absolute', opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }] }}>
-              <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={tr('اضغط مطولاً لتسجيل بصمة')} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+              <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={tr('اضغط مطولاً لتسجيل رسالة صوتية')} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
                 {holding ? (
                   <Animated.View style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: drag.x }, { translateY: drag.y }, { scale: micScale }], shadowColor: colors.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
                     <Ionicons name="mic" size={34} color="#fff" />
@@ -351,9 +351,9 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
       <AttachSheet visible={attach} onClose={() => setAttach(false)} onMedia={sendMedia} onFile={pickFile} onLocation={sendLocation} onExercise={mode === 'coach' ? () => setPicker(true) : undefined} />
       {mode === 'coach' ? (
         <ExercisePicker visible={picker} onClose={() => setPicker(false)} title={tr('إرسال تمرين')}
-          onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسل'), e.message)); onCancelReply(); }} />
+          onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message)); onCancelReply(); }} />
       ) : null}
-      <StickerSheet visible={stickers} onClose={() => setStickers(false)} onPick={(id) => { onSend({ kind: 'sticker', body: id, replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسل'), e.message)); onCancelReply(); }} />
+      <StickerSheet visible={stickers} onClose={() => setStickers(false)} onPick={(id) => { onSend({ kind: 'sticker', body: id, replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message)); onCancelReply(); }} />
     </View>
   );
 }
@@ -408,7 +408,7 @@ function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewD
     <View style={{ paddingHorizontal: 10, paddingTop: 8, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, borderRadius: 22, backgroundColor: colors.accentSoft, paddingHorizontal: 12, direction: 'ltr' }}>
         {state === 'preview' ? (
-          <Pressable onPress={playPreview} accessibilityRole="button" accessibilityLabel={st.playing ? tr('إيقاف') : tr('سماع البصمة')} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={playPreview} accessibilityRole="button" accessibilityLabel={st.playing ? tr('إيقاف') : tr('سماع الرسالة الصوتية')} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={st.playing ? 'pause' : 'play'} size={17} color="#fff" style={{ marginLeft: st.playing ? 0 : 2 }} />
           </Pressable>
         ) : (
@@ -420,7 +420,7 @@ function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewD
         </T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', direction: 'ltr', paddingBottom: 2 }}>
-        <IconBtn icon="trash-outline" label={tr('حذف البصمة')} onPress={onTrash} color={colors.danger} size={24} />
+        <IconBtn icon="trash-outline" label={tr('حذف الرسالة الصوتية')} onPress={onTrash} color={colors.danger} size={24} />
         {state !== 'preview' ? (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <Pressable onPress={onPause} accessibilityRole="button" accessibilityLabel={state === 'paused' ? tr('استئناف التسجيل') : tr('إيقاف مؤقت')}
@@ -436,8 +436,8 @@ function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewD
               </Pressable>
             ) : null}
           </View>
-        ) : <T size={12} color={colors.muted}>{tr('اسمعها، وإذا عجبتك أرسلها')}</T>}
-        <Pressable onPress={onSend} accessibilityRole="button" accessibilityLabel={tr('إرسال البصمة')}
+        ) : <T size={12} color={colors.muted}>{tr('استمع إليها، ثم أرسلها إن أعجبتك')}</T>}
+        <Pressable onPress={onSend} accessibilityRole="button" accessibilityLabel={tr('إرسال الرسالة الصوتية')}
           style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
           <Ionicons name="arrow-up" size={23} color="#fff" />
         </Pressable>

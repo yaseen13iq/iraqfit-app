@@ -30,7 +30,7 @@ export default function Compose() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: 10 - media.length, quality: 0.8, videoMaxDuration: 90 });
     if (r.canceled) return;
     const big = r.assets.find((a) => a.fileSize && a.fileSize > 12 * 1024 * 1024);
-    if (big) notice(tr('الملف كبير'), tr('الحد {0} ميغا', 12));
+    if (big) notice(tr('الملف كبير'), tr('الحد الأقصى {0} ميغابايت', 12));
     setMedia((m) => [...m, ...r.assets.filter((a) => !a.fileSize || a.fileSize <= 12 * 1024 * 1024).map((a) => ({ uri: a.uri, type: (a.type === 'video' ? 'video' : 'image') as Pick['type'], mime: a.mimeType || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration ? a.duration / 1000 : undefined }))].slice(0, 10));
   };
   const post = async () => {
@@ -38,16 +38,16 @@ export default function Compose() {
     try {
       const up = [];
       for (let i = 0; i < media.length; i++) {
-        setProgress(tr('دا يرفع {0} من {1}', i + 1, media.length));
+        setProgress(tr('جارٍ رفع {0} من {1}', i + 1, media.length));
         const m = media[i];
         const r = await forumUpload('post', m.uri, m.mime);
         up.push({ key: r.key, width: m.width, height: m.height, duration: m.duration });
       }
-      setProgress(tr('دا ينشر...'));
+      setProgress(tr('جارٍ النشر...'));
       await fapi('/posts', { method: 'POST', body: { body: body.trim(), media: up, commentsLocked: locked } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.back();
-    } catch (e: any) { notice(tr('ما انتشر'), e.message); } finally { setBusy(false); setProgress(''); }
+    } catch (e: any) { notice(tr('تعذّر النشر'), e.message); } finally { setBusy(false); setProgress(''); }
   };
   const can = (body.trim() || media.length) && !busy;
   return (
@@ -59,7 +59,7 @@ export default function Compose() {
       } />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><FAvatar a={me} size={44} /><FName a={me} size={16} /></View>
-        <TextInput value={body} onChangeText={setBody} placeholder={tr('شنو ببالك؟ شارك تقدّمك أو سؤالك...')} placeholderTextColor={colors.faint} multiline autoFocus maxLength={3000}
+        <TextInput value={body} onChangeText={setBody} placeholder={tr('بماذا تفكّر؟ شارك تقدّمك أو سؤالك...')} placeholderTextColor={colors.faint} multiline autoFocus maxLength={3000}
           style={{ minHeight: 120, fontSize: 18, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlignVertical: 'top', textAlign: 'right', lineHeight: 28 }} accessibilityLabel={tr('نص المنشور')} />
         {media.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -67,7 +67,7 @@ export default function Compose() {
               <View key={m.uri}>
                 <Image source={{ uri: m.uri }} style={{ width: 120, height: 150, borderRadius: 14, backgroundColor: colors.field }} contentFit="cover" />
                 {m.type === 'video' ? <Ionicons name="videocam" size={18} color="#fff" style={{ position: 'absolute', bottom: 8, left: 8 }} /> : null}
-                <Pressable onPress={() => setMedia((x) => x.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={tr('شيل')} style={{ position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => setMedia((x) => x.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={tr('إزالة')} style={{ position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="close" size={16} color="#fff" />
                 </Pressable>
               </View>
@@ -85,7 +85,7 @@ export default function Compose() {
             <T w="medium" size={16} style={{ flex: 1 }}>{tr('قفل التعليقات')}</T>
             <Switch value={locked} onValueChange={setLocked} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('قفل التعليقات')} />
           </View>
-          <T size={12} color={colors.faint}>{tr('المنشورات تنحذف تلقائياً بعد 60 يوم.')}</T>
+          <T size={12} color={colors.faint}>{tr('تُحذف المنشورات تلقائياً بعد 60 يوماً.')}</T>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

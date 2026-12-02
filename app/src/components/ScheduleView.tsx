@@ -66,16 +66,16 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
       await api('/workouts', { method: 'POST', body: { feeling } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await load(month);
-    } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
   const undo = async () => {
-    if (!(await confirm(tr('إلغاء تسجيل التمرين'), tr('تريد تشيل تسجيل تمرين اليوم؟'), tr('إلغاء التسجيل'), true))) return;
+    if (!(await confirm(tr('إلغاء تسجيل التمرين'), tr('هل تريد إلغاء تسجيل تمرين اليوم؟'), tr('إلغاء التسجيل'), true))) return;
     await api(`/workouts/${today}`, { method: 'DELETE' }).catch(() => {});
     load(month);
   };
   const cancelAppt = async (a: Appointment) => {
     if (!(await confirm(tr('إلغاء الموعد'), fmtWhen(a.at), tr('إلغاء الموعد'), true))) return;
-    await api(coach ? `/coach/appointments/${a.id}` : `/appointments/${a.id}`, coach ? { method: 'PATCH', body: { status: 'cancelled' } } : { method: 'DELETE' }).catch((e) => notice(tr('ما تم'), e.message));
+    await api(coach ? `/coach/appointments/${a.id}` : `/appointments/${a.id}`, coach ? { method: 'PATCH', body: { status: 'cancelled' } } : { method: 'DELETE' }).catch((e) => notice(tr('لم يتم'), e.message));
     load(month);
   };
 
@@ -101,7 +101,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(month); setRefreshing(false); }} />}>
       {header}
-      {!s ? (error ? <Empty title={tr('ما قدرنا نحمّل الجدول')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!s ? (error ? <Empty title={tr('تعذّر تحميل الجدول')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <>
           {/* تمرين اليوم */}
           {!coach ? (
@@ -111,28 +111,28 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
                 {todayDone ? <Tag label={tr('تم ✓')} tone="success" /> : null}
               </View>
               {!hasPlan ? (
-                <T size={15} color={colors.heroMuted}>{tr('المدرب بعده ما حدد جدولك الأسبوعي. أول ما يحدده يطلع هنا.')}</T>
+                <T size={15} color={colors.heroMuted}>{tr('لم يحدد المدرب جدولك الأسبوعي بعد. سيظهر هنا فور تحديده.')}</T>
               ) : todayPlan && !todayPlan.rest ? (
                 <>
                   <T w="bold" size={26} color="#fff" style={{ lineHeight: 36 }}>{todayPlan.title}</T>
                   {todayPlan.note ? <T size={14} color={colors.heroMuted}>{todayPlan.note}</T> : null}
-                  {todayPlan.exercises.length ? <T size={13} color={colors.heroMuted}>{tr('{0} تمارين بالجدول، تحت تلقى الشرح بالفيديو', arNum(todayPlan.exercises.length))}</T> : null}
+                  {todayPlan.exercises.length ? <T size={13} color={colors.heroMuted}>{tr('{0} تمارين في الجدول، وتجد شرحها بالفيديو في الأسفل', arNum(todayPlan.exercises.length))}</T> : null}
                 </>
               ) : (
                 <>
                   <T w="bold" size={24} color="#fff">{tr('يوم راحة 😌')}</T>
-                  <T size={14} color={colors.heroMuted}>{tr('الراحة جزء من التمرين. إذا تمرّنت اليوم تقدر تسجله.')}</T>
+                  <T size={14} color={colors.heroMuted}>{tr('الراحة جزء من التمرين. إذا تمرّنت اليوم يمكنك تسجيله.')}</T>
                 </>
               )}
               {todayDone ? (
                 <View style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(31,157,85,0.18)', borderRadius: 14, padding: 12 }}>
                     <Ionicons name="checkmark-circle" size={24} color="#4ADE80" />
-                    <T w="semibold" size={15} color="#fff" style={{ flex: 1 }}>{tr('عاشت إيدك! تمرين اليوم مسجّل')}</T>
+                    <T w="semibold" size={15} color="#fff" style={{ flex: 1 }}>{tr('أحسنت! تم تسجيل تمرين اليوم')}</T>
                     <Pressable onPress={undo} hitSlop={8} accessibilityRole="button"><T size={13} color={colors.heroMuted}>{tr('تراجع')}</T></Pressable>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <T size={13} color={colors.heroMuted}>{tr('شلون كان التمرين؟')}</T>
+                    <T size={13} color={colors.heroMuted}>{tr('كيف كان التمرين؟')}</T>
                     <View style={{ flexDirection: 'row', gap: 4 }}>
                       {FEEL.map((e, i) => (
                         <Pressable key={i} onPress={() => markDone(i + 1)} accessibilityRole="button" accessibilityLabel={tr('تقييم {0}', i + 1)}
@@ -232,14 +232,14 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
                   <T size={12} color={a.status === 'requested' ? colors.warn : colors.success}>{a.status === 'requested' ? (coach ? tr('طلب من المشترك، بانتظار تأكيدك') : tr('بانتظار تأكيد المدرب')) : tr('مؤكد')}{a.note ? ' · ' + a.note : ''}</T>
                 </View>
                 {coach && a.status === 'requested' ? (
-                  <Pressable onPress={async () => { await api(`/coach/appointments/${a.id}`, { method: 'PATCH', body: { status: 'scheduled' } }).catch((e) => notice(tr('ما تم'), e.message)); load(month); }} accessibilityRole="button" hitSlop={6}
+                  <Pressable onPress={async () => { await api(`/coach/appointments/${a.id}`, { method: 'PATCH', body: { status: 'scheduled' } }).catch((e) => notice(tr('لم يتم'), e.message)); load(month); }} accessibilityRole="button" hitSlop={6}
                     style={{ backgroundColor: colors.success, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
                     <T w="semibold" size={13} color="#fff">{tr('تأكيد')}</T>
                   </Pressable>
                 ) : null}
                 <Pressable onPress={() => cancelAppt(a)} accessibilityRole="button" accessibilityLabel={tr('إلغاء الموعد')} hitSlop={8}><Ionicons name="close-circle-outline" size={22} color={colors.faint} /></Pressable>
               </View>
-            )) : <T size={14} color={colors.muted}>{coach ? tr('ما في مواعيد قادمة.') : tr('تريد تحچي مع المدرب بوقت معيّن؟ اطلب موعد ويأكده لك.')}</T>}
+            )) : <T size={14} color={colors.muted}>{coach ? tr('لا توجد مواعيد قادمة.') : tr('هل تريد التحدث مع المدرب في وقت محدد؟ اطلب موعداً وسيؤكده لك.')}</T>}
           </Card>
 
           {/* الجدول الأسبوعي */}
@@ -261,7 +261,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
                   {d && !d.rest && d.exercises.length ? <T size={12} color={colors.faint}>{tr('{0} تمارين', arNum(d.exercises.length))}</T> : null}
                 </View>
               );
-            }) : <T size={14} color={colors.muted}>{coach ? tr('حدد أيام التمرين حتى يشوفها المشترك ونعرف إذا التزم.') : tr('المدرب بعده ما حدد جدولك.')}</T>}
+            }) : <T size={14} color={colors.muted}>{coach ? tr('حدّد أيام التمرين ليراها المشترك ونعرف مدى التزامه.') : tr('لم يحدد المدرب جدولك بعد.')}</T>}
           </Card>
         </>
       )}

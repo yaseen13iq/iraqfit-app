@@ -7,7 +7,7 @@ import appJson from '../../app.json';
 
 // نخبر الخادم بنوع الجهاز وإصدار التطبيق (للإحصائيات ولشاشة التحديث)
 export const APP_VERSION: string = appJson.expo.version;
-const clientHeaders = (): Record<string, string> => ({ 'x-app-platform': Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web', 'x-app-version': APP_VERSION });
+export const clientHeaders = (): Record<string, string> => ({ 'x-app-platform': Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web', 'x-app-version': APP_VERSION });
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8788').replace(/\/+$/, '');
 const TOKEN_KEY = 'iqf_session';
@@ -60,7 +60,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   if (!res.ok) {
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
     if (res.status === 403 && (data.error === 'banned' || data.error === 'feature_off') && onBanned) onBanned();
-    throw new ApiError(res.status, data.error || 'error', data.message || tr('صار خطأ، جرّب مرة ثانية'));
+    throw new ApiError(res.status, data.error || 'error', data.message || tr('حدث خطأ، حاول مرة أخرى'));
   }
   return data as T;
 }
@@ -75,7 +75,7 @@ export async function uploadFile(path: string, uri: string, contentType: string,
   try {
     res = await fetch(API_URL + path, { method: 'POST', headers, body: blob });
   } catch {
-    throw new ApiError(0, 'offline', tr('فشل الرفع، تأكد من الإنترنت'));
+    throw new ApiError(0, 'offline', tr('فشل الرفع، تأكد من اتصالك بالإنترنت'));
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الملف'));
@@ -185,7 +185,7 @@ export type Message = {
   body: string; replyTo: string | null; createdAt: number; editedAt?: number | null; broadcast?: boolean; mediaUrl?: string; deleted?: boolean; reactions?: { coach?: string; member?: string };
   media?: {
     type?: string; size?: number; name?: string; duration?: number; width?: number; height?: number; status?: string; kind?: string;
-    lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; sticker?: string; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
+    lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; sticker?: string; caption?: string; color?: string; outline?: boolean; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
     weight?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; arm?: number | null; thigh?: number | null; bodyFat?: number | null; prevWeight?: number | null; note?: string;
   };
   pending?: boolean; failed?: boolean;

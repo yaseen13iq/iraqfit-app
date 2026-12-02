@@ -27,7 +27,7 @@ export function ReminderSheet({ visible, onClose, onSaved, memberId, memberName 
     if (!text.trim() || !at) return;
     setBusy(true);
     try { await api('/coach/reminders', { method: 'POST', body: { text, at, memberId: who?.id } }); setText(''); setAt(null); onSaved(); onClose(); }
-    catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
+    catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} onShow={loadMembers}>
@@ -57,7 +57,7 @@ export function ReminderSheet({ visible, onClose, onSaved, memberId, memberName 
               )) : null}
             </>
           )}
-          <T w="semibold" size={14} color={colors.muted}>{tr('متى يذكّرك؟')}</T>
+          <T w="semibold" size={14} color={colors.muted}>{tr('متى نذكّرك؟')}</T>
           <WhenPicker value={at} onChange={setAt} from={7 * 60} to={23 * 60 + 30} />
           <Button title={at ? tr('حفظ · {0}', fmtWhen(at)) : tr('اختر الوقت')} onPress={save} loading={busy} disabled={!text.trim() || !at} />
         </ScrollView>

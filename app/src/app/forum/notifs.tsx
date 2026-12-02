@@ -41,7 +41,7 @@ export default function Notifs() {
         </Pressable>
       ) : null}
       {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
-        <FlatList data={items} keyExtractor={(n) => n.id} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 40 }}>{tr('ماكو إشعارات بعد')}</T>}
+        <FlatList data={items} keyExtractor={(n) => n.id} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 40 }}>{tr('لا توجد إشعارات بعد')}</T>}
           renderItem={({ item }) => {
             const [txt, icon, color] = TEXT[item.type] || ['', 'notifications', colors.muted];
             const what = item.targetType === 'reel' ? tr('ومضتك') : tr('منشورك');

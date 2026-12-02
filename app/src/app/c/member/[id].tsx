@@ -60,7 +60,7 @@ export default function MemberProfile() {
     try {
       const [d, p] = await Promise.all([api(`/coach/members/${id}`), api<any>(`/coach/members/${id}/payments`)]);
       setM(d); setPayments(p.items);
-    } catch (e: any) { notice(tr('ما قدرنا نحمّل الملف'), e.message); }
+    } catch (e: any) { notice(tr('تعذّر تحميل الملف'), e.message); }
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -74,16 +74,16 @@ export default function MemberProfile() {
   const sub = m.subscription;
 
   const subAction = async (b: any) => {
-    try { setM(await api(`/coach/members/${id}/subscription`, { method: 'POST', body: b })); } catch (e: any) { notice(tr('ما تم'), e.message); throw e; }
+    try { setM(await api(`/coach/members/${id}/subscription`, { method: 'POST', body: b })); } catch (e: any) { notice(tr('لم يتم'), e.message); throw e; }
   };
   const newInvite = async () => {
-    if (m.joined && !(await confirm(tr('كود دخول جديد'), tr('استخدمه إذا المشترك غيّر موبايله أو طلع من التطبيق. الكود القديم يبطل.'), tr('إنشاء')))) return;
-    try { setInvite(await api(`/coach/members/${id}/invite`, { method: 'POST' })); } catch (e: any) { notice(tr('ما تم'), e.message); }
+    if (m.joined && !(await confirm(tr('كود دخول جديد'), tr('استخدمه إذا غيّر المشترك هاتفه أو سجّل خروجه من التطبيق. سيُلغى الكود القديم.'), tr('إنشاء')))) return;
+    try { setInvite(await api(`/coach/members/${id}/invite`, { method: 'POST' })); } catch (e: any) { notice(tr('لم يتم'), e.message); }
   };
   const call = (kind: 'audio' | 'video') => startCall(String(id), m.name, kind);
   const remove = async () => {
-    if (!(await confirm(tr('حذف {0}', m.name), tr('تنحذف المحادثة وكل الصور والملفات نهائياً.'), tr('حذف نهائي'), true))) return;
-    try { await api(`/coach/members/${id}`, { method: 'DELETE' }); router.replace('/coach'); } catch (e: any) { notice(tr('ما انحذف'), e.message); }
+    if (!(await confirm(tr('حذف {0}', m.name), tr('ستُحذف المحادثة وجميع الصور والملفات نهائياً.'), tr('حذف نهائي'), true))) return;
+    try { await api(`/coach/members/${id}`, { method: 'DELETE' }); router.replace('/coach'); } catch (e: any) { notice(tr('تعذّر الحذف'), e.message); }
   };
   const savePay = async () => {
     const amount = Number(pay.amount.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،,\s]/g, ''));
@@ -91,7 +91,7 @@ export default function MemberProfile() {
     try {
       await api(`/coach/members/${id}/payments`, { method: 'POST', body: { amount, currency: pay.currency, method: pay.method } });
       setPayOpen(false); setPay({ amount: '', currency: 'IQD', method: '' }); load();
-    } catch (e: any) { notice(tr('ما انحفظ'), e.message); }
+    } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); }
   };
   const meta = [m.age ? tr('{0} سنة', arNum(m.age)) : null, m.city, m.instagram ? '@' + m.instagram : null].filter(Boolean).join(' · ');
   const headerBlock = (
@@ -138,7 +138,7 @@ export default function MemberProfile() {
               <T size={12} color={colors.faint}>{fmtRelative(k.createdAt)}</T>
             </View>
           );
-        }) : <T size={14} color={colors.muted}>{tr('ما في مكالمات بعد.')}</T>}
+        }) : <T size={14} color={colors.muted}>{tr('لا توجد مكالمات بعد.')}</T>}
       </Card>
       <Card style={{ gap: 2 }}>
         <T w="semibold" size={16} style={{ marginBottom: 4 }}>{tr('سجل التغييرات')}</T>
@@ -150,7 +150,7 @@ export default function MemberProfile() {
               <T size={12} color={colors.faint}>{fmtDate(e.createdAt, true)} · {fmtTime(e.createdAt)}</T>
             </View>
           </View>
-        )) : <T size={14} color={colors.muted}>{tr('ما في تغييرات مسجّلة.')}</T>}
+        )) : <T size={14} color={colors.muted}>{tr('لا توجد تغييرات مسجّلة.')}</T>}
       </Card>
     </>
   );
@@ -196,12 +196,12 @@ export default function MemberProfile() {
           <Card style={{ flex: 1, gap: 2 }}>
             <T size={12} color={colors.muted}>{tr('تمارين آخر 30 يوم')}</T>
             <T w="bold" size={24}>{arNum(m.progress?.workouts30 || 0)}</T>
-            <T size={11} color={colors.faint}>{m.progress?.lastWorkoutAt ? tr('آخر تمرين ') + fmtRelative(m.progress.lastWorkoutAt) : tr('ما سجّل تمرين')}</T>
+            <T size={11} color={colors.faint}>{m.progress?.lastWorkoutAt ? tr('آخر تمرين ') + fmtRelative(m.progress.lastWorkoutAt) : tr('لم يسجّل أي تمرين')}</T>
           </Card>
           <Card style={{ flex: 1, gap: 2 }}>
             <T size={12} color={colors.muted}>{tr('الوزن الحالي')}</T>
             <T w="bold" size={24}>{m.progress?.weight ? arNum(String(m.progress.weight)).replace('.', '.') : '—'}</T>
-            <T size={11} color={colors.faint}>{m.progress?.lastCheckinAt ? fmtRelative(m.progress.lastCheckinAt) : m.startWeight ? tr('البداية ') + arNum(m.startWeight) : tr('ما سجّل')}</T>
+            <T size={11} color={colors.faint}>{m.progress?.lastCheckinAt ? fmtRelative(m.progress.lastCheckinAt) : m.startWeight ? tr('البداية ') + arNum(m.startWeight) : tr('لم يسجّل')}</T>
           </Card>
         </View>
 
@@ -221,7 +221,7 @@ export default function MemberProfile() {
               ))}
               <T size={12} color={colors.muted}>{fmtRelative(m.rating.createdAt)}{m.rating.note ? ' · ' + m.rating.note : ''}</T>
             </>
-          ) : <T size={14} color={colors.muted}>{tr('قيّم التزامه ونتائجه كل فترة حتى تتابع تطوّره. ما يشوفه المشترك.')}</T>}
+          ) : <T size={14} color={colors.muted}>{tr('قيّم التزامه ونتائجه بشكل دوري لمتابعة تطوّره. لا يراه المشترك.')}</T>}
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -270,15 +270,15 @@ export default function MemberProfile() {
           </View>
           {noteEdit !== null ? (
             <>
-              <TextInput value={noteEdit} onChangeText={setNoteEdit} multiline autoFocus placeholder={tr('إصابات، أوقات تمرين، أكلات ما يحبها…')} placeholderTextColor="#B8A27A"
+              <TextInput value={noteEdit} onChangeText={setNoteEdit} multiline autoFocus placeholder={tr('إصابات، أوقات التمرين، أطعمة لا يفضّلها…')} placeholderTextColor="#B8A27A"
                 style={[inputStyle, { minHeight: 100, color: colors.noteText, textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 12, padding: 10 }]} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button title={tr('حفظ')} kind="primary" style={{ flex: 1, height: 44 }} onPress={async () => { try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: { note: noteEdit } })); setNoteEdit(null); } catch (e: any) { notice(tr('ما انحفظ'), e.message); } }} />
+                <Button title={tr('حفظ')} kind="primary" style={{ flex: 1, height: 44 }} onPress={async () => { try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: { note: noteEdit } })); setNoteEdit(null); } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } }} />
                 <Button title={tr('إلغاء')} kind="ghost" style={{ flex: 1, height: 44 }} onPress={() => setNoteEdit(null)} />
               </View>
             </>
           ) : (
-            <T size={15} color={colors.noteText}>{m.note || tr('ما في ملاحظات. المشترك ما يشوف هذي الملاحظات.')}</T>
+            <T size={15} color={colors.noteText}>{m.note || tr('لا توجد ملاحظات. لا يرى المشترك هذه الملاحظات.')}</T>
           )}
         </Card>
 
@@ -286,13 +286,13 @@ export default function MemberProfile() {
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <T w="semibold" size={16}>{tr('الدخول للتطبيق')}</T>
-            {m.joined ? <Tag label={tr('داخل التطبيق')} tone="success" /> : <Tag label={tr('ما دخل بعد')} tone="warn" />}
+            {m.joined ? <Tag label={tr('داخل التطبيق')} tone="success" /> : <Tag label={tr('لم يسجّل الدخول بعد')} tone="warn" />}
           </View>
           {!invite && m.lastInvite && !m.lastInvite.used && m.lastInvite.expiresAt > now ? (
             <InviteCard name={m.name} code={m.lastInvite.code} expiresAt={m.lastInvite.expiresAt} />
           ) : null}
           {invite ? <InviteCard name={m.name} code={invite.code} expiresAt={invite.expiresAt} /> : null}
-          <Button title={m.joined ? tr('كود دخول جديد (غيّر موبايله)') : tr('كود دعوة جديد')} kind="light" style={{ backgroundColor: colors.bg }} onPress={newInvite} />
+          <Button title={m.joined ? tr('كود دخول جديد (غيّر هاتفه)') : tr('كود دعوة جديد')} kind="light" style={{ backgroundColor: colors.bg }} onPress={newInvite} />
         </Card>
 
         {/* الدفعات */}
@@ -306,7 +306,7 @@ export default function MemberProfile() {
               <T size={14}>{p.currency === 'USD' ? '$' + arNum(p.amount) : arNum(p.amount.toLocaleString('en-US')).replace(/,/g, ',') + tr(' د.ع')}{p.method ? ' · ' + p.method : ''}</T>
               <T size={13} color={colors.muted}>{fmtDate(p.paidAt, true)}</T>
             </View>
-          )) : <T size={14} color={colors.muted}>{tr('سجل الدفعات للمتابعة فقط، المشترك ما يشوفه.')}</T>}
+          )) : <T size={14} color={colors.muted}>{tr('سجل الدفعات للمتابعة فقط، ولا يراه المشترك.')}</T>}
         </Card>
 
         <Card style={{ gap: 4 }}>
@@ -328,7 +328,7 @@ export default function MemberProfile() {
           </View>
           <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 0, gap: 16 }} keyboardShouldPersistTaps="handled">
             {edit ? <MemberForm value={edit} onChange={setEdit} /> : null}
-            <Button title={tr('حفظ')} onPress={async () => { if (!edit) return; try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: fieldsToBody(edit) })); setEdit(null); } catch (e: any) { notice(tr('ما انحفظ'), e.message); } }} disabled={!edit?.name.trim()} />
+            <Button title={tr('حفظ')} onPress={async () => { if (!edit) return; try { setM(await api(`/coach/members/${id}`, { method: 'PATCH', body: fieldsToBody(edit) })); setEdit(null); } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } }} disabled={!edit?.name.trim()} />
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
@@ -346,7 +346,7 @@ export default function MemberProfile() {
                 </Pressable>
               ))}
             </View>
-            <TextInput value={pay.method} onChangeText={(v) => setPay({ ...pay, method: v })} placeholder={tr('طريقة الدفع (زين كاش، ماستر، كاش…)')} placeholderTextColor={colors.faint}
+            <TextInput value={pay.method} onChangeText={(v) => setPay({ ...pay, method: v })} placeholder={tr('طريقة الدفع (زين كاش، ماستركارد، نقداً…)')} placeholderTextColor={colors.faint}
               style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
             <Button title={tr('حفظ')} onPress={savePay} disabled={!pay.amount} />
           </Pressable>
@@ -372,12 +372,12 @@ export default function MemberProfile() {
             <TextInput value={rate.note} onChangeText={(v) => setRate((r) => ({ ...r, note: v }))} placeholder={tr('ملاحظة (اختياري)')} placeholderTextColor={colors.faint} maxLength={400}
               style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
             <Button title={tr('حفظ التقييم')} disabled={!rate.commitment || !rate.results} onPress={async () => {
-              try { await api(`/coach/members/${id}/ratings`, { method: 'POST', body: rate }); setRateOpen(false); load(); } catch (e: any) { notice(tr('ما انحفظ'), e.message); }
+              try { await api(`/coach/members/${id}/ratings`, { method: 'POST', body: rate }); setRateOpen(false); load(); } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); }
             }} />
           </Pressable>
         </Pressable>
       </Modal>
-      <ReminderSheet visible={remOpen} onClose={() => setRemOpen(false)} onSaved={() => notice(tr('انحفظ التذكير'))} memberId={String(id)} memberName={m.name} />
+      <ReminderSheet visible={remOpen} onClose={() => setRemOpen(false)} onSaved={() => notice(tr('تم حفظ التذكير'))} memberId={String(id)} memberName={m.name} />
       <RequestCallSheet visible={apptOpen} onClose={() => setApptOpen(false)} coachMemberId={String(id)} />
     </View>
   );

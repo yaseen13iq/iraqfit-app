@@ -45,8 +45,8 @@ export function FilesView({ path, top = 0, header }: { path: string; top?: numbe
       </ScrollView>
 
       {!data && !error ? <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} /> : null}
-      {error && !data ? <Empty title={tr('ما قدرنا نحمّل الملفات')} body={error} /> : null}
-      {data && !items.length ? <Empty title={tr('ما في ملفات بعد')} body={tr('البرامج والصور اللي تنرسل بالمحادثة تتجمع هنا تلقائياً.')} /> : null}
+      {error && !data ? <Empty title={tr('تعذّر تحميل الملفات')} body={error} /> : null}
+      {data && !items.length ? <Empty title={tr('لا توجد ملفات بعد')} body={tr('تُجمع هنا تلقائياً البرامج والصور المُرسلة في المحادثة.')} /> : null}
 
       {pinned && pinned.kind === 'file' && (tab === 'all' || tab === 'file') ? (
         <Pressable onPress={() => pinned.mediaUrl && WebBrowser.openBrowserAsync(pinned.mediaUrl)}>

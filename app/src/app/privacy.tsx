@@ -42,7 +42,7 @@ export default function PrivacyScreen() {
   const isCoach = me?.role === 'coach';
 
   useEffect(() => {
-    api<Privacy>('/me/privacy').then(setP).catch((e) => notice(tr('ما قدرنا نحمّل الإعدادات'), e.message));
+    api<Privacy>('/me/privacy').then(setP).catch((e) => notice(tr('تعذّر تحميل الإعدادات'), e.message));
     api<Prefs>('/me/prefs').then(setPrefs).catch(() => setPrefs({}));
   }, []);
 
@@ -51,12 +51,12 @@ export default function PrivacyScreen() {
     Haptics.selectionAsync().catch(() => {});
     setP({ ...p, [k]: v });
     try { setP(await api<Privacy>('/me/privacy', { method: 'PATCH', body: { [k]: v } })); refresh(); }
-    catch (e: any) { setP(p); notice(tr('ما تغيّر'), e.message); }
+    catch (e: any) { setP(p); notice(tr('لم يتغيّر'), e.message); }
   };
   const pickQuick = async (e: string) => {
     Haptics.selectionAsync().catch(() => {});
     setPrefs({ ...(prefs || {}), quickReaction: e });
-    try { setPrefs(await api<Prefs>('/me/prefs', { method: 'PATCH', body: { quickReaction: e } })); refresh(); } catch (x: any) { notice(tr('ما تغيّر'), x.message); }
+    try { setPrefs(await api<Prefs>('/me/prefs', { method: 'PATCH', body: { quickReaction: e } })); refresh(); } catch (x: any) { notice(tr('لم يتغيّر'), x.message); }
   };
   const quick = prefs?.quickReaction || '❤️';
 
@@ -72,16 +72,16 @@ export default function PrivacyScreen() {
         <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('الخصوصية والمحادثة')}</T>
         {!p ? <ActivityIndicator color={colors.accent} /> : (
           <Card style={{ paddingVertical: 2 }}>
-            <Toggle label={tr('آخر ظهور')} sub={isCoach ? tr('يشوف المشتركين آخر وقت فتحت بيه التطبيق') : tr('يشوف المدرب آخر وقت فتحت بيه التطبيق')} value={p.lastSeen} onChange={(v) => change('lastSeen', v)} />
-            <Toggle label={tr('متصل الآن')} sub={isCoach ? tr('يظهر للمشتركين إنك فاتح التطبيق هسه') : tr('يظهر للمدرب إنك فاتح التطبيق هسه')} value={p.online} onChange={(v) => change('online', v)} />
-            <Toggle label={tr('علامات القراءة')} sub={tr('الصحّين الزرق. إذا طفيتها، أنت هم ما تشوف علامات القراءة عند الطرف الثاني')} value={p.readReceipts} onChange={(v) => change('readReceipts', v)} last />
+            <Toggle label={tr('آخر ظهور')} sub={isCoach ? tr('يرى المشتركون آخر وقت فتحت فيه التطبيق') : tr('يرى المدرب آخر وقت فتحت فيه التطبيق')} value={p.lastSeen} onChange={(v) => change('lastSeen', v)} />
+            <Toggle label={tr('متصل الآن')} sub={isCoach ? tr('يظهر للمشتركين أنك تستخدم التطبيق الآن') : tr('يظهر للمدرب أنك تستخدم التطبيق الآن')} value={p.online} onChange={(v) => change('online', v)} />
+            <Toggle label={tr('علامات القراءة')} sub={tr('علامتا الصح الزرقاوان. عند إيقافها، لن ترى أنت أيضاً علامات القراءة لدى الطرف الآخر')} value={p.readReceipts} onChange={(v) => change('readReceipts', v)} last />
           </Card>
         )}
-        <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('مثل تيليجرام وواتساب: إذا خفيت آخر ظهورك، ما تقدر تشوف آخر ظهور الطرف الثاني.')}</T>
+        <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('كما في تيليجرام وواتساب: إذا أخفيت آخر ظهورك، فلن تتمكن من رؤية آخر ظهور الطرف الآخر.')}</T>
 
         {p && !isCoach ? (
           <>
-            <T w="semibold" size={13} color={colors.muted} style={{ paddingHorizontal: 4, marginTop: 4 }}>{tr('منو يشوف صورة البروفايل؟')}</T>
+            <T w="semibold" size={13} color={colors.muted} style={{ paddingHorizontal: 4, marginTop: 4 }}>{tr('من يرى صورة الملف الشخصي؟')}</T>
             <Card style={{ paddingVertical: 2 }}>
               {PHOTO_OPTS.map((o, i) => {
                 const on = (p.photo || 'everyone') === o.k;
@@ -98,14 +98,14 @@ export default function PrivacyScreen() {
                 );
               })}
             </Card>
-            <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('مدربك يشوف صورتك دايماً.')}</T>
+            <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('يرى مدربك صورتك دائماً.')}</T>
           </>
         ) : null}
 
         <Card style={{ gap: 12 }}>
           <View>
             <T w="semibold" size={16}>{tr('التفاعل السريع')}</T>
-            <T size={13} color={colors.muted}>{tr('اضغط مرتين على أي رسالة حتى ينحط هذا التفاعل')}</T>
+            <T size={13} color={colors.muted}>{tr('اضغط مرتين على أي رسالة لإضافة هذا التفاعل')}</T>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, direction: 'ltr' }}>
             {REACTIONS.map((e) => (

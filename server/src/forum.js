@@ -17,12 +17,12 @@ const UP = {
   avatar: { prefix: 'fa', max: 6, types: ['image/jpeg', 'image/png', 'image/webp'] }
 };
 export const DEFAULT_RULES = [
-  'احترم الكل: ماكو سب ولا تنمّر ولا تحريض.',
-  'ماكو محتوى خادش أو عنصري أو طائفي.',
-  'ماكو إعلانات أو بيع بدون موافقة الإدارة.',
+  'احترم الجميع: لا سبّ ولا تنمّر ولا تحريض.',
+  'لا محتوى خادش أو عنصري أو طائفي.',
+  'لا إعلانات ولا بيع دون موافقة الإدارة.',
   'لا تنشر معلومات خاصة لأي شخص بدون إذنه.',
   'البلاغ الكاذب يعرّض حسابك للحظر.',
-  'الإدارة تقدر تحذف أي محتوى أو توقف أي حساب يخالف الشروط.'
+  'يحق للإدارة حذف أي محتوى أو إيقاف أي حساب يخالف القواعد.'
 ];
 const REPORT_REASONS = ['إساءة أو تنمّر', 'محتوى غير لائق', 'إزعاج أو سبام', 'معلومات كاذبة', 'انتحال شخصية', 'غير ذلك'];
 const USERNAME_RE = /^[a-z0-9_.]{3,24}$/;
@@ -84,7 +84,7 @@ export function registerForum(app, h) {
   });
   const need = (c) => {
     const me = c.get('fme');
-    if (!me) return R(c, 401, 'forum_login', 'سجّل دخول بحساب المنتدى');
+    if (!me) return R(c, 401, 'forum_login', 'سجّل الدخول بحساب المنتدى');
     if (!me.rules_at) return R(c, 403, 'rules', 'وافق على شروط المنتدى أولاً');
     return null;
   };
@@ -189,7 +189,7 @@ export function registerForum(app, h) {
   // ---------- الحساب ----------
   f.get('/username/:u', async (c) => {
     const u = String(c.req.param('u') || '').toLowerCase();
-    if (!USERNAME_RE.test(u)) return c.json({ valid: false, available: false, message: 'اسم المستخدم: حروف إنجليزية صغيرة وأرقام و _ و . (من 3 إلى 24)' });
+    if (!USERNAME_RE.test(u)) return c.json({ valid: false, available: false, message: 'اسم المستخدم: أحرف إنجليزية صغيرة وأرقام والرمزان _ و . (من 3 إلى 24)' });
     if (RESERVED.includes(u)) return c.json({ valid: true, available: false, message: 'هذا الاسم محجوز' });
     const row = await c.env.DB.prepare('SELECT id FROM forum_users WHERE username = ?').bind(u).first();
     return c.json({ valid: true, available: !row, message: row ? 'هذا الاسم مستخدم' : 'الاسم متاح' });
@@ -201,7 +201,7 @@ export function registerForum(app, h) {
   }
   f.post('/signup', async (c) => {
     const u = c.get('user');
-    if (!(await rateLimit(c.env, 'fsignup:' + u.id, 5, 3600000))) return R(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر شوية');
+    if (!(await rateLimit(c.env, 'fsignup:' + u.id, 5, 3600000))) return R(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر قليلاً');
     const has = await c.env.DB.prepare('SELECT username FROM forum_users WHERE user_id = ?').bind(u.id).first();
     if (has) return R(c, 409, 'has_account', `عندك حساب منتدى من قبل (@${has.username})، سجّل دخول بيه`);
     const b = await c.req.json().catch(() => ({}));
@@ -210,8 +210,8 @@ export function registerForum(app, h) {
     const email = clip(b.email, 120).toLowerCase();
     if (name.length < 2) return R(c, 400, 'name', 'اكتب اسمك');
     if (!USERNAME_RE.test(username) || RESERVED.includes(username)) return R(c, 400, 'username', 'اسم المستخدم غير صالح');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return R(c, 400, 'email', 'اكتب بريد إلكتروني صحيح');
-    if (String(b.password || '').length < 8) return R(c, 400, 'password', 'كلمة السر 8 أحرف على الأقل');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return R(c, 400, 'email', 'أدخل بريداً إلكترونياً صحيحاً');
+    if (String(b.password || '').length < 8) return R(c, 400, 'password', 'كلمة المرور 8 أحرف على الأقل');
     if (await c.env.DB.prepare('SELECT id FROM forum_users WHERE username = ?').bind(username).first()) return R(c, 409, 'taken', 'هذا الاسم مستخدم');
     const id = newId();
     const coach = u.role === 'coach';
@@ -224,7 +224,7 @@ export function registerForum(app, h) {
     if (!(await rateLimit(c.env, 'flogin:' + u.id, 10, 3600000))) return R(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر ساعة');
     const b = await c.req.json().catch(() => ({}));
     const row = await c.env.DB.prepare(`SELECT * FROM forum_users WHERE username = ? AND kind = 'user'`).bind(clip(b.username, 24).toLowerCase().replace(/^@/, '')).first();
-    if (!row || !(await checkPassword(String(b.password || ''), row.pass_hash))) return R(c, 401, 'wrong', 'اسم المستخدم أو كلمة السر غير صحيحة');
+    if (!row || !(await checkPassword(String(b.password || ''), row.pass_hash))) return R(c, 401, 'wrong', 'اسم المستخدم أو كلمة المرور غير صحيحة');
     return c.json({ token: await newSession(c.env, row.id), me: await meOut(c, row) });
   });
   f.post('/logout', async (c) => {
@@ -262,7 +262,7 @@ export function registerForum(app, h) {
   });
   f.post('/rules', async (c) => {
     const me = c.get('fme');
-    if (!me) return R(c, 401, 'forum_login', 'سجّل دخول بحساب المنتدى');
+    if (!me) return R(c, 401, 'forum_login', 'سجّل الدخول بحساب المنتدى');
     await c.env.DB.prepare('UPDATE forum_users SET rules_at = ? WHERE id = ?').bind(now(), me.id).run();
     return c.json({ ok: true });
   });
@@ -285,8 +285,8 @@ export function registerForum(app, h) {
     const no = need(c); if (no) return no;
     const me = c.get('fme');
     const b = await c.req.json().catch(() => ({}));
-    if (!(await checkPassword(String(b.old || ''), me.pass_hash))) return R(c, 401, 'wrong', 'كلمة السر الحالية غير صحيحة');
-    if (String(b.password || '').length < 8) return R(c, 400, 'password', 'كلمة السر 8 أحرف على الأقل');
+    if (!(await checkPassword(String(b.old || ''), me.pass_hash))) return R(c, 401, 'wrong', 'كلمة المرور الحالية غير صحيحة');
+    if (String(b.password || '').length < 8) return R(c, 400, 'password', 'كلمة المرور 8 أحرف على الأقل');
     await c.env.DB.prepare('UPDATE forum_users SET pass_hash = ? WHERE id = ?').bind(await hashPassword(String(b.password)), me.id).run();
     return c.json({ ok: true });
   });
@@ -294,13 +294,13 @@ export function registerForum(app, h) {
   // ---------- رفع الملفات ----------
   f.post('/upload/:purpose', async (c) => {
     const me = c.get('fme');
-    if (!me) return R(c, 401, 'forum_login', 'سجّل دخول بحساب المنتدى');
+    if (!me) return R(c, 401, 'forum_login', 'سجّل الدخول بحساب المنتدى');
     const cfg = UP[c.req.param('purpose')];
     if (!cfg) return R(c, 400, 'bad_purpose', 'نوع غير معروف');
     if (c.req.param('purpose') !== 'avatar' && c.req.param('purpose') !== 'dm') { const pb = canPost(c); if (pb) return pb; }
     const ct = (c.req.header('content-type') || '').split(';')[0].trim();
     if (!cfg.types.includes(ct)) return R(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
-    if (!(await rateLimit(c.env, 'fup:' + me.id, 60, 3600000))) return R(c, 429, 'rate_limited', 'رفعت ملفات كثيرة، انتظر شوية');
+    if (!(await rateLimit(c.env, 'fup:' + me.id, 60, 3600000))) return R(c, 429, 'rate_limited', 'رفعت ملفات كثيرة، انتظر قليلاً');
     const key = `${cfg.prefix}/${me.id}/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
     if (!obj || obj.size > cfg.max * 1024 * 1024) { await c.env.MEDIA.delete(key); return R(c, 413, 'too_large', `الملف كبير (الحد ${cfg.max} ميغا)`); }
@@ -344,7 +344,7 @@ export function registerForum(app, h) {
   f.post('/posts', async (c) => {
     const no = need(c) || canPost(c); if (no) return no;
     const me = c.get('fme');
-    if (!(await rateLimit(c.env, 'fpost:' + me.id, 20, DAY))) return R(c, 429, 'rate_limited', 'نشرت كثير اليوم');
+    if (!(await rateLimit(c.env, 'fpost:' + me.id, 20, DAY))) return R(c, 429, 'rate_limited', 'نشرت كثيراً اليوم');
     const b = await c.req.json().catch(() => ({}));
     const body = clip(b.body, 3000);
     const media = await ownMedia(c.env, me, b.media, 'p', 10);
@@ -432,10 +432,10 @@ export function registerForum(app, h) {
       const me = c.get('fme');
       const row = await c.env.DB.prepare(`SELECT * FROM ${table} WHERE id = ? AND deleted_at IS NULL`).bind(c.req.param('id')).first();
       if (!row) return R(c, 404, 'not_found', 'غير موجود');
-      if (row.comments_locked && row.author_id !== me.id) return R(c, 403, 'locked', 'صاحب المنشور قفل التعليقات');
+      if (row.comments_locked && row.author_id !== me.id) return R(c, 403, 'locked', 'أغلق صاحب المنشور التعليقات');
       const rel = await relCache(c.env, me.id);
-      if (hiddenAuthor(rel, row.author_id)) return R(c, 403, 'blocked', 'ما تقدر تعلّق هنا');
-      if (!(await rateLimit(c.env, 'fcomment:' + me.id, 60, 3600000))) return R(c, 429, 'rate_limited', 'علّقت كثير، انتظر شوية');
+      if (hiddenAuthor(rel, row.author_id)) return R(c, 403, 'blocked', 'لا يمكنك التعليق هنا');
+      if (!(await rateLimit(c.env, 'fcomment:' + me.id, 60, 3600000))) return R(c, 429, 'rate_limited', 'علّقت كثيراً، انتظر قليلاً');
       const b = await c.req.json().catch(() => ({}));
       const body = clip(b.body, 1000);
       if (!body) return R(c, 400, 'empty', 'التعليق فارغ');
@@ -456,7 +456,7 @@ export function registerForum(app, h) {
     if (!cm) return R(c, 404, 'not_found', 'التعليق غير موجود');
     const table = cm.target_type === 'reel' ? 'reels' : 'posts';
     const target = await c.env.DB.prepare(`SELECT author_id FROM ${table} WHERE id = ?`).bind(cm.target_id).first();
-    if (cm.author_id !== me.id && (!target || target.author_id !== me.id)) return R(c, 403, 'forbidden', 'ما تقدر تحذف هذا التعليق');
+    if (cm.author_id !== me.id && (!target || target.author_id !== me.id)) return R(c, 403, 'forbidden', 'لا يمكنك حذف هذا التعليق');
     await c.env.DB.batch([
       c.env.DB.prepare('UPDATE comments SET deleted_at = ? WHERE id = ?').bind(now(), cm.id),
       c.env.DB.prepare(`UPDATE ${table} SET comment_count = max(0, comment_count - 1) WHERE id = ?`).bind(cm.target_id)
@@ -550,7 +550,7 @@ export function registerForum(app, h) {
     const u = await target(c); if (!u) return R(c, 404, 'not_found', 'الحساب غير موجود');
     const me = c.get('fme');
     const rel = await relation(c.env, me, u.id);
-    if (rel.blocked || rel.blockedMe) return R(c, 403, 'blocked', 'ما تقدر تتابع هذا الحساب');
+    if (rel.blocked || rel.blockedMe) return R(c, 403, 'blocked', 'لا يمكنك متابعة هذا الحساب');
     const r = await c.env.DB.prepare('INSERT OR IGNORE INTO follows (follower, followee, created_at) VALUES (?, ?, ?)').bind(me.id, u.id, now()).run();
     if (r.meta.changes) await notify(c.env, u.id, me.id, 'follow');
     return c.json({ relation: await relation(c.env, me, u.id) });
@@ -566,7 +566,7 @@ export function registerForum(app, h) {
     const u = await target(c); if (!u) return R(c, 404, 'not_found', 'الحساب غير موجود');
     const me = c.get('fme');
     const rel = await relation(c.env, me, u.id);
-    if (rel.blocked || rel.blockedMe) return R(c, 403, 'blocked', 'ما تقدر ترسل طلب لهذا الحساب');
+    if (rel.blocked || rel.blockedMe) return R(c, 403, 'blocked', 'لا يمكنك إرسال طلب لهذا الحساب');
     const [a, b] = pair(me.id, u.id);
     if (rel.friend === 'received') {
       await c.env.DB.prepare(`UPDATE friends SET status = 'accepted' WHERE a = ? AND b = ?`).bind(a, b).run();
@@ -837,13 +837,13 @@ export function registerForum(app, h) {
   async function dmAllowed(env, me, other) {
     if (!other || other.kind === 'founder' || other.id === me.id) return 'الحساب غير متاح';
     const rel = await relation(env, me, other.id);
-    if (rel.blocked) return 'حظرت هذا الحساب';
-    if (rel.blockedMe) return 'ما تقدر تراسل هذا الحساب';
+    if (rel.blocked) return 'لقد حظرت هذا الحساب';
+    if (rel.blockedMe) return 'لا يمكنك مراسلة هذا الحساب';
     const p = privOf(other);
     const existing = await env.DB.prepare('SELECT id FROM dm_threads WHERE a = ? AND b = ?').bind(...pair(me.id, other.id)).first();
     if (existing) return null;
-    if (p.dm === 'none') return 'هذا الحساب قفل الرسائل الخاصة';
-    if (p.dm === 'friends' && rel.friend !== 'friends') return 'هذا الحساب يستقبل رسائل من الأصدقاء بس';
+    if (p.dm === 'none') return 'أغلق هذا الحساب الرسائل الخاصة';
+    if (p.dm === 'friends' && rel.friend !== 'friends') return 'يستقبل هذا الحساب الرسائل من الأصدقاء فقط';
     return null;
   }
   async function dmMsgOut(env, o, m) {
@@ -886,7 +886,7 @@ export function registerForum(app, h) {
     const other = await findUser(c.env, c.req.param('id'));
     const why = await dmAllowed(c.env, me, other);
     if (why) return R(c, 403, 'dm_off', why);
-    if (!(await rateLimit(c.env, 'fdm:' + me.id, 120, 3600000))) return R(c, 429, 'rate_limited', 'رسائل كثيرة، انتظر شوية');
+    if (!(await rateLimit(c.env, 'fdm:' + me.id, 120, 3600000))) return R(c, 429, 'rate_limited', 'رسائل كثيرة، انتظر قليلاً');
     const b = await c.req.json().catch(() => ({}));
     let body = clip(b.body, 2000), mediaKey = null, meta = null, storyId = null;
     if (b.mediaKey) {
@@ -925,7 +925,7 @@ export function registerForum(app, h) {
   f.post('/reports', async (c) => {
     const no = need(c); if (no) return no;
     const me = c.get('fme');
-    if (!(await rateLimit(c.env, 'freport:' + me.id, 20, DAY))) return R(c, 429, 'rate_limited', 'بلاغات كثيرة اليوم');
+    if (!(await rateLimit(c.env, 'freport:' + me.id, 20, DAY))) return R(c, 429, 'rate_limited', 'أرسلت بلاغات كثيرة اليوم');
     const b = await c.req.json().catch(() => ({}));
     const types = { post: 'posts', comment: 'comments', story: 'stories', reel: 'reels', user: 'forum_users', dm: 'dm_messages' };
     if (!types[b.targetType]) return R(c, 400, 'bad_type', 'نوع غير معروف');
@@ -958,12 +958,12 @@ export function registerForum(app, h) {
   f.post('/rankings/share', async (c) => {
     const no = need(c); if (no) return no;
     const me = c.get('fme');
-    if (!me.user_id || c.get('user').role !== 'member' || me.user_id !== c.get('user').id) return R(c, 403, 'forbidden', 'المشاركة للمشتركين بس');
+    if (!me.user_id || c.get('user').role !== 'member' || me.user_id !== c.get('user').id) return R(c, 403, 'forbidden', 'المشاركة متاحة للمشتركين فقط');
     const u = await c.env.DB.prepare('SELECT start_weight FROM users WHERE id = ?').bind(me.user_id).first();
     const first = await c.env.DB.prepare('SELECT weight FROM checkins WHERE member_id = ? AND weight IS NOT NULL ORDER BY at ASC LIMIT 1').bind(me.user_id).first();
     const last = await c.env.DB.prepare('SELECT weight FROM checkins WHERE member_id = ? AND weight IS NOT NULL ORDER BY at DESC LIMIT 1').bind(me.user_id).first();
     const start = (u && u.start_weight) || (first && first.weight);
-    if (!start || !last) return R(c, 400, 'no_data', 'سجّل وزنك من «تقدّمي» حتى تقدر تشارك نتائجك');
+    if (!start || !last) return R(c, 400, 'no_data', 'سجّل وزنك من «تقدّمي» لتتمكن من مشاركة نتائجك');
     const w = await c.env.DB.prepare('SELECT count(*) AS n FROM workouts WHERE member_id = ? AND at > ?').bind(me.user_id, now() - 30 * DAY).first();
     const change = Math.round((start - last.weight) * 10) / 10;
     await c.env.DB.prepare('INSERT INTO rankings (forum_id, start_weight, current_weight, change, workouts30, shared_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(forum_id) DO UPDATE SET start_weight = excluded.start_weight, current_weight = excluded.current_weight, change = excluded.change, workouts30 = excluded.workouts30, shared_at = excluded.shared_at')

@@ -68,7 +68,7 @@ export default function Compare() {
           <T size={16} color="#fff">{tr('رجوع')}</T>
         </Pressable>
         <View style={{ flexDirection: 'row', backgroundColor: colors.inkSoft, borderRadius: 12, padding: 3, marginEnd: 8 }}>
-          {([['side', tr('جنب بعض')], ['slide', tr('بالسحب')]] as const).map(([k, l]) => (
+          {([['side', tr('جنباً إلى جنب')], ['slide', tr('بالسحب')]] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => setMode(k)} accessibilityRole="button" accessibilityState={{ selected: mode === k }} style={{ paddingHorizontal: 12, height: 32, borderRadius: 10, justifyContent: 'center', backgroundColor: mode === k ? colors.inkLine : 'transparent' }}>
               <T w="semibold" size={13} color={mode === k ? '#fff' : '#A1A1AA'}>{l}</T>
             </Pressable>
@@ -76,7 +76,7 @@ export default function Compare() {
         </View>
       </View>
       {!photos ? <ActivityIndicator color="#fff" style={{ marginTop: 60 }} /> : photos.length < 2 ? (
-        <Empty title={tr('تحتاج صورتين على الأقل')} body={tr('أرسل صور التقدّم بالمحادثة وتقدر تقارنها هنا.')} />
+        <Empty title={tr('تحتاج صورتين على الأقل')} body={tr('أرسل صور التقدّم في المحادثة، ويمكنك مقارنتها هنا.')} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 24 }}>
           <View style={{ alignItems: 'center', gap: 2 }}>

@@ -53,7 +53,7 @@ export default function ExerciseEditor() {
 
   useEffect(() => {
     api<any>('/exercises').then((r) => setMeta({ muscles: r.muscles, types: r.types })).catch(() => {});
-    if (!isNew) api<Exercise>(`/exercises/${id}`).then((e) => { setEx(e); setF({ name: e.name, muscle: e.muscle, type: e.type, sets: e.sets, description: e.description || '' }); }).catch((e) => notice(tr('ما انفتح'), e.message));
+    if (!isNew) api<Exercise>(`/exercises/${id}`).then((e) => { setEx(e); setF({ name: e.name, muscle: e.muscle, type: e.type, sets: e.sets, description: e.description || '' }); }).catch((e) => notice(tr('تعذّر الفتح'), e.message));
   }, [id, isNew]);
 
   // نحفظ البيانات أولاً (حتى يصير عندنا رقم للتمرين قبل رفع الفيديو)
@@ -70,7 +70,7 @@ export default function ExerciseEditor() {
 
   const save = async () => {
     setBusy(true);
-    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
+    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
 
   const pickVideo = async () => {
@@ -82,8 +82,8 @@ export default function ExerciseEditor() {
     const a = r.assets[0];
     let size = a.fileSize || 0;
     if (!size) { try { size = (await (await fetch(a.uri)).blob()).size; } catch {} }
-    if (!size) { notice(tr('ما قدرنا نقرأ حجم الفيديو')); return; }
-    if (size > 1024 * 1024 * 1024) { notice(tr('الفيديو كبير'), tr('أقصى حجم 1 قيقا')); return; }
+    if (!size) { notice(tr('تعذّرت قراءة حجم الفيديو')); return; }
+    if (size > 1024 * 1024 * 1024) { notice(tr('الفيديو كبير'), tr('الحد الأقصى 1 غيغابايت')); return; }
     // إذا كان في رفع قديم ما انحفظ نمسحه
     handle.current?.cancel();
     if (pendingRef.current) { api(`/coach/uploads/${pendingRef.current}`, { method: 'DELETE' }).catch(() => {}); pendingRef.current = null; setPendingUpload(null); }
@@ -100,7 +100,7 @@ export default function ExerciseEditor() {
       else { setEx(out); setLocal(null); }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e: any) {
-      if (e.code !== 'cancelled' && !h.cancelled) { notice(tr('ما انرفع الفيديو'), e.message); setLocal(null); }
+      if (e.code !== 'cancelled' && !h.cancelled) { notice(tr('تعذّر رفع الفيديو'), e.message); setLocal(null); }
     } finally { if (handle.current === h) { handle.current = null; setProgress(null); } }
   };
   const cancelUpload = () => {
@@ -126,12 +126,12 @@ export default function ExerciseEditor() {
       if (!e) return;
       const out = await uploadAvatar(`/coach/exercises/${e.id}/cover`, r.assets[0].uri, r.assets[0].mimeType || 'image/jpeg');
       setEx({ ...e, coverUrl: (out as any).coverUrl });
-    } catch (e: any) { notice(tr('ما انرفعت الصورة'), e.message); }
+    } catch (e: any) { notice(tr('تعذّر رفع الصورة'), e.message); }
   };
 
   const remove = async () => {
-    if (!ex || !(await confirm(tr('حذف التمرين'), tr('ينحذف الفيديو ويختفي من جداول المشتركين.'), tr('حذف'), true))) return;
-    await api(`/coach/exercises/${ex.id}`, { method: 'DELETE' }).catch((e) => notice(tr('ما انحذف'), e.message));
+    if (!ex || !(await confirm(tr('حذف التمرين'), tr('سيُحذف الفيديو ويختفي من جداول المشتركين.'), tr('حذف'), true))) return;
+    await api(`/coach/exercises/${ex.id}`, { method: 'DELETE' }).catch((e) => notice(tr('تعذّر الحذف'), e.message));
     router.replace('/coach/library');
   };
 
@@ -167,7 +167,7 @@ export default function ExerciseEditor() {
               <View style={{ flex: 1 }}>
                 <T w="semibold" size={16}>{tr('فيديو الشرح')}</T>
                 <T size={13} color={colors.muted}>
-                  {progress !== null ? tr('جاري الرفع… {0} · تقدر تكمل الكتابة', fmtSize(local?.size)) : pendingUpload ? tr('انرفع ✓ · {0} · اكتب الاسم واحفظ', fmtSize(local?.size)) : ex?.hasVideo ? tr('مرفوع · {0}', fmtSize(ex.videoSize)) : tr('ابدأ بالفيديو، ويرفع وأنت تكتب التفاصيل')}
+                  {progress !== null ? tr('جارٍ الرفع… {0} · يمكنك متابعة الكتابة', fmtSize(local?.size)) : pendingUpload ? tr('تم الرفع ✓ · {0} · اكتب الاسم واحفظ', fmtSize(local?.size)) : ex?.hasVideo ? tr('مرفوع · {0}', fmtSize(ex.videoSize)) : tr('ابدأ بالفيديو، وسيُرفع أثناء كتابتك للتفاصيل')}
                 </T>
               </View>
             </View>
@@ -219,7 +219,7 @@ export default function ExerciseEditor() {
             <TextInput value={f.description} onChangeText={(v) => setF({ ...f, description: v })} multiline placeholder={tr('الوضعية، التنفس، الأخطاء الشائعة…')} placeholderTextColor={colors.faint} maxLength={3000}
               style={[inputStyle, { backgroundColor: colors.card, borderRadius: 14, padding: 14, minHeight: 130, textAlignVertical: 'top' }]} />
           </View>
-          <Button title={progress !== null ? tr('انتظر يكمل رفع الفيديو… {0}%', arNum(Math.round(progress * 100))) : tr('حفظ')} onPress={save} loading={busy} disabled={!f.name.trim() || progress !== null} />
+          <Button title={progress !== null ? tr('انتظر اكتمال رفع الفيديو… {0}%', arNum(Math.round(progress * 100))) : tr('حفظ')} onPress={save} loading={busy} disabled={!f.name.trim() || progress !== null} />
           {ex ? <Button title={tr('حذف التمرين')} kind="danger" onPress={remove} /> : null}
         </ScrollView>
       )}

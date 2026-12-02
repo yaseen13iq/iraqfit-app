@@ -18,9 +18,9 @@ export const visible = (f: FeatureState) => f.on || !f.hidden;
 
 export function featureMessage(f: FeatureState): string {
   if (f.on) return '';
-  const parts = [f.blocked ? tr('هاي الميزة موقوفة عن حسابك.') : tr('هاي الميزة غير متاحة حالياً.')];
+  const parts = [f.blocked ? tr('هذه الميزة موقوفة عن حسابك.') : tr('هذه الميزة غير متاحة حالياً.')];
   if (f.reason) parts.push(tr('السبب: {0}', f.reason));
-  if (f.until) parts.push(tr('ترجع بتاريخ {0}', fmtDate(f.until, true)));
+  if (f.until) parts.push(tr('تعود بتاريخ {0}', fmtDate(f.until, true)));
   return parts.join('\n');
 }
 

@@ -23,14 +23,14 @@ export default function VerifyScreen() {
   const { me } = useSession();
   const feature = useFeatures();
   const [data, setData] = useState<{ badges: (Badge & { expired?: boolean })[]; requests: Req[]; types: TypeInfo[] } | null>(null);
-  const load = useCallback(() => { api('/badges').then(setData).catch((e) => notice(tr('ما قدرنا نحمّل'), e.message)); }, []);
+  const load = useCallback(() => { api('/badges').then(setData).catch((e) => notice(tr('تعذّر التحميل'), e.message)); }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const open = (t: TypeInfo) => {
-    if (me?.role === 'coach') return notice(tr(t.label), tr('هاي الشارة تمنحها إدارة عراق فيت بس، وما تنطلب.'));
+    if (me?.role === 'coach') return notice(tr(t.label), tr('تمنح إدارة عراق فيت هذه الشارة فقط، ولا يمكن طلبها.'));
     if (!allow(feature('badgeRequests'))) return;
-    if (t.pending) return notice(tr('طلبك قيد المراجعة'), tr('راح يوصلك إشعار لما تتم مراجعته.'));
-    if (t.retryAt) return notice(tr('انتظر شوية'), tr('انرفض طلبك مؤخراً، تقدر تعيد الطلب بتاريخ {0}', fmtDate(t.retryAt, true)));
+    if (t.pending) return notice(tr('طلبك قيد المراجعة'), tr('سيصلك إشعار عند مراجعته.'));
+    if (t.retryAt) return notice(tr('انتظر قليلاً'), tr('رُفض طلبك مؤخراً، ويمكنك إعادة الطلب بتاريخ {0}', fmtDate(t.retryAt, true)));
     router.push({ pathname: '/verify-request', params: { type: t.type, label: t.label, desc: t.desc } });
   };
 
@@ -58,7 +58,7 @@ export default function VerifyScreen() {
                       <BadgeIcon type={b.type} size={30} />
                       <View style={{ flex: 1 }}>
                         <T w="semibold" size={16}>{tr(BADGE_INFO[b.type]?.label || b.label || '')}</T>
-                        <T size={12} color={colors.muted}>{b.expired ? tr('انتهت صلاحيتها') : b.status === 'suspended' ? tr('معلّقة من الإدارة') : b.expiresAt ? tr('صالحة لحد {0}', fmtDate(b.expiresAt, true)) : tr('بدون انتهاء')}</T>
+                        <T size={12} color={colors.muted}>{b.expired ? tr('انتهت صلاحيتها') : b.status === 'suspended' ? tr('معلّقة من الإدارة') : b.expiresAt ? tr('صالحة حتى {0}', fmtDate(b.expiresAt, true)) : tr('بدون انتهاء')}</T>
                       </View>
                     </View>
                   );
@@ -69,7 +69,7 @@ export default function VerifyScreen() {
             <T w="semibold" size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('الشارات')}</T>
             <Card style={{ paddingVertical: 4 }}>
               {data.types.filter((t) => t.type !== 'founder').map((t, i) => (
-                <Pressable key={t.type} onPress={() => (t.requestable ? open(t) : notice(tr(t.label), tr('هاي الشارة تمنحها إدارة عراق فيت بس، وما تنطلب.')))} accessibilityRole="button"
+                <Pressable key={t.type} onPress={() => (t.requestable ? open(t) : notice(tr(t.label), tr('تمنح إدارة عراق فيت هذه الشارة فقط، ولا يمكن طلبها.')))} accessibilityRole="button"
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line, opacity: pressed ? 0.6 : 1 })}>
                   <BadgeIcon type={t.type} size={30} />
                   <View style={{ flex: 1 }}>
@@ -81,7 +81,7 @@ export default function VerifyScreen() {
                 </Pressable>
               ))}
             </Card>
-            <T size={13} color={colors.muted} style={{ paddingHorizontal: 4, lineHeight: 21 }}>{tr('شروط التوثيق: رقم هاتف وبريد إلكتروني صحيحين، حساب حقيقي، والالتزام بآداب المنصة. إذا انرفض الطلب تقدر تعيده بعد 30 يوم.')}</T>
+            <T size={13} color={colors.muted} style={{ paddingHorizontal: 4, lineHeight: 21 }}>{tr('شروط التوثيق: رقم هاتف وبريد إلكتروني صحيحان، وحساب حقيقي، والالتزام بآداب المنصة. إذا رُفض الطلب يمكنك إعادته بعد 30 يوماً.')}</T>
 
             {data.requests.length ? (
               <>

@@ -98,7 +98,7 @@ export default function StoryNew() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: 10, quality: 0.85, videoMaxDuration: MAX_VIDEO });
     if (r.canceled) return;
     const long = r.assets.filter((a) => a.type === 'video' && a.duration && a.duration / 1000 > MAX_VIDEO + 0.5);
-    if (long.length) notice(tr('فيديو طويل'), tr('أقصى مدة لفيديو القصة {0} ثانية. قصّه وارجع اختاره.', MAX_VIDEO));
+    if (long.length) notice(tr('فيديو طويل'), tr('المدة القصوى لفيديو القصة {0} ثانية. قصّه ثم اختره مجدداً.', MAX_VIDEO));
     const add: Item[] = r.assets.filter((a) => !long.includes(a)).map((a) => ({ uri: a.uri, type: a.type === 'video' ? 'video' : 'image', mime: a.mimeType || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration ? a.duration / 1000 : undefined, layers: [] }));
         setItems((x) => [...x, ...add].slice(0, 10));
   }, []);
@@ -158,22 +158,22 @@ export default function StoryNew() {
     try {
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        setBusy(items.length > 1 ? tr('دا ينشر {0} من {1}', i + 1, items.length) : tr('دا ينشر...'));
+        setBusy(items.length > 1 ? tr('جارٍ نشر {0} من {1}', i + 1, items.length) : tr('جارٍ النشر...'));
         const up = await forumUpload('story', it.uri, it.mime);
         await fapi('/stories', { method: 'POST', body: { mediaKey: up.key, width: it.width, height: it.height, duration: it.duration, layers: it.layers, protected: protect } });
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.back();
-    } catch (e: any) { notice(tr('ما انتشرت'), e.message); } finally { setBusy(''); }
+    } catch (e: any) { notice(tr('تعذّر النشر'), e.message); } finally { setBusy(''); }
   };
-  const discard = async () => { if (!items.some((x) => x.layers.length) || (await confirm(tr('تتجاهل القصة؟'), tr('راح تضيع التعديلات.'), tr('تجاهل'), true))) router.back(); };
+  const discard = async () => { if (!items.some((x) => x.layers.length) || (await confirm(tr('تجاهل القصة؟'), tr('ستضيع التعديلات.'), tr('تجاهل'), true))) router.back(); };
 
   if (!item) return (
     <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
       <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={tr('إلغاء')} style={{ position: 'absolute', top: insets.top + 12, left: 14 }}><Ionicons name="close" size={30} color="#fff" /></Pressable>
       <Ionicons name="images-outline" size={54} color="rgba(255,255,255,0.7)" />
       <Pressable onPress={pick} accessibilityRole="button" style={{ backgroundColor: '#fff', borderRadius: 24, paddingHorizontal: 22, height: 46, justifyContent: 'center' }}><T w="bold" color="#000">{tr('اختر صور أو فيديو')}</T></Pressable>
-      <T size={13} color="rgba(255,255,255,0.6)">{tr('أقصى مدة لفيديو القصة {0} ثانية. قصّه وارجع اختاره.', MAX_VIDEO)}</T>
+      <T size={13} color="rgba(255,255,255,0.6)">{tr('المدة القصوى لفيديو القصة {0} ثانية. قصّه ثم اختره مجدداً.', MAX_VIDEO)}</T>
     </View>
   );
   const drawLayers = item.layers.filter((l) => l.type === 'draw');
@@ -200,7 +200,7 @@ export default function StoryNew() {
             <View style={{ flex: 1 }} />
             <Round icon="text" label={tr('نص')} onPress={() => openText(null)} />
             <Round icon="draw" mci label={tr('رسم')} onPress={() => setMode('draw')} />
-            <Round icon={protect ? 'shield-checkmark' : 'shield-outline'} label={tr('حماية من التصوير')} active={protect} onPress={() => { setProtect(!protect); notice(!protect ? tr('القصة محمية من التصوير') : tr('الحماية من التصوير مطفية')); }} />
+            <Round icon={protect ? 'shield-checkmark' : 'shield-outline'} label={tr('حماية من التصوير')} active={protect} onPress={() => { setProtect(!protect); notice(!protect ? tr('القصة محمية من التصوير') : tr('الحماية من التصوير متوقفة')); }} />
           </View>
         ) : null}
         {mode === 'draw' ? (
@@ -226,7 +226,7 @@ export default function StoryNew() {
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: 'center' }} style={{ flex: 1 }}>
           {items.map((it, i) => (
-            <Pressable key={it.uri} onPress={() => { setCur(i); setMode('idle'); }} onLongPress={async () => { if (items.length > 1 && (await confirm(tr('شيل هذا العنصر؟'), '', tr('شيل'), true))) { setItems((x) => x.filter((_, j) => j !== i)); setCur(0); } }} accessibilityRole="button" style={{ width: 40, height: 56, borderRadius: 8, overflow: 'hidden', borderWidth: i === cur ? 2 : 0, borderColor: '#fff', opacity: i === cur ? 1 : 0.6 }}>
+            <Pressable key={it.uri} onPress={() => { setCur(i); setMode('idle'); }} onLongPress={async () => { if (items.length > 1 && (await confirm(tr('إزالة هذا العنصر؟'), '', tr('إزالة'), true))) { setItems((x) => x.filter((_, j) => j !== i)); setCur(0); } }} accessibilityRole="button" style={{ width: 40, height: 56, borderRadius: 8, overflow: 'hidden', borderWidth: i === cur ? 2 : 0, borderColor: '#fff', opacity: i === cur ? 1 : 0.6 }}>
               <Image source={{ uri: it.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
               {it.type === 'video' ? <Ionicons name="videocam" size={12} color="#fff" style={{ position: 'absolute', bottom: 3, left: 3 }} /> : null}
             </Pressable>

@@ -12,5 +12,5 @@ export async function pickAvatar(path: string): Promise<string | null> {
   try {
     const out = await uploadAvatar(path, r.assets[0].uri, r.assets[0].mimeType || 'image/jpeg');
     return out.avatarUrl;
-  } catch (e: any) { notice(tr('ما انرفعت الصورة'), e.message); return null; }
+  } catch (e: any) { notice(tr('تعذّر رفع الصورة'), e.message); return null; }
 }

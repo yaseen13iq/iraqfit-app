@@ -113,7 +113,7 @@ export default function Stories() {
   const sendReply = async () => {
     const b = reply.trim(); if (!b || !g.author.id) return;
     setReply(''); setTyping(false);
-    try { await fapi(`/dms/with/${g.author.id}`, { method: 'POST', body: { body: b, storyId: s.id } }); notice(tr('انرسل الرد ✓')); } catch (e: any) { notice(tr('ما انرسل'), e.message); }
+    try { await fapi(`/dms/with/${g.author.id}`, { method: 'POST', body: { body: b, storyId: s.id } }); notice(tr('تم إرسال الرد ✓')); } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); }
   };
   const remove = async () => {
     if (!(await confirm(tr('حذف القصة؟'), '', tr('حذف'), true))) return;
@@ -122,7 +122,7 @@ export default function Stories() {
       const ng = groups.map((x, i) => (i === gi ? { ...x, stories: x.stories.filter((y) => y.id !== s.id) } : x)).filter((x) => x.stories.length);
       if (!ng.length) return close();
       setGroups(ng); setSi(0); setGi(Math.min(gi, ng.length - 1)); setProg(0); setReady(false);
-    } catch (e: any) { notice(tr('ما انحذفت'), e.message); }
+    } catch (e: any) { notice(tr('تعذّر الحذف'), e.message); }
   };
   // التالي يسار والسابق يمين (اتجاه القراءة العربي)
   const onTap = (x: number) => (x < W / 2 ? next() : prev());
@@ -177,7 +177,7 @@ export default function Stories() {
         </KeyboardAvoidingView>
       ) : null}
       <ActionSheet visible={menu} onClose={() => setMenu(false)} items={g.mine ? [
-        { label: tr('منو شاف القصة'), icon: 'eye-outline', onPress: () => setShowViewers(true) },
+        { label: tr('من شاهد القصة'), icon: 'eye-outline', onPress: () => setShowViewers(true) },
         { label: tr('حذف القصة'), icon: 'trash-outline', danger: true, onPress: remove }
       ] : [
         ...(g.author.id ? [{ label: tr('عرض الحساب'), icon: 'person-outline', onPress: () => { close(); setTimeout(() => openProfile(g.author), 250); } }] : []),
@@ -194,7 +194,7 @@ export default function Stories() {
             <Ionicons name="heart" size={17} color="#F43F5E" /><T w="semibold">{String(viewers?.likes ?? 0)}</T>
           </View>
           {!viewers ? <ActivityIndicator color={colors.accent} /> : (
-            <FlatList data={viewers.items} keyExtractor={(v) => v.user.id!} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 30 }}>{tr('محد شافها بعد')}</T>}
+            <FlatList data={viewers.items} keyExtractor={(v) => v.user.id!} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 30 }}>{tr('لم يشاهدها أحد بعد')}</T>}
               renderItem={({ item }) => (
                 <Pressable onPress={() => { setShowViewers(false); close(); setTimeout(() => openProfile(item.user), 250); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 9 }}>
                   <FAvatar a={item.user} size={44} />

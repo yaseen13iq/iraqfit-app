@@ -30,10 +30,10 @@ export default function Archive() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <FHeader title={tr('الأرشيف')} sub={tr('القصص تبقى هنا 60 يوم')} />
+      <FHeader title={tr('الأرشيف')} sub={tr('تبقى القصص هنا 60 يوماً')} />
       {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
         <FlatList data={items} keyExtractor={(s) => s.id} numColumns={3} columnWrapperStyle={{ gap: 2 }} contentContainerStyle={{ gap: 2 }}
-          ListEmptyComponent={<View style={{ alignItems: 'center', padding: 40, gap: 10 }}><Ionicons name="archive-outline" size={44} color={colors.faint} /><T color={colors.muted}>{tr('ماكو قصص بالأرشيف')}</T></View>}
+          ListEmptyComponent={<View style={{ alignItems: 'center', padding: 40, gap: 10 }}><Ionicons name="archive-outline" size={44} color={colors.faint} /><T color={colors.muted}>{tr('لا توجد قصص في الأرشيف')}</T></View>}
           renderItem={({ item, index }) => (
             <Pressable onPress={() => open(index)} accessibilityRole="button" style={{ width: tw, height: tw * (16 / 9), backgroundColor: '#111', overflow: 'hidden' }}>
               {item.kind === 'image' ? <Image source={{ uri: item.url }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Ionicons name="play" size={28} color="#fff" style={{ position: 'absolute', top: tw * 0.8, alignSelf: 'center' }} />}

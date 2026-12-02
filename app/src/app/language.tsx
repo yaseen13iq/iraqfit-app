@@ -38,7 +38,7 @@ export default function LanguageScreen() {
             );
           })}
         </Card>
-        <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('تتغيّر لغة التطبيق على هذا الجهاز فقط. الرسائل اللي تكتبها أنت والمدرب تبقى مثل ما هي.')}</T>
+        <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('تتغيّر لغة التطبيق على هذا الجهاز فقط. تبقى الرسائل التي تكتبها أنت والمدرب كما هي.')}</T>
       </ScrollView>
     </View>
   );

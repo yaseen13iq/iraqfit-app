@@ -37,10 +37,10 @@ function Welcome({ has }: { has: string | null }) {
           <MaterialCommunityIcons name="account-group" size={52} color={colors.accent} />
         </View>
         <T w="bold" size={26} style={{ textAlign: 'center', lineHeight: 36 }}>{tr('مجتمع عراق فيت')}</T>
-        <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('شارك تقدّمك، انشر قصص وومضات، وتعرّف على مشتركين مثلك. حساب المجتمع منفصل عن حسابك مع الكابتن.')}</T>
+        <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('شارك تقدّمك، وانشر القصص والومضات، وتعرّف على مشتركين مثلك. حساب المجتمع منفصل عن حسابك مع المدرب.')}</T>
       </View>
       <Button title={has ? tr('تسجيل الدخول') : tr('إنشاء حساب')} kind="accent" onPress={() => router.push({ pathname: '/forum/auth', params: { mode: has ? 'login' : 'signup' } })} />
-      {!has ? <Button title={tr('عندي حساب، تسجيل الدخول')} kind="light" onPress={() => router.push({ pathname: '/forum/auth', params: { mode: 'login' } })} /> : null}
+      {!has ? <Button title={tr('لديّ حساب، تسجيل الدخول')} kind="light" onPress={() => router.push({ pathname: '/forum/auth', params: { mode: 'login' } })} /> : null}
     </View>
   );
 }
@@ -121,7 +121,7 @@ export function Community() {
             {storiesOn ? <StoriesRow groups={stories} me={me} onReload={load} /> : null}
             <Pressable onPress={() => router.push('/forum/compose')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, padding: 12, marginBottom: 8 }}>
               <FAvatar a={me} size={38} />
-              <View style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: colors.field, justifyContent: 'center', paddingHorizontal: 14 }}><T color={colors.muted}>{tr('شنو ببالك؟ شارك تقدّمك...')}</T></View>
+              <View style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: colors.field, justifyContent: 'center', paddingHorizontal: 14 }}><T color={colors.muted}>{tr('بماذا تفكّر؟ شارك تقدّمك...')}</T></View>
               <Ionicons name="images-outline" size={24} color={colors.accent} />
             </Pressable>
             <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, marginBottom: 8 }}>
@@ -133,14 +133,14 @@ export function Community() {
                 {me.friendRequests ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#F43F5E', alignItems: 'center', justifyContent: 'center' }}><T w="bold" size={11} color="#fff">{String(me.friendRequests)}</T></View> : null}
               </Pressable>
             </View>
-            {me.postBan ? <View style={{ backgroundColor: colors.dangerSoft, margin: 12, marginTop: 0, borderRadius: 14, padding: 12 }}><T size={13} color={colors.danger}>{tr('النشر موقوف عن حسابك لحد {0}', new Date(me.postBan.until).toISOString().slice(0, 10))}{me.postBan.reason ? ' · ' + me.postBan.reason : ''}</T></View> : null}
+            {me.postBan ? <View style={{ backgroundColor: colors.dangerSoft, margin: 12, marginTop: 0, borderRadius: 14, padding: 12 }}><T size={13} color={colors.danger}>{tr('النشر موقوف عن حسابك حتى {0}', new Date(me.postBan.until).toISOString().slice(0, 10))}{me.postBan.reason ? ' · ' + me.postBan.reason : ''}</T></View> : null}
           </View>
         }
         ListEmptyComponent={loading ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
           <View style={{ alignItems: 'center', padding: 40, gap: 8 }}>
             <Ionicons name="newspaper-outline" size={44} color={colors.faint} />
-            <T w="semibold" size={17}>{tr('ماكو منشورات بعد')}</T>
-            <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('كون أول واحد ينشر بالمجتمع!')}</T>
+            <T w="semibold" size={17}>{tr('لا توجد منشورات بعد')}</T>
+            <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('كن أول من ينشر في المجتمع!')}</T>
           </View>
         )}
         renderItem={({ item }) => <PostCard post={item} onChange={(p) => setPosts((all) => all.map((x) => (x.id === p.id ? p : x)))} onRemoved={(id) => setPosts((all) => all.filter((x) => x.id !== id))} />}

@@ -30,7 +30,7 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
       const m = await api<Message>(`/coach/members/${memberId}/replies/${r.id}`, { method: 'POST' });
       upsert(m);
       setOpen(false);
-    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(null); }
+    } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(null); }
   };
   const remove = async (r: Reply) => {
     if (!(await confirm(tr('حذف الرد الجاهز'), `«${r.label}»`, tr('حذف'), true))) return;
@@ -42,7 +42,7 @@ export function SavedReplies({ memberId, upsert }: { memberId: string; upsert: (
     try {
       await api('/coach/replies', { method: 'POST', body: { kind: 'text', label: label.trim() || body.trim().slice(0, 40), body: body.trim() } });
       setAdding(false); setLabel(''); setBody(''); load();
-    } catch (e: any) { notice(tr('ما انحفظ'), e.message); }
+    } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); }
   };
 
   return (

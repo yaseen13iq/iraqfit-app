@@ -33,14 +33,14 @@ export default function Account() {
   const sub = me.subscription;
 
   const del = async () => {
-    const ok = await confirm(tr('حذف الحساب نهائياً'), tr('راح تنحذف محادثتك وكل الصور والملفات ولا يمكن استرجاعها. متأكد؟'), tr('احذف حسابي'), true);
+    const ok = await confirm(tr('حذف الحساب نهائياً'), tr('ستُحذف محادثتك وجميع الصور والملفات ولا يمكن استرجاعها. هل أنت متأكد؟'), tr('احذف حسابي'), true);
     if (!ok) return;
     setBusy(true);
     try {
       await api('/me', { method: 'DELETE' });
       await logout();
     } catch (e: any) {
-      notice(tr('ما انحذف الحساب'), e.message);
+      notice(tr('تعذّر حذف الحساب'), e.message);
     } finally { setBusy(false); }
   };
 
@@ -75,8 +75,8 @@ export default function Account() {
               <T w="semibold" size={14} color="#fff">{fmtDate(sub.endsAt, true)}</T>
             </View>
           </View>
-          {sub.state === 'active' ? <T size={13} color={colors.heroMuted}>{tr('باقي {0} يوم', arNum(sub.daysLeft))}</T> : null}
-          <T size={12} color={colors.heroMuted}>{tr('التجديد والدفع يتم مباشرة مع المدرب.')}</T>
+          {sub.state === 'active' ? <T size={13} color={colors.heroMuted}>{tr('متبقٍّ {0} يوم', arNum(sub.daysLeft))}</T> : null}
+          <T size={12} color={colors.heroMuted}>{tr('يتم التجديد والدفع مباشرة مع المدرب.')}</T>
         </Card>
       ) : null}
 
@@ -99,7 +99,7 @@ export default function Account() {
         <SettingsRow icon="information-circle" color="#6E6E76" label={tr('حول التطبيق')} value={tr('الإصدار {0}', appVersion())} onPress={() => router.push('/about')} last />
       </Card>
 
-      <Button title={tr('تسجيل الخروج')} kind="light" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('تقدر ترجع تدخل بكود جديد من المدرب.'), tr('خروج'))) logout(); }} />
+      <Button title={tr('تسجيل الخروج')} kind="light" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('يمكنك الدخول مجدداً بكود جديد من المدرب.'), tr('خروج'))) logout(); }} />
       <Button title={tr('حذف الحساب نهائياً')} kind="danger" loading={busy} onPress={del} />
       <OrvexCredit />
       <GenderSheet visible={gender} onClose={() => setGender(false)} />

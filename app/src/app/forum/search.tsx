@@ -30,7 +30,7 @@ export default function ForumSearch() {
         </View>
       </View>
       <FlatList data={items} keyExtractor={(u) => u.id!} keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={q.trim() ? <T color={colors.muted} style={{ textAlign: 'center', padding: 30 }}>{tr('ماكو نتائج')}</T> : undefined}
+        ListEmptyComponent={q.trim() ? <T color={colors.muted} style={{ textAlign: 'center', padding: 30 }}>{tr('لا توجد نتائج')}</T> : undefined}
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push({ pathname: '/forum/user/[id]', params: { id: item.id! } })} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, backgroundColor: pressed ? colors.pressed : 'transparent' })}>
             <FAvatar a={item} size={46} />

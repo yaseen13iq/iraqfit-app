@@ -30,7 +30,7 @@ export default function Dms() {
           ListEmptyComponent={(
             <View style={{ alignItems: 'center', padding: 40, gap: 10 }}>
               <Ionicons name="paper-plane-outline" size={46} color={colors.faint} />
-              <T color={colors.muted} style={{ textAlign: 'center', lineHeight: 22 }}>{tr('ماكو رسائل بعد. افتح حساب أي شخص واضغط «رسالة».')}</T>
+              <T color={colors.muted} style={{ textAlign: 'center', lineHeight: 22 }}>{tr('لا توجد رسائل بعد. افتح حساب أي شخص واضغط «رسالة».')}</T>
             </View>
           )}
           renderItem={({ item }) => (

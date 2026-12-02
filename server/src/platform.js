@@ -6,7 +6,7 @@ import { sendPush, hubPush } from './notify.js';
 // scope: member = تنخفي عن المشتركين بس ، all = تنخفي عن الكل (حتى المدرب)
 export const FEATURES = [
   { key: 'calls', label: 'المكالمات', scope: 'member' },
-  { key: 'voice', label: 'البصمات الصوتية', scope: 'member' },
+  { key: 'voice', label: 'الرسائل الصوتية', scope: 'member' },
   { key: 'media', label: 'إرسال الصور والفيديو', scope: 'member' },
   { key: 'files', label: 'إرسال الملفات', scope: 'member' },
   { key: 'stickers', label: 'الملصقات', scope: 'member' },
@@ -221,7 +221,7 @@ export function registerPlatform(app, h) {
     const text = clip(b.text, 1500);
     if (text.length < 10) return err(c, 400, 'too_short', 'اكتب سبب الطعن بشكل أوضح');
     const pending = await c.env.DB.prepare(`SELECT id FROM appeals WHERE user_id = ? AND status = 'pending'`).bind(u.id).first();
-    if (pending) return err(c, 409, 'pending', 'عندك طعن قيد المراجعة');
+    if (pending) return err(c, 409, 'pending', 'لديك طعن قيد المراجعة');
     const t = now();
     const id = newId();
     await c.env.DB.prepare('INSERT INTO appeals (id, user_id, text, created_at) VALUES (?, ?, ?, ?)').bind(id, u.id, text, t).run();
@@ -264,19 +264,19 @@ export function registerPlatform(app, h) {
     if (!(await featureOn(c.env, u, 'badgeRequests'))) return err(c, 403, 'feature_off', 'طلب التوثيق غير متاح حالياً');
     const b = await c.req.json().catch(() => ({}));
     const type = String(b.type || '');
-    if (!REQUESTABLE.includes(type)) return err(c, 400, 'bad_type', 'هذي الشارة ما تنطلب، تنمنح من الإدارة بس');
+    if (!REQUESTABLE.includes(type)) return err(c, 400, 'bad_type', 'لا يمكن طلب هذه الشارة، إذ تمنحها الإدارة فقط');
     const phone = clip(b.phone, 30).replace(/[^\d+]/g, '');
     const email = clip(b.email, 120).toLowerCase();
-    if (phone.length < 8) return err(c, 400, 'bad_phone', 'اكتب رقم هاتف صحيح');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err(c, 400, 'bad_email', 'اكتب بريد إلكتروني صحيح');
-    if (!b.agree) return err(c, 400, 'agree', 'لازم توافق على شروط الالتزام');
+    if (phone.length < 8) return err(c, 400, 'bad_phone', 'أدخل رقم هاتف صحيحاً');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err(c, 400, 'bad_email', 'أدخل بريداً إلكترونياً صحيحاً');
+    if (!b.agree) return err(c, 400, 'agree', 'يجب الموافقة على شروط الالتزام');
     const t = now();
     const pending = await c.env.DB.prepare(`SELECT id FROM badge_requests WHERE user_id = ? AND type = ? AND status = 'pending'`).bind(u.id, type).first();
     if (pending) return err(c, 409, 'pending', 'طلبك قيد المراجعة');
     const rej = await c.env.DB.prepare(`SELECT decided_at FROM badge_requests WHERE user_id = ? AND type = ? AND status = 'rejected' ORDER BY decided_at DESC LIMIT 1`).bind(u.id, type).first();
-    if (rej && rej.decided_at + REJECT_COOLDOWN > t) return c.json({ error: 'cooldown', message: 'انرفض طلبك مؤخراً، تقدر تعيد الطلب بعد انتهاء المدة', retryAt: rej.decided_at + REJECT_COOLDOWN }, 429);
+    if (rej && rej.decided_at + REJECT_COOLDOWN > t) return c.json({ error: 'cooldown', message: 'رُفض طلبك مؤخراً، ويمكنك إعادة الطلب بعد انتهاء المدة', retryAt: rej.decided_at + REJECT_COOLDOWN }, 429);
     const has = await c.env.DB.prepare(`SELECT id FROM badges WHERE user_id = ? AND type = ? AND status = 'active' AND (expires_at IS NULL OR expires_at > ?)`).bind(u.id, type, t).first();
-    if (has) return err(c, 409, 'has_badge', 'عندك هاي الشارة');
+    if (has) return err(c, 409, 'has_badge', 'لديك هذه الشارة');
     // فحوصات تلقائية تساعد الإدارة بالقرار: عمر الحساب والاشتراك والتفاعل
     const sub = (await c.env.DB.prepare('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY ends_at DESC LIMIT 1').bind(u.id).first());
     const msgs = await c.env.DB.prepare('SELECT count(*) AS n FROM messages WHERE sender_id = ? AND deleted_at IS NULL').bind(u.id).first();
@@ -313,7 +313,7 @@ export function registerPlatform(app, h) {
   }
 
   app.post('/support/start', async (c) => {
-    if (!(await rateLimit(c.env, 'support-start:' + (await sha256('iqf:' + (c.req.header('cf-connecting-ip') || 'local'))).slice(0, 16), 10, 3600000))) return err(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر شوية');
+    if (!(await rateLimit(c.env, 'support-start:' + (await sha256('iqf:' + (c.req.header('cf-connecting-ip') || 'local'))).slice(0, 16), 10, 3600000))) return err(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر قليلاً');
     const u = await optionalUser(c);
     if (!(await featureOn(c.env, u, 'support'))) return err(c, 403, 'feature_off', 'الدعم غير متاح حالياً');
     const b = await c.req.json().catch(() => ({}));
@@ -357,8 +357,8 @@ export function registerPlatform(app, h) {
     if (!actor) return err(c, 401, 'no_thread', 'ابدأ محادثة الدعم أولاً');
     const th = await currentThread(c.env, actor);
     if (!th) return err(c, 404, 'no_thread', 'ابدأ محادثة الدعم أولاً');
-    if (th.status !== 'open') return err(c, 409, 'closed', 'هاي المحادثة مسكّرة، افتح محادثة جديدة');
-    if (!(await rateLimit(c.env, 'support-msg:' + th.id, 40, 60000))) return err(c, 429, 'rate_limited', 'رسائل كثيرة، انتظر شوية');
+    if (th.status !== 'open') return err(c, 409, 'closed', 'هذه المحادثة مغلقة، افتح محادثة جديدة');
+    if (!(await rateLimit(c.env, 'support-msg:' + th.id, 40, 60000))) return err(c, 429, 'rate_limited', 'رسائل كثيرة، انتظر قليلاً');
     const b = await c.req.json().catch(() => ({}));
     let kind = 'text', body = clip(b.body, 3000), mediaKey = null, meta = null;
     if (b.mediaKey) {
@@ -374,7 +374,7 @@ export function registerPlatform(app, h) {
     } else if (!body) return err(c, 400, 'empty', 'الرسالة فارغة');
     const t = now();
     const id = newId();
-    const pv = kind === 'text' ? clip(body, 120) : kind === 'image' ? 'صورة' : kind === 'video' ? 'فيديو' : kind === 'audio' ? 'بصمة صوتية' : 'ملف';
+    const pv = kind === 'text' ? clip(body, 120) : kind === 'image' ? 'صورة' : kind === 'video' ? 'فيديو' : kind === 'audio' ? 'رسالة صوتية' : 'ملف';
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO support_messages (id, thread_id, from_staff, kind, body, media_key, media_meta, created_at) VALUES (?, ?, 0, ?, ?, ?, ?, ?)').bind(id, th.id, kind, body, mediaKey, meta, t),
       c.env.DB.prepare('UPDATE support_threads SET last_message_at = ?, last_preview = ?, user_read_at = ? WHERE id = ?').bind(t, pv, t, th.id)
@@ -392,10 +392,10 @@ export function registerPlatform(app, h) {
     if (!th || th.status !== 'open') return err(c, 404, 'no_thread', 'ابدأ محادثة الدعم أولاً');
     const ct = (c.req.header('content-type') || '').split(';')[0].trim();
     if (!SUPPORT_MEDIA[ct]) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
-    if (!(await rateLimit(c.env, 'support-up:' + th.id, 20, 3600000))) return err(c, 429, 'rate_limited', 'ملفات كثيرة، انتظر شوية');
+    if (!(await rateLimit(c.env, 'support-up:' + th.id, 20, 3600000))) return err(c, 429, 'rate_limited', 'ملفات كثيرة، انتظر قليلاً');
     const key = `s/${th.id}/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
-    if (!obj || obj.size > SUPPORT_MAX) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد 25 ميغا)'); }
+    if (!obj || obj.size > SUPPORT_MAX) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد الأقصى 25 ميغابايت)'); }
     return c.json({ key, size: obj.size }, 201);
   });
 

@@ -139,7 +139,7 @@ export function preview(kind, body) {
   switch (kind) {
     case 'image': return 'صورة';
     case 'video': return 'فيديو';
-    case 'audio': return 'بصمة صوتية';
+    case 'audio': return 'رسالة صوتية';
     case 'file': return body ? `ملف: ${clip(body, 60)}` : 'ملف';
     case 'call': return 'مكالمة';
     case 'location': return 'الموقع';

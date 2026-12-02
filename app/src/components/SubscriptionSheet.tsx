@@ -65,7 +65,7 @@ export function SubscriptionSheet({ visible, onClose, onSubmit, active }: {
               </ScrollView>
               <TextInput value={days} onChangeText={setDays} keyboardType="number-pad" placeholder={tr('عدد الأيام')} placeholderTextColor={colors.faint}
                 style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, paddingHorizontal: 14, height: 48 }]} />
-              <T size={13} color={colors.muted}>{tr('تنضاف الأيام على تاريخ النهاية الحالي (مثلاً تعويض عن سفر أو إصابة).')}</T>
+              <T size={13} color={colors.muted}>{tr('تُضاف الأيام إلى تاريخ الانتهاء الحالي (مثلاً تعويضاً عن سفر أو إصابة).')}</T>
             </>
           )}
           <Button title={tr('تأكيد')} kind="accent" loading={busy} onPress={submit} />

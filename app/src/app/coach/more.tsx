@@ -56,9 +56,9 @@ export default function More() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Tool icon="megaphone" color={colors.accent} bg={colors.accentSoft} title={tr('رسالة جماعية')} sub={tr('لكل المشتركين أو حسب التصنيف، مع التكرار')} onPress={() => router.push('/c/broadcast')} />
         <Tool icon="clipboard" color="#9333EA" bg="#9333EA22" title={tr('الاستبيانات')} sub={tr('رأي المشتركين ورضاهم عن المتابعة')} onPress={() => router.push('/c/surveys')} />
-        <Tool icon="alarm" color="#B54708" bg={colors.warnSoft} title={tr('تذكيراتي')} sub={tr('مهام خاصة إلك عن مشتركين معيّنين')} onPress={() => router.push('/c/reminders')} />
+        <Tool icon="alarm" color="#B54708" bg={colors.warnSoft} title={tr('تذكيراتي')} sub={tr('مهام خاصة بك حول مشتركين معيّنين')} onPress={() => router.push('/c/reminders')} />
         <Tool icon="call" color="#1F9D55" bg="#1F9D5522" title={tr('سجل المكالمات')} sub={tr('كل المكالمات ومدتها والفائتة')} onPress={() => router.push('/calls')} />
-        <Tool icon="stats-chart" color="#2563EB" bg="#2563EB22" title={tr('الإحصائيات')} sub={tr('المشتركين، التجديد، سرعة ردك')} onPress={() => router.push('/c/stats')} />
+        <Tool icon="stats-chart" color="#2563EB" bg="#2563EB22" title={tr('الإحصائيات')} sub={tr('المشتركون، التجديد، سرعة ردّك')} onPress={() => router.push('/c/stats')} />
         <Tool icon="person-circle" color="#0EA5E9" bg="#0EA5E922" title={tr('ملفي التعريفي')} sub={tr('اللقب والنبذة التي يراها المشترك')} onPress={() => router.push('/c/profile')} />
         <Tool icon="settings" color={colors.text2} bg={colors.bubble} title={tr('الإعدادات')} sub={tr('ساعات العمل، بعد انتهاء الاشتراك')} onPress={() => router.push('/c/settings')} />
       </View>

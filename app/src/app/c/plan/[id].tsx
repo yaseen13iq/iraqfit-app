@@ -40,7 +40,7 @@ export default function PlanEditor() {
       setPlan(p);
       const today = new Date(Date.now() + 3 * 3600000).getUTCDay();
       setOpen(today);
-    }).catch((e) => notice(tr('ما قدرنا نحمّل الجدول'), e.message));
+    }).catch((e) => notice(tr('تعذّر تحميل الجدول'), e.message));
     api<any>('/exercises').then((r) => setExercises(r.items)).catch(() => {});
   }, [id]);
   const exById = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
@@ -52,9 +52,9 @@ export default function PlanEditor() {
     try {
       await api(`/coach/members/${id}/plan`, { method: 'PUT', body: { weekPlan: plan } });
       if (andApply && andApply.length) await api('/coach/plan/apply', { method: 'POST', body: { weekPlan: plan, memberIds: andApply } });
-      notice(tr('انحفظ الجدول'), andApply && andApply.length ? tr('وانطبق على {0} مشترك ثاني', arNum(andApply.length)) : tr('وصل إشعار للمشترك'));
+      notice(tr('تم حفظ الجدول'), andApply && andApply.length ? tr('وتم تطبيقه على {0} مشترك آخر', arNum(andApply.length)) : tr('وصل إشعار إلى المشترك'));
       if (router.canGoBack()) router.back(); else router.replace({ pathname: '/c/member/[id]', params: { id: String(id) } });
-    } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
   const openApply = async () => {
     setApplyOpen(true);
@@ -78,7 +78,7 @@ export default function PlanEditor() {
           <View style={{ marginBottom: 6 }}>
             <T w="semibold" size={13} color={colors.accent}>{name}</T>
             <T w="bold" size={28} style={{ lineHeight: 40 }}>{tr('الجدول الأسبوعي')}</T>
-            <T size={14} color={colors.muted}>{tr('{0} أيام تمرين · المشترك يشوف تمرين كل يوم ويسجّل «تمرّنت اليوم»', arNum(days))}</T>
+            <T size={14} color={colors.muted}>{tr('{0} أيام تمرين · يرى المشترك تمرين كل يوم ويسجّل «تمرّنت اليوم»', arNum(days))}</T>
           </View>
           {ORDER.map((i) => {
             const d = plan[i];

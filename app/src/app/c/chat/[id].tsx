@@ -49,7 +49,7 @@ export default function CoachChat() {
           avatar={<Avatar name={title} uri={member?.avatarUrl} size={40} online={!!presence?.online} />}
           right={
             <View style={{ flexDirection: 'row' }}>
-              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث بالمحادثة')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
+              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث في المحادثة')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
               <Pressable onPress={() => call('audio')} accessibilityRole="button" accessibilityLabel={tr('مكالمة صوتية')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="call-outline" size={23} color={colors.accent} /></Pressable>
               <Pressable onPress={() => call('video')} accessibilityRole="button" accessibilityLabel={tr('مكالمة فيديو')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={25} color={colors.accent} /></Pressable>
               <Pressable onPress={() => setSettings(true)} accessibilityRole="button" accessibilityLabel={tr('إعدادات المحادثة')} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="ellipsis-vertical" size={20} color={colors.accent} /></Pressable>
@@ -58,7 +58,7 @@ export default function CoachChat() {
       )}
       pinnedLabel={tr('مثبّت للمشترك')}
       extraActions={(m, { setPinned }) => [
-        { label: tr('تثبيت للمشترك'), icon: 'mci:pin-outline', run: async () => { try { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: m.id } }); setPinned(m.id); } catch (e: any) { notice(tr('ما انثبتت'), e.message); } } },
+        { label: tr('تثبيت للمشترك'), icon: 'mci:pin-outline', run: async () => { try { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: m.id } }); setPinned(m.id); } catch (e: any) { notice(tr('تعذّر التثبيت'), e.message); } } },
         { label: tr('إلغاء التثبيت'), icon: 'mci:pin-off-outline', run: async () => { await api(`/coach/members/${id}/pin`, { method: 'POST', body: { messageId: null } }).catch(() => {}); setPinned(null); } }
 
       ]}

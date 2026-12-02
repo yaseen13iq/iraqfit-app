@@ -34,12 +34,12 @@ export default function Rankings() {
   const load = useCallback(() => { fapi<Data>('/rankings').then(setD).catch(() => setD({ items: [], mine: null, canShare: false })); }, []);
   useEffect(() => { load(); }, [load]);
   const share = async () => {
-    if (!d?.mine && !(await confirm(tr('تشارك نتائجك؟'), tr('راح يبين للكل بالمجتمع: وزن البداية، وزنك هسه، الفرق، وعدد تمارينك آخر 30 يوم. تقدر تشيلها بأي وقت.'), tr('شارك')))) return;
+    if (!d?.mine && !(await confirm(tr('مشاركة نتائجك؟'), tr('سيظهر للجميع في المجتمع: وزن البداية، ووزنك الحالي، والفرق، وعدد تمارينك خلال آخر 30 يوماً. يمكنك إزالتها في أي وقت.'), tr('شارك')))) return;
     setBusy(true);
-    try { await fapi('/rankings/share', { method: 'POST' }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); load(); refreshForum(); } catch (e: any) { notice(tr('ما انشاركت'), e.message); } finally { setBusy(false); }
+    try { await fapi('/rankings/share', { method: 'POST' }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); load(); refreshForum(); } catch (e: any) { notice(tr('تعذّرت المشاركة'), e.message); } finally { setBusy(false); }
   };
   const unshare = async () => {
-    if (!(await confirm(tr('تشيل نتائجك من التصنيف؟'), '', tr('شيل'), true))) return;
+    if (!(await confirm(tr('إزالة نتائجك من التصنيف؟'), '', tr('إزالة'), true))) return;
     try { await fapi('/rankings/share', { method: 'DELETE' }); load(); refreshForum(); } catch {}
   };
   const top = d?.items.slice(0, 3) || [];
@@ -61,7 +61,7 @@ export default function Rankings() {
               </Pressable>
             ) : <View key={i} style={{ flex: 1 }} />)}
           </View>
-        ) : <T color="#B9BFC8" style={{ textAlign: 'center' }}>{tr('محد شارك نتائجه بعد. كن الأول!')}</T>}
+        ) : <T color="#B9BFC8" style={{ textAlign: 'center' }}>{tr('لم يشارك أحد نتائجه بعد. كن الأول!')}</T>}
       </View>
       {d?.canShare ? (
         <View style={{ backgroundColor: colors.card, borderRadius: 18, padding: 14, gap: 10 }}>
@@ -79,7 +79,7 @@ export default function Rankings() {
             </>
           ) : (
             <>
-              <T size={14} color={colors.muted} style={{ lineHeight: 22 }}>{tr('نتائجك مخفية. إذا تحب تدخل التصنيف وتطلع بملفك، شاركها بنفسك.')}</T>
+              <T size={14} color={colors.muted} style={{ lineHeight: 22 }}>{tr('نتائجك مخفية. إذا أردت دخول التصنيف وظهورها في ملفك، شاركها بنفسك.')}</T>
               <Button title={tr('شارك نتائجي')} kind="accent" loading={busy} onPress={share} />
             </>
           )}

@@ -68,8 +68,8 @@ export function PostCard({ post, onChange, onRemoved, full }: { post: FPost; onC
   const doubleTap = () => { const t = Date.now(); if (t - lastTap.current < 280) like(true); lastTap.current = t; };
 
   const items: SheetItem[] = post.mine ? [
-    { label: post.commentsLocked ? tr('فتح التعليقات') : tr('قفل التعليقات'), icon: post.commentsLocked ? 'lock-open-outline' : 'lock-closed-outline', onPress: async () => { try { await fapi(`/posts/${post.id}`, { method: 'PATCH', body: { commentsLocked: !post.commentsLocked } }); onChange({ ...post, commentsLocked: !post.commentsLocked }); } catch (e: any) { notice(tr('ما تغيّر'), e.message); } } },
-    { label: tr('حذف المنشور'), icon: 'trash-outline', danger: true, onPress: async () => { if (!(await confirm(tr('حذف المنشور؟'), tr('ينحذف نهائياً مع صوره وتعليقاته.'), tr('حذف'), true))) return; try { await fapi(`/posts/${post.id}`, { method: 'DELETE' }); onRemoved(post.id); } catch (e: any) { notice(tr('ما انحذف'), e.message); } } }
+    { label: post.commentsLocked ? tr('فتح التعليقات') : tr('قفل التعليقات'), icon: post.commentsLocked ? 'lock-open-outline' : 'lock-closed-outline', onPress: async () => { try { await fapi(`/posts/${post.id}`, { method: 'PATCH', body: { commentsLocked: !post.commentsLocked } }); onChange({ ...post, commentsLocked: !post.commentsLocked }); } catch (e: any) { notice(tr('لم يتغيّر'), e.message); } } },
+    { label: tr('حذف المنشور'), icon: 'trash-outline', danger: true, onPress: async () => { if (!(await confirm(tr('حذف المنشور؟'), tr('سيُحذف نهائياً مع صوره وتعليقاته.'), tr('حذف'), true))) return; try { await fapi(`/posts/${post.id}`, { method: 'DELETE' }); onRemoved(post.id); } catch (e: any) { notice(tr('تعذّر الحذف'), e.message); } } }
   ] : [
     ...(post.author.id ? [{ label: tr('عرض الحساب'), icon: 'person-outline', onPress: () => openProfile(post.author) }] : []),
     { label: tr('إبلاغ'), icon: 'flag-outline', danger: true, onPress: () => setReport({ type: 'post', id: post.id }) }

@@ -74,10 +74,10 @@ export function ExercisePicker({ visible, onClose, onPick, title = tr('اختر 
           <Chip label={tr('الكل')} active={!muscle} onPress={() => setMuscle(null)} />
           {(data?.muscles || []).filter((m) => data?.items.some((e) => e.muscle === m)).map((m) => <Chip key={m} label={tr(m)} active={muscle === m} onPress={() => setMuscle(m)} />)}
         </ScrollView>
-        {!data ? (error ? <Empty title={tr('ما قدرنا نحمّل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : (
+        {!data ? (error ? <Empty title={tr('تعذّر تحميل المكتبة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : (
           <FlatList data={list} keyExtractor={(e) => e.id} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 20 }}
             ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.line }} />}
-            ListEmptyComponent={<Empty title={data.items.length ? tr('ما في نتائج') : tr('المكتبة فاضية')} body={data.items.length ? undefined : tr('أضف تمارين من تبويب المكتبة أولاً.')} />}
+            ListEmptyComponent={<Empty title={data.items.length ? tr('لا توجد نتائج') : tr('المكتبة فارغة')} body={data.items.length ? undefined : tr('أضف تمارين من تبويب المكتبة أولاً.')} />}
             renderItem={({ item }) => (
               <ExerciseRow ex={item} selected={multi ? picked.includes(item.id) : undefined}
                 onPress={() => (multi ? setPicked((p) => (p.includes(item.id) ? p.filter((x) => x !== item.id) : [...p, item.id])) : onPick?.(item))} />

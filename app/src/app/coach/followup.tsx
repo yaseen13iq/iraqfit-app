@@ -19,15 +19,15 @@ type Data = { counts: Record<string, number>; sections: Record<string, Item[]> }
 
 const sections = (): { key: string; title: string; icon: any; color: string; bg: string; hint: string }[] => [
   { key: 'reminders', title: tr('تذكيراتك'), icon: 'alarm', color: colors.warn, bg: colors.warnSoft, hint: tr('تذكيرات كتبتها لنفسك') },
-  { key: 'requests', title: tr('طلبات مكالمة'), icon: 'call', color: colors.accent, bg: colors.accentSoft, hint: tr('مشتركين طلبوا موعد اتصال') },
+  { key: 'requests', title: tr('طلبات مكالمة'), icon: 'call', color: colors.accent, bg: colors.accentSoft, hint: tr('مشتركون طلبوا موعد اتصال') },
   { key: 'today', title: tr('مكالمات اليوم'), icon: 'videocam', color: colors.accent, bg: colors.accentSoft, hint: tr('مواعيد خلال 24 ساعة') },
-  { key: 'needsReply', title: tr('ينتظرون ردك'), icon: 'chatbubble-ellipses', color: colors.danger, bg: colors.dangerSoft, hint: tr('رسائل ما رديت عليها') },
-  { key: 'noWorkout', title: tr('ما تمرّنوا'), icon: 'barbell', color: colors.warn, bg: colors.warnSoft, hint: tr('3 أيام أو أكثر بدون تسجيل تمرين') },
-  { key: 'waiting', title: tr('ما ردّوا عليك'), icon: 'hourglass', color: colors.muted, bg: colors.bubble, hint: tr('راسلتهم وما ردّوا من يومين أو أكثر') },
-  { key: 'expiring', title: tr('اشتراكهم قرب يخلص'), icon: 'time', color: colors.warn, bg: colors.warnSoft, hint: tr('خلال 7 أيام') },
-  { key: 'expired', title: tr('انتهى اشتراكهم'), icon: 'close-circle', color: colors.danger, bg: colors.dangerSoft, hint: tr('آخر أسبوعين وما جدّدوا') },
-  { key: 'noCheckin', title: tr('ما سجّلوا وزنهم'), icon: 'scale', color: colors.success, bg: colors.successSoft, hint: tr('أكثر من أسبوعين') },
-  { key: 'notJoined', title: tr('ما دخلوا التطبيق'), icon: 'person-add', color: colors.muted, bg: colors.bubble, hint: tr('أرسل لهم كود دخول جديد') }
+  { key: 'needsReply', title: tr('ينتظرون ردك'), icon: 'chatbubble-ellipses', color: colors.danger, bg: colors.dangerSoft, hint: tr('رسائل لم تردّ عليها') },
+  { key: 'noWorkout', title: tr('لم يتمرّنوا'), icon: 'barbell', color: colors.warn, bg: colors.warnSoft, hint: tr('3 أيام أو أكثر بدون تسجيل تمرين') },
+  { key: 'waiting', title: tr('لم يردّوا عليك'), icon: 'hourglass', color: colors.muted, bg: colors.bubble, hint: tr('راسلتهم ولم يردّوا منذ يومين أو أكثر') },
+  { key: 'expiring', title: tr('اشتراكهم على وشك الانتهاء'), icon: 'time', color: colors.warn, bg: colors.warnSoft, hint: tr('خلال 7 أيام') },
+  { key: 'expired', title: tr('انتهى اشتراكهم'), icon: 'close-circle', color: colors.danger, bg: colors.dangerSoft, hint: tr('خلال آخر أسبوعين ولم يجدّدوا') },
+  { key: 'noCheckin', title: tr('لم يسجّلوا أوزانهم'), icon: 'scale', color: colors.success, bg: colors.successSoft, hint: tr('أكثر من أسبوعين') },
+  { key: 'notJoined', title: tr('لم يدخلوا التطبيق'), icon: 'person-add', color: colors.muted, bg: colors.bubble, hint: tr('أرسل لهم كود دخول جديد') }
 ];
 
 export default function Followup() {
@@ -45,7 +45,7 @@ export default function Followup() {
     return () => { off(); if (t) clearTimeout(t); };
   }, [load]);
 
-  const act = async (fn: () => Promise<any>) => { try { await fn(); load(); } catch (e: any) { notice(tr('ما تم'), e.message); } };
+  const act = async (fn: () => Promise<any>) => { try { await fn(); load(); } catch (e: any) { notice(tr('لم يتم'), e.message); } };
   const total = data ? data.counts.total : 0;
 
   return (
@@ -62,11 +62,11 @@ export default function Followup() {
         </Pressable>
       </View>
 
-      {!data ? (error ? <Empty title={tr('ما قدرنا نحمّل المتابعة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : total === 0 ? (
+      {!data ? (error ? <Empty title={tr('تعذّر تحميل المتابعة')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : total === 0 ? (
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 36 }}>
           <Ionicons name="checkmark-done-circle" size={56} color={colors.success} />
-          <T w="bold" size={20}>{tr('كل شي تمام')}</T>
-          <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('ماكو أحد يحتاج متابعة هسه. عاشت إيدك.')}</T>
+          <T w="bold" size={20}>{tr('كل شيء على ما يرام')}</T>
+          <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('لا يوجد من يحتاج متابعة الآن. أحسنت.')}</T>
         </Card>
       ) : (
         <>

@@ -57,7 +57,7 @@ export function FName({ a, size = 15, color }: { a: FAuthor | null | undefined; 
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
       <T w="semibold" size={size} color={color || colors.text} numberOfLines={1} style={{ flexShrink: 1 }}>{a.name}</T>
       {b ? <BadgeIcon type={b.type} size={size} /> : null}
-      {a.kind === 'coach' ? <View style={{ backgroundColor: colors.accent, borderRadius: 6, paddingHorizontal: 5 }}><T w="semibold" size={10} color="#fff">{tr('الكابتن')}</T></View> : null}
+      {a.kind === 'coach' ? <View style={{ backgroundColor: colors.accent, borderRadius: 6, paddingHorizontal: 5 }}><T w="semibold" size={10} color="#fff">{tr('المدرب')}</T></View> : null}
       {a.rank && a.rank <= 50 && a.rank > 3 ? <T size={11} w="semibold" color={colors.muted}>#{a.rank}</T> : null}
     </View>
   );

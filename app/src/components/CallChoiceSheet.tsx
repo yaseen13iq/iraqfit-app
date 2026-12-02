@@ -39,13 +39,13 @@ export function CallChoiceSheet({ visible, canCall, canSchedule = true, coachNam
         <T w="bold" size={18} style={{ textAlign: 'center' }}>{tr('الاتصال بـ{0}', coachName)}</T>
         {canCall ? (
           <>
-            <Row onClose={onClose} icon="call" title={tr('اتصال صوتي الآن')} sub={tr('مكالمة مباشرة ترن عند المدرب')} color={colors.success} onPress={() => onCall('audio')} />
-            <Row onClose={onClose} icon="videocam" title={tr('مكالمة فيديو الآن')} sub={tr('شوفوا بعض مباشرة')} color={colors.success} onPress={() => onCall('video')} />
+            <Row onClose={onClose} icon="call" title={tr('اتصال صوتي الآن')} sub={tr('مكالمة مباشرة ترنّ لدى المدرب')} color={colors.success} onPress={() => onCall('audio')} />
+            <Row onClose={onClose} icon="videocam" title={tr('مكالمة فيديو الآن')} sub={tr('تواصل بالصوت والصورة مباشرة')} color={colors.success} onPress={() => onCall('video')} />
           </>
         ) : (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: colors.warnSoft, borderRadius: 16, padding: 12 }}>
             <Ionicons name="information-circle" size={20} color={colors.warn} />
-            <T size={13} color={colors.warn} style={{ flex: 1 }}>{tr('الاتصال المباشر مقفول حالياً من المدرب، تقدر تحجز موعد مكالمة.')}</T>
+            <T size={13} color={colors.warn} style={{ flex: 1 }}>{tr('أوقف المدرب الاتصال المباشر حالياً، ويمكنك حجز موعد مكالمة.')}</T>
           </View>
         )}
         {canSchedule ? <Row onClose={onClose} mci="calendar-clock" title={tr('تحديد موعد مكالمة')} sub={tr('اختر اليوم والوقت المناسب لك')} onPress={onSchedule} /> : null}

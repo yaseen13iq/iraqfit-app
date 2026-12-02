@@ -58,7 +58,7 @@ export default function StorageScreen() {
   const selectedSize = u ? [...sel].reduce((a, k) => a + u[k], 0) : 0;
 
   const clear = async () => {
-    if (!(await confirm(tr('مسح الكاش؟'), tr('راح تنمسح الملفات المؤقتة من هذا الجهاز فقط. الصور والفيديوهات تبقى بالمحادثة، وتنزل مرة ثانية لما تفتحها.'), tr('مسح'), true))) return;
+    if (!(await confirm(tr('مسح الكاش؟'), tr('ستُمسح الملفات المؤقتة من هذا الجهاز فقط. تبقى الصور والفيديوهات في المحادثة، وتُنزَّل مجدداً عند فتحها.'), tr('مسح'), true))) return;
     setBusy(true);
     try { await clearCache([...sel]); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } finally { setBusy(false); load(); }
   };
@@ -78,7 +78,7 @@ export default function StorageScreen() {
           {!u ? <ActivityIndicator color={colors.accent} style={{ padding: 40 }} /> : (
             <>
               <Donut u={u} />
-              {!storageSupported ? <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>{tr('بالمتصفح، المتصفح نفسه يدير الملفات المؤقتة.')}</T> : null}
+              {!storageSupported ? <T size={13} color={colors.muted} style={{ textAlign: 'center' }}>{tr('في المتصفح، يدير المتصفح نفسه الملفات المؤقتة.')}</T> : null}
               <View>
                 {CATS.map((c, i) => {
                   const on = sel.has(c.k);
@@ -100,7 +100,7 @@ export default function StorageScreen() {
             </>
           )}
         </Card>
-        <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('كل الصور والفيديوهات والبصمات محفوظة بالسيرفر، فتقدر تنزلها مرة ثانية متى ما تريد.')}</T>
+        <T size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('جميع الصور والفيديوهات والرسائل الصوتية محفوظة على الخادم، ويمكنك تنزيلها مجدداً متى شئت.')}</T>
 
         <Card style={{ paddingVertical: 2 }}>
           <T w="semibold" size={16} style={{ paddingTop: 12, paddingBottom: 4 }}>{tr('التنزيل التلقائي للصور والفيديو')}</T>
@@ -108,7 +108,7 @@ export default function StorageScreen() {
             <Ionicons name="cellular" size={20} color={colors.accent} />
             <View style={{ flex: 1 }}>
               <T w="medium" size={15}>{tr('عبر بيانات الهاتف')}</T>
-              <T size={12} color={colors.muted}>{tr('مطفأ حتى توفّر من باقة الإنترنت')}</T>
+              <T size={12} color={colors.muted}>{tr('متوقف لتوفير باقة الإنترنت')}</T>
             </View>
             <Switch value={!!device.autoCellular} onValueChange={(v) => setDevice({ autoCellular: v })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('عبر بيانات الهاتف')} />
           </View>

@@ -27,11 +27,11 @@ export function RequestCallSheet({ visible, onClose, onDone, coachMemberId }: { 
     setBusy(true);
     try {
       await api(coach ? `/coach/members/${coachMemberId}/appointments` : '/appointments', { method: 'POST', body: { at, kind, note } });
-      notice(coach ? tr('انحجز الموعد') : tr('انرسل الطلب'), coach ? tr('وصلت رسالة للمشترك: {0}', fmtWhen(at)) : tr('المدرب راح يأكد الموعد أو يقترح وقت ثاني.'));
+      notice(coach ? tr('تم حجز الموعد') : tr('تم إرسال الطلب'), coach ? tr('وصلت رسالة إلى المشترك: {0}', fmtWhen(at)) : tr('سيؤكد المدرب الموعد أو يقترح وقتاً آخر.'));
       setAt(null); setNote('');
       onDone?.();
       onClose();
-    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }
   };
 
   return (
@@ -51,9 +51,9 @@ export function RequestCallSheet({ visible, onClose, onDone, coachMemberId }: { 
               </Pressable>
             ))}
           </View>
-          <T w="semibold" size={14} color={colors.muted}>{coach ? tr('الوقت (بتوقيت بغداد)') : tr('الوقت اللي يناسبك (بتوقيت بغداد)')}</T>
+          <T w="semibold" size={14} color={colors.muted}>{coach ? tr('الوقت (بتوقيت بغداد)') : tr('الوقت المناسب لك (بتوقيت بغداد)')}</T>
           <WhenPicker value={at} onChange={setAt} />
-          <TextInput value={note} onChangeText={setNote} placeholder={coach ? tr('ملاحظة للمشترك (اختياري)') : tr('شنو تريد تحچي عنه؟ (اختياري)')} placeholderTextColor={colors.faint} maxLength={300} multiline
+          <TextInput value={note} onChangeText={setNote} placeholder={coach ? tr('ملاحظة للمشترك (اختياري)') : tr('ما الموضوع الذي تودّ مناقشته؟ (اختياري)')} placeholderTextColor={colors.faint} maxLength={300} multiline
             style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, padding: 12, minHeight: 70, textAlignVertical: 'top' }]} />
           <Button title={at ? tr('{0} · {1}', coach ? tr('تحديد الموعد') : tr('إرسال الطلب'), fmtWhen(at)) : tr('اختر الوقت')} kind="accent" onPress={submit} loading={busy} disabled={!at} />
         </ScrollView>

@@ -22,7 +22,7 @@ import { shareFile, videoThumb } from '@/lib/media';
 import { Composer } from './chat/Composer';
 import { VoicePlayer } from './chat/VoicePlayer';
 import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
-import { Sticker, isBigEmoji } from './chat/Stickers';
+import { CustomSticker, Sticker, isBigEmoji } from './chat/Stickers';
 import { ChatWallpaper } from './chat/Wallpaper';
 import { Glass, hasLiquidGlass } from './Glass';
 import { wallById } from '@/lib/wallpapers';
@@ -35,17 +35,19 @@ export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '�
 function VideoThumb({ m, onOpen }: { m: Message; onOpen: (poster: string | null) => void }) {
   useTheme();
   const [thumb, setThumb] = useState<string | null>(null);
+  const cover = m.media?.coverUrl || null;
   useEffect(() => {
+    if (cover) return;
     let alive = true;
     videoThumb(m.mediaUrl, m.id).then((u) => { if (alive) setThumb(u); });
     return () => { alive = false; };
-  }, [m.mediaUrl, m.id, m.pending]);
+  }, [m.mediaUrl, m.id, m.pending, cover]);
   const w = 230;
   const h = m.media?.width && m.media?.height ? Math.min(300, Math.max(130, (w * m.media.height) / m.media.width)) : 160;
   return (
-    <Pressable onPress={() => m.mediaUrl && onOpen(thumb)} accessibilityRole="button" accessibilityLabel={tr('تشغيل الفيديو')}
+    <Pressable onPress={() => m.mediaUrl && onOpen(cover || thumb)} accessibilityRole="button" accessibilityLabel={tr('تشغيل الفيديو')}
       style={{ width: w, height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: '#1C1C22', alignItems: 'center', justifyContent: 'center' }}>
-      {thumb ? <Image source={{ uri: thumb }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
+      {cover || thumb ? <Image source={{ uri: cover || thumb! }} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" transition={150} /> : null}
       <View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(0,0,0,0.45)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' }}>
         {m.pending ? <ActivityIndicator color="#fff" /> : <Ionicons name="play" size={26} color="#fff" style={{ marginLeft: 3 }} />}
       </View>
@@ -138,7 +140,9 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
 
   let content: React.ReactNode;
   let open: (() => void) | undefined;
-  if (m.kind === 'image') {
+  if (m.kind === 'image' && sticker === 'custom') {
+    content = <CustomSticker url={m.mediaUrl} caption={m.media?.caption} color={m.media?.color} outline={m.media?.outline !== false} size={150} />;
+  } else if (m.kind === 'image') {
     const w = 230, h = m.media?.width && m.media?.height ? Math.min(320, Math.max(140, (w * m.media.height) / m.media.width)) : 240;
     open = () => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'image', mime: m.media?.type });
     content = !mine && !dl.show ? <DownloadCard m={m} w={w} h={h} onLoad={dl.load} /> : (
@@ -330,7 +334,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
     ...((menu.kind === 'image' || menu.kind === 'video') && canSave && menu.mediaUrl ? [{ label: tr('فتح وحفظ'), icon: 'download-outline', run: () => setViewer({ url: menu.mediaUrl!, type: menu.kind as 'image' | 'video', mime: menu.media?.type }) }] : []),
     ...(extraActions ? extraActions(menu, { setPinned: chat.setPinnedId, markDeleted: chat.markDeleted }).map((x) => ({ icon: x.icon || (x.label.includes('تثبيت') || x.label.includes('ثبّت') ? 'mci:pin-outline' : 'ellipsis-horizontal'), ...x })) : []),
     ...(own ? [{ label: tr('حذف للطرفين'), icon: 'trash-outline', danger: true, run: async () => {
-      if (await confirm(tr('حذف الرسالة'), tr('راح تنحذف نهائياً عندك وعند ') + (mode === 'member' ? tr('المدرب') : tr('المشترك')) + '.', tr('حذف'), true)) chat.remove(menu.id).catch((e) => notice(tr('ما انحذفت'), e.message));
+      if (await confirm(tr('حذف الرسالة'), tr('ستُحذف نهائياً لديك ولدى ') + (mode === 'member' ? tr('المدرب') : tr('المشترك')) + '.', tr('حذف'), true)) chat.remove(menu.id).catch((e) => notice(tr('تعذّر الحذف'), e.message));
     } }] : [])
   ] : [];
 
@@ -376,7 +380,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           onTouchStart={poke}
           onScrollToIndexFailed={(info) => setTimeout(() => { try { listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5 }); } catch {} }, 250)}
           ListHeaderComponent={chat.typing ? <TypingDots bg={walled ? colors.card : colors.bubble} /> : undefined}
-          ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? tr('ابدأ المحادثة مع المدرب. أرسل رسالة أو بصمة أو صورة.') : tr('لا توجد رسائل بعد.')}</T></View>}
+          ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? tr('ابدأ المحادثة مع المدرب. أرسل رسالة نصية أو صوتية أو صورة.') : tr('لا توجد رسائل بعد.')}</T></View>}
           renderItem={({ item, index }) => {
             const older = data[index + 1];
             const newDay = !older || new Date(older.createdAt + 3 * 3600000).toDateString() !== new Date(item.createdAt + 3 * 3600000).toDateString();
@@ -434,14 +438,14 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 }}>
         <View style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
           <Ionicons name="search" size={17} color={colors.faint} />
-          <TextInput value={q} onChangeText={onChange} autoFocus placeholder={tr('ابحث بالمحادثة')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel={tr('ابحث بالمحادثة')} returnKeyType="search" />
+          <TextInput value={q} onChangeText={onChange} autoFocus placeholder={tr('ابحث في المحادثة')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel={tr('ابحث في المحادثة')} returnKeyType="search" />
           {busy ? <ActivityIndicator size="small" color={colors.accent} /> : null}
         </View>
         <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}><T w="semibold" size={15} color={colors.accent}>{tr('إلغاء')}</T></Pressable>
       </View>
       {items ? (
         <FlatList data={items} keyExtractor={(m) => m.id} keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>{tr('ما في نتائج')}</T>}
+          ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>{tr('لا توجد نتائج')}</T>}
           renderItem={({ item }) => (
             <Pressable onPress={() => onPick(item)} accessibilityRole="button" style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: 0.5, borderTopColor: colors.line })}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

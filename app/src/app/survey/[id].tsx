@@ -20,12 +20,12 @@ function Results({ id }: { id: string }) {
   const [r, setR] = useState<any>(null);
   useEffect(() => { api(`/coach/surveys/${id}`).then(setR).catch(() => setR(false)); }, [id]);
   if (r === null) return <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />;
-  if (r === false) return <Empty title={tr('ما قدرنا نحمّل النتائج')} />;
+  if (r === false) return <Empty title={tr('تعذّر تحميل النتائج')} />;
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('انرسل لـ')}</T><T w="bold" size={26}>{arNum(r.sent)}</T></Card>
-        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('جاوبوا')}</T><T w="bold" size={26}>{arNum(r.responses.length)}</T></Card>
+        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('أُرسل إلى')}</T><T w="bold" size={26}>{arNum(r.sent)}</T></Card>
+        <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('أجابوا')}</T><T w="bold" size={26}>{arNum(r.responses.length)}</T></Card>
         <Card style={{ flex: 1 }}><T size={12} color={colors.muted}>{tr('النسبة')}</T><T w="bold" size={26}>{r.sent ? arNum(Math.round((r.responses.length / r.sent) * 100)) + '%' : '—'}</T></Card>
       </View>
       {r.questions.map((q: Q, i: number) => {
@@ -85,12 +85,12 @@ export default function Survey() {
 
   useEffect(() => {
     if (coach) { api<any>(`/coach/surveys/${id}`).then((r) => setTitle(r.title)).catch(() => {}); return; }
-    api<any>(`/surveys/${id}`).then((r) => { setS(r); setTitle(r.title); if (r.answers) { setAnswers(r.answers); setDone(true); } }).catch((e) => notice(tr('ما قدرنا نفتح الاستبيان'), e.message));
+    api<any>(`/surveys/${id}`).then((r) => { setS(r); setTitle(r.title); if (r.answers) { setAnswers(r.answers); setDone(true); } }).catch((e) => notice(tr('تعذّر فتح الاستبيان'), e.message));
   }, [id, coach]);
 
   const submit = async () => {
     setBusy(true);
-    try { await api(`/surveys/${id}/responses`, { method: 'POST', body: { answers } }); setDone(true); } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
+    try { await api(`/surveys/${id}/responses`, { method: 'POST', body: { answers } }); setDone(true); } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }
   };
 
   return (
@@ -110,7 +110,7 @@ export default function Survey() {
           <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 30 }}>
             <Ionicons name="checkmark-circle" size={54} color={colors.success} />
             <T w="bold" size={20}>{tr('شكراً على رأيك')}</T>
-            <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('إجاباتك وصلت للمدرب وتساعده يطوّر المتابعة.')}</T>
+            <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('وصلت إجاباتك إلى المدرب، وستساعده على تطوير المتابعة.')}</T>
             {!s.closed ? <Pressable onPress={() => setDone(false)} hitSlop={8}><T w="semibold" size={14} color={colors.accent}>{tr('تعديل الإجابات')}</T></Pressable> : null}
           </Card>
         ) : s.closed ? <Empty title={tr('الاستبيان مغلق')} /> : (

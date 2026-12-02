@@ -40,7 +40,7 @@ export default function ExerciseDetail() {
           </Pressable>
         ) : null}
       </View>
-      {!ex ? (error ? <Empty title={tr('ما قدرنا نفتح التمرين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!ex ? (error ? <Empty title={tr('تعذّر فتح التمرين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
           <View style={{ backgroundColor: colors.night, alignItems: 'center' }}>
             {ex.videoUrl ? <ExercisePlayer url={ex.videoUrl} width={w} poster={ex.coverUrl} /> : (

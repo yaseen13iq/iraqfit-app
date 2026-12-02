@@ -18,10 +18,10 @@ type Q = { type: 'rating' | 'text' | 'choice'; text: string; options?: string[] 
 const TEMPLATE = (): { title: string; questions: Q[] } => ({
   title: tr('رأيك بالمتابعة هذا الشهر'),
   questions: [
-    { type: 'rating', text: tr('شكد راضي عن المتابعة بشكل عام؟') },
-    { type: 'rating', text: tr('شكد راضي عن سرعة رد المدرب؟') },
-    { type: 'choice', text: tr('شنو أكثر شي فادك؟'), options: [tr('برنامج التمرين'), tr('النظام الغذائي'), tr('المحادثة والمتابعة'), tr('المكالمات')] },
-    { type: 'text', text: tr('شنو تحب نحسّن؟') }
+    { type: 'rating', text: tr('ما مدى رضاك عن المتابعة بشكل عام؟') },
+    { type: 'rating', text: tr('ما مدى رضاك عن سرعة رد المدرب؟') },
+    { type: 'choice', text: tr('ما أكثر ما أفادك؟'), options: [tr('برنامج التمرين'), tr('النظام الغذائي'), tr('المحادثة والمتابعة'), tr('المكالمات')] },
+    { type: 'text', text: tr('ما الذي تودّ أن نحسّنه؟') }
   ]
 });
 const TYPE_LABEL = () => ({ rating: tr('تقييم 1-5'), choice: tr('اختيارات'), text: tr('نص') });
@@ -39,13 +39,13 @@ export default function Surveys() {
 
   const setQ = (i: number, p: Partial<Q>) => setQs((l) => l.map((q, j) => (j === i ? { ...q, ...p } : q)));
   const send = async () => {
-    if (!(await confirm(tr('إرسال الاستبيان'), tr('يوصل لكل المشتركين الفعّالين بمحادثاتهم.'), tr('إرسال')))) return;
+    if (!(await confirm(tr('إرسال الاستبيان'), tr('يصل إلى جميع المشتركين الفعّالين في محادثاتهم.'), tr('إرسال')))) return;
     setBusy(true);
     try {
       const r = await api<any>('/coach/surveys', { method: 'POST', body: { title, questions: qs.map((q) => ({ ...q, options: q.type === 'choice' ? (q.options || []).filter((o) => o.trim()) : undefined })), audience: { type: 'all' } } });
-      notice(tr('انرسل الاستبيان'), tr('لـ {0} مشترك', arNum(r.sent)));
+      notice(tr('تم إرسال الاستبيان'), tr('لـ {0} مشترك', arNum(r.sent)));
       setOpen(false); load();
-    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }
   };
 
   return (
@@ -59,13 +59,13 @@ export default function Surveys() {
             <T w="semibold" size={14} color={colors.onStrong}>{tr('استبيان')}</T>
           </Pressable>
         </View>
-        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('ما أرسلت استبيان بعد')} body={tr('اعرف رأي المشتركين بالمتابعة. جهزنالك نموذج جاهز تقدر تعدّله.')} /> : items.map((s) => (
+        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('لم ترسل أي استبيان بعد')} body={tr('تعرّف على رأي المشتركين في المتابعة. أعددنا لك نموذجاً جاهزاً يمكنك تعديله.')} /> : items.map((s) => (
           <Pressable key={s.id} onPress={() => router.push({ pathname: '/survey/[id]', params: { id: s.id } })} accessibilityRole="button">
             <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="clipboard" size={22} color={colors.accent} /></View>
               <View style={{ flex: 1 }}>
                 <T w="semibold" size={15} numberOfLines={1}>{s.title}</T>
-                <T size={13} color={colors.muted}>{tr('{0} · جاوب {1} من {2}', fmtDate(s.createdAt, true), arNum(s.responses), arNum(s.sent))}</T>
+                <T size={13} color={colors.muted}>{tr('{0} · أجاب {1} من {2}', fmtDate(s.createdAt, true), arNum(s.responses), arNum(s.sent))}</T>
               </View>
               <Ionicons name={chev.next} size={18} color={colors.chevron} />
             </Card>

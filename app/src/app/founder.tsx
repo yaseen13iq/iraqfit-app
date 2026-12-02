@@ -125,7 +125,7 @@ export default function FounderScreen() {
           <Animated.View style={{ opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }], gap: 14, marginTop: 24 }}>
             {f.stats ? (
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                {[[f.stats.members, tr('المشتركين')], [f.stats.messages, tr('الرسائل')], [days, tr('يوم من التأسيس')]].map(([n, l], i) => (
+                {[[f.stats.members, tr('المشتركون')], [f.stats.messages, tr('الرسائل')], [days, tr('يوم من التأسيس')]].map(([n, l], i) => (
                   <View key={i} style={{ flex: 1, backgroundColor: '#15171B', borderRadius: 18, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: LINE }}>
                     <T w="bold" size={22} color="#FFFFFF">{String(n)}</T>
                     <T size={12} color={SILVER}>{l as string}</T>

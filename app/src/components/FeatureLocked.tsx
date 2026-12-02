@@ -16,9 +16,9 @@ export function FeatureLocked({ f, title }: { f: FeatureState; title: string }) 
         <Ionicons name="lock-closed" size={34} color={colors.warn} />
       </View>
       <T w="bold" size={22} style={{ textAlign: 'center' }}>{title}</T>
-      <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{f.blocked ? tr('هاي الميزة موقوفة عن حسابك.') : tr('هاي الميزة غير متاحة حالياً.')}</T>
+      <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{f.blocked ? tr('هذه الميزة موقوفة عن حسابك.') : tr('هذه الميزة غير متاحة حالياً.')}</T>
       {f.reason ? <T size={14} color={colors.text2} style={{ textAlign: 'center' }}>{tr('السبب: {0}', f.reason)}</T> : null}
-      {f.until ? <T size={13} color={colors.muted}>{tr('ترجع بتاريخ {0}', fmtDate(f.until, true))}</T> : null}
+      {f.until ? <T size={13} color={colors.muted}>{tr('تعود بتاريخ {0}', fmtDate(f.until, true))}</T> : null}
     </View>
   );
 }

@@ -47,7 +47,7 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
     const body: any = { note: f.note || '' };
     for (const k of ['weight', 'waist', 'chest', 'hips', 'arm', 'thigh', 'bodyFat', 'height']) { const v = toNum(f[k] || ''); if (v !== undefined && !Number.isNaN(v)) body[k] = v; }
     setBusy(true);
-    try { await api(path, { method: 'POST', body }); setF({}); onSaved(); onClose(); } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
+    try { await api(path, { method: 'POST', body }); setF({}); onSaved(); onClose(); } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -57,7 +57,7 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('إغلاق')} hitSlop={8}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 24, gap: 14 }} keyboardShouldPersistTaps="handled">
-          <T size={14} color={colors.muted}>{tr('الأفضل تتوزن الصبح على الريق وبنفس الميزان كل مرة. اكتب بس اللي عندك.')}</T>
+          <T size={14} color={colors.muted}>{tr('يُفضّل أن تزن نفسك صباحاً قبل الأكل وبنفس الميزان في كل مرة. اكتب فقط ما لديك.')}</T>
           <View style={{ backgroundColor: colors.bg, borderRadius: 18, padding: 16, alignItems: 'center', gap: 4 }}>
             <T w="semibold" size={13} color={colors.label}>{tr('الوزن')}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -70,7 +70,7 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
             {MEASURES().map(([k, l, u]) => <Field key={k} value={f[k] || ''} onChange={set(k)} label={l} unit={u} placeholder={last && last[k] !== null && last[k] !== undefined ? n1(last[k] as number) : undefined} />)}
             {!height ? <Field value={f.height || ''} onChange={set('height')} label={tr('الطول')} unit={tr('سم')} /> : null}
           </View>
-          <TextInput value={f.note || ''} onChangeText={set('note')} placeholder={tr('ملاحظة (اختياري): نوم، دورة، أكل خارج البرنامج…')} placeholderTextColor={colors.faint} multiline maxLength={400}
+          <TextInput value={f.note || ''} onChangeText={set('note')} placeholder={tr('ملاحظة (اختياري): النوم، الدورة الشهرية، أكل خارج البرنامج…')} placeholderTextColor={colors.faint} multiline maxLength={400}
             style={[inputStyle, { backgroundColor: colors.bg, borderRadius: 14, padding: 12, minHeight: 64, textAlignVertical: 'top' }]} />
           <Button title={tr('حفظ')} kind="accent" onPress={save} loading={busy} disabled={!Object.entries(f).some(([k, v]) => k !== 'note' && v.trim())} />
         </ScrollView>
@@ -137,7 +137,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
 
   const del = async (c: Checkin) => {
     if (!(await confirm(tr('حذف التسجيل'), tr('{0}{1}', fmtDate(c.at, true), c.weight ? ' · ' + n1(c.weight) + tr(' كغم') : ''), tr('حذف'), true))) return;
-    await api(`${base}/checkins/${c.id}`, { method: 'DELETE' }).catch((e) => notice(tr('ما انحذف'), e.message));
+    await api(`${base}/checkins/${c.id}`, { method: 'DELETE' }).catch((e) => notice(tr('تعذّر الحذف'), e.message));
     load();
   };
 
@@ -145,7 +145,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       {header}
-      {!data ? (error ? <Empty title={tr('ما قدرنا نحمّل التقدّم')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+      {!data ? (error ? <Empty title={tr('تعذّر تحميل التقدّم')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
         <>
           <Card dark style={{ gap: 14, padding: 18 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -174,7 +174,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
               ))}
             </ScrollView>
             {series.length ? <LineChart points={series} dark unit="" /> : (
-              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color={colors.heroMuted}>{tr('ما في تسجيلات بهذي الفترة')}</T></View>
+              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color={colors.heroMuted}>{tr('لا توجد تسجيلات في هذه الفترة')}</T></View>
             )}
             <View style={{ flexDirection: 'row', backgroundColor: colors.heroSoft, borderRadius: 12, padding: 3 }}>
               {([['1m', tr('شهر')], ['3m', tr('3 أشهر')], ['all', tr('الكل')]] as const).map(([k, l]) => (
@@ -269,7 +269,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
                   </Pressable>
                 ))}
               </View>
-            ) : <T size={14} color={colors.muted}>{coach ? tr('ما أرسل صور بعد.') : tr('أرسل صورك للمدرب من المحادثة (أمام، جانب، خلف) وتتجمع هنا للمقارنة.')}</T>}
+            ) : <T size={14} color={colors.muted}>{coach ? tr('لم يرسل صوراً بعد.') : tr('أرسل صورك للمدرب من المحادثة (أمام، جانب، خلف) وستُجمع هنا للمقارنة.')}</T>}
           </Card>
 
           {items.length ? (
@@ -285,7 +285,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
               <T size={11} color={colors.faint} style={{ marginTop: 4 }}>{tr('للحذف: اضغط مطوّلاً على التسجيل')}</T>
             </Card>
           ) : (
-            <Empty title={tr('ابدأ تسجيل تقدّمك')} body={tr('سجّل وزنك مرة بالأسبوع على الأقل حتى تشوف الرسم البياني ويتابعك المدرب.')} />
+            <Empty title={tr('ابدأ تسجيل تقدّمك')} body={tr('سجّل وزنك مرة في الأسبوع على الأقل لترى الرسم البياني ويتابعك المدرب.')} />
           )}
         </>
       )}

@@ -36,14 +36,14 @@ export default function MemberChat() {
       memberId={me.id}
       pinnedLabel={tr('مثبّت من المدرب')}
       disabled={!canWrite}
-      disabledText={st === 'paused' ? tr('اشتراكك موقوف مؤقتاً. تقدر تقرأ الرسائل، والكتابة ترجع بعد التفعيل.') : tr('انتهى اشتراكك. تقدر تقرأ المحادثة، وللتجديد تواصل مع المدرب.')}
+      disabledText={st === 'paused' ? tr('اشتراكك موقوف مؤقتاً. يمكنك قراءة الرسائل، وستعود الكتابة بعد التفعيل.') : tr('انتهى اشتراكك. يمكنك قراءة المحادثة، وللتجديد تواصل مع المدرب.')}
       onCallBack={canWrite && me.permissions?.canCall !== false && calls.on ? (k) => memberCallConfirm(k, me.coach?.name || tr('المدرب')) : undefined}
       header={({ openSearch, typing }) => (
         <ChatHeader onPressTitle={() => router.push('/coach-profile')} badges={me.coach?.badges} title={me.coach?.name || tr('المدرب')} subtitle={presenceText(presence, typing) || tr('المدرب')} subtitleColor={typing || online ? colors.success : colors.muted}
           avatar={<Avatar name={me.coach?.name} uri={me.coach?.avatarUrl} size={40} bg={colors.accent} color="#fff" online={online} />}
           right={
             <View style={{ flexDirection: 'row' }}>
-              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث بالمحادثة')} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
+              <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث في المحادثة')} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
               {canWrite && showCallBtn ? (
                 <Pressable onPress={() => (calls.on || appts.on ? setChoice(true) : allow(calls))} accessibilityRole="button" accessibilityLabel={tr('اتصال بالمدرب')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name="call-outline" size={23} color={colors.accent} />

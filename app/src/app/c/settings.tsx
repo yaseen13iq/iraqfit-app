@@ -40,11 +40,11 @@ export default function CoachSettings() {
   const [s, setS] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  useEffect(() => { api('/coach/settings').then(setS).catch((e) => notice(tr('ما قدرنا نحمّل الإعدادات'), e.message)); }, []);
+  useEffect(() => { api('/coach/settings').then(setS).catch((e) => notice(tr('تعذّر تحميل الإعدادات'), e.message)); }, []);
 
   const save = async () => {
     setBusy(true);
-    try { setS(await api('/coach/settings', { method: 'PUT', body: s })); setSaved(true); setTimeout(() => setSaved(false), 1800); } catch (e: any) { notice(tr('ما انحفظت'), e.message); } finally { setBusy(false); }
+    try { setS(await api('/coach/settings', { method: 'PUT', body: s })); setSaved(true); setTimeout(() => setSaved(false), 1800); } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
   const wh = s?.workHours;
 
@@ -64,7 +64,7 @@ export default function CoachSettings() {
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flex: 1 }}>
                   <T w="semibold" size={16}>{tr('ساعات العمل والرد التلقائي')}</T>
-                  <T size={13} color={colors.muted}>{tr('إذا راسلك مشترك خارج الوقت، يوصله رد تلقائي (مرة كل 6 ساعات).')}</T>
+                  <T size={13} color={colors.muted}>{tr('إذا راسلك مشترك خارج أوقات العمل، يصله رد تلقائي (مرة كل 6 ساعات).')}</T>
                 </View>
                 <Switch value={wh.enabled} onValueChange={(v) => setS({ ...s, workHours: { ...wh, enabled: v } })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" />
               </View>
@@ -84,15 +84,15 @@ export default function CoachSettings() {
               <T w="semibold" size={16} style={{ marginBottom: 4 }}>{tr('المحادثة والمكالمات')}</T>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <T w="medium" size={15}>{tr('المشتركين يتصلون بي مباشرة')}</T>
-                  <T size={13} color={colors.muted}>{tr('إذا طفيتها، المشترك يقدر بس يطلب موعد مكالمة. وتقدر تمنع مشترك معيّن من داخل محادثته.')}</T>
+                  <T w="medium" size={15}>{tr('السماح للمشتركين بالاتصال بي مباشرة')}</T>
+                  <T size={13} color={colors.muted}>{tr('عند إيقافها، يستطيع المشترك طلب موعد مكالمة فقط. ويمكنك منع مشترك معيّن من داخل محادثته.')}</T>
                 </View>
-                <Switch value={s.memberCalls !== 'off'} onValueChange={(v) => setS({ ...s, memberCalls: v ? 'on' : 'off' })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('المشتركين يتصلون بي مباشرة')} />
+                <Switch value={s.memberCalls !== 'off'} onValueChange={(v) => setS({ ...s, memberCalls: v ? 'on' : 'off' })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('السماح للمشتركين بالاتصال بي مباشرة')} />
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.line }}>
                 <View style={{ flex: 1 }}>
                   <T w="medium" size={15}>{tr('حفظ الصور والفيديو بجهاز المشترك')}</T>
-                  <T size={13} color={colors.muted}>{tr('للكل. وتقدر تمنعه لمشترك معيّن من داخل محادثته.')}</T>
+                  <T size={13} color={colors.muted}>{tr('للجميع. ويمكنك منعه عن مشترك معيّن من داخل محادثته.')}</T>
                 </View>
                 <Switch value={s.saveMedia !== false} onValueChange={(v) => setS({ ...s, saveMedia: v })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('حفظ الصور والفيديو')} />
               </View>
@@ -100,7 +100,7 @@ export default function CoachSettings() {
 
             <Card style={{ gap: 10 }}>
               <T w="semibold" size={16}>{tr('بعد انتهاء الاشتراك')}</T>
-              {([['readonly', tr('يقرأ فقط'), tr('يشوف المحادثة والملفات، وما يقدر يكتب لحد ما تجدّد له.')], ['lock', tr('قفل المحادثة'), tr('ما يشوف المحادثة نهائياً لحد التجديد.')]] as const).map(([k, l, d]) => (
+              {([['readonly', tr('يقرأ فقط'), tr('يرى المحادثة والملفات، ولا يستطيع الكتابة حتى التجديد.')], ['lock', tr('قفل المحادثة'), tr('لا يرى المحادثة إطلاقاً حتى التجديد.')]] as const).map(([k, l, d]) => (
                 <Pressable key={k} onPress={() => setS({ ...s, lockMode: k })} accessibilityRole="radio" accessibilityState={{ selected: s.lockMode === k }}
                   style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 14, backgroundColor: s.lockMode === k ? colors.accentSoft : colors.bg }}>
                   <Ionicons name={s.lockMode === k ? 'radio-button-on' : 'radio-button-off'} size={22} color={s.lockMode === k ? colors.accent : colors.faint} />
@@ -112,7 +112,7 @@ export default function CoachSettings() {
               ))}
             </Card>
 
-            <Button title={saved ? tr('انحفظت ✓') : tr('حفظ الإعدادات')} onPress={save} loading={busy} kind="accent" />
+            <Button title={saved ? tr('تم الحفظ ✓') : tr('حفظ الإعدادات')} onPress={save} loading={busy} kind="accent" />
 
             <Card style={{ paddingVertical: 4 }}>
               <SettingsRow icon="language" color="#0EA5E9" label={tr('اللغة')} value={LANGS.find((l) => l.code === getLang())?.native} onPress={() => router.push('/language')} />
@@ -125,7 +125,7 @@ export default function CoachSettings() {
               <SettingsRow icon="shield-checkmark" color="#6E6E76" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')} />
               <SettingsRow icon="information-circle" color="#6E6E76" label={tr('حول التطبيق')} value={tr('الإصدار {0}', appVersion())} onPress={() => router.push('/about')} last />
             </Card>
-            <Button title={tr('تسجيل الخروج')} kind="danger" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('راح تطلع من حساب المدرب على هذا الجهاز.'), tr('خروج'), true)) logout(); }} />
+            <Button title={tr('تسجيل الخروج')} kind="danger" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('سيتم تسجيل خروجك من حساب المدرب على هذا الجهاز.'), tr('خروج'), true)) logout(); }} />
             <OrvexCredit />
           </>
         )}

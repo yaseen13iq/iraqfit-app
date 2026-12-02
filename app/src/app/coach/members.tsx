@@ -20,7 +20,7 @@ function subLine(i: InboxItem) {
   if (s.state === 'paused') return [tr('موقوف مؤقتاً'), colors.warn];
   if (s.state === 'upcoming') return [tr('اشتراك قادم'), colors.accent];
   if (s.daysLeft <= 7) return [s.daysLeft === 0 ? tr('ينتهي اليوم') : tr('ينتهي بعد {0} يوم', arNum(s.daysLeft)), colors.warn];
-  return [tr('{0} · باقي {1} يوم', tr(s.planLabel), arNum(s.daysLeft)), colors.muted];
+  return [tr('{0} · متبقٍّ {1} يوم', tr(s.planLabel), arNum(s.daysLeft)), colors.muted];
 }
 
 export default function Members() {
@@ -64,7 +64,7 @@ export default function Members() {
       <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <View>
           <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
-          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المشتركين')}</T>
+          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المشتركون')}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
           <Pressable onPress={() => router.push('/c/import')} style={{ height: 40, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -100,8 +100,8 @@ export default function Members() {
         <Chip label={tr('موقوف')} count={arNum(counts.paused)} active={f === 'paused'} onPress={() => setF('paused')} />
       </ScrollView>
 
-      {!items ? (error ? <Empty title={tr('ما قدرنا نحمّل المشتركين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
-        <Empty title={items.length ? tr('ما في نتائج') : tr('ما عندك مشتركين بعد')} body={items.length ? undefined : tr('أضف مشتركينك واحد واحد، أو استخدم «نقل جماعي» لنقلهم كلهم مرة وحدة.')} />
+      {!items ? (error ? <Empty title={tr('تعذّر تحميل المشتركين')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />) : !list.length ? (
+        <Empty title={items.length ? tr('لا توجد نتائج') : tr('لا يوجد لديك مشتركون بعد')} body={items.length ? undefined : tr('أضف مشتركيك واحداً تلو الآخر، أو استخدم «نقل جماعي» لنقلهم جميعاً دفعة واحدة.')} />
       ) : (
         <Card style={{ marginHorizontal: 18, paddingVertical: 4, paddingHorizontal: 14 }}>
           {list.map((i, idx) => {

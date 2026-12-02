@@ -92,7 +92,7 @@ export class CallSession {
       this.set({ local: stream });
       return stream;
     } catch (e: any) {
-      this.set({ status: 'failed', error: tr('اسمح للتطبيق باستخدام ') + (this.video ? tr('الكاميرا والمايكروفون') : tr('المايكروفون')) + tr(' من الإعدادات') });
+      this.set({ status: 'failed', error: tr('اسمح للتطبيق باستخدام ') + (this.video ? tr('الكاميرا والميكروفون') : tr('الميكروفون')) + tr(' من الإعدادات') });
       throw e;
     }
   }

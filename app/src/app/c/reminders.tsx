@@ -40,8 +40,8 @@ export default function Reminders() {
             <T w="semibold" size={14} color={colors.onStrong}>{tr('جديد')}</T>
           </Pressable>
         </View>
-        <T size={14} color={colors.muted}>{tr('توصلك إشعار بوقتها، وتظهر بلوحة المتابعة.')}</T>
-        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('ما عندك تذكيرات')} body={tr('مثلاً: «اسأل زينب عن الدورة يوم الخميس» أو «جهّز برنامج مصطفى الجديد».')} /> : (
+        <T size={14} color={colors.muted}>{tr('يصلك إشعار في موعدها، وتظهر في لوحة المتابعة.')}</T>
+        {!items ? <ActivityIndicator color={colors.accent} /> : !items.length ? <Empty title={tr('لا توجد لديك تذكيرات')} body={tr('مثلاً: «اسأل زينب عن الدورة يوم الخميس» أو «جهّز برنامج مصطفى الجديد».')} /> : (
           [open, done].map((list, gi) => list.length ? (
             <Card key={gi} style={{ paddingVertical: 4 }}>
               {gi === 1 ? <T w="semibold" size={13} color={colors.muted} style={{ paddingTop: 8 }}>{tr('تمت')}</T> : null}

@@ -36,8 +36,8 @@ export default function ReelNew() {
     if (r.canceled || !r.assets?.length) return;
     const a = r.assets[0];
     const d = a.duration ? a.duration / 1000 : undefined;
-    if (d && d > MAX + 0.5) return notice(tr('فيديو طويل'), tr('أقصى مدة للومضة {0} ثانية.', MAX));
-    if (a.fileSize && a.fileSize > 60 * 1024 * 1024) return notice(tr('الملف كبير'), tr('الحد {0} ميغا', 60));
+    if (d && d > MAX + 0.5) return notice(tr('فيديو طويل'), tr('المدة القصوى للومضة {0} ثانية.', MAX));
+    if (a.fileSize && a.fileSize > 60 * 1024 * 1024) return notice(tr('الملف كبير'), tr('الحد الأقصى {0} ميغابايت', 60));
     setV({ uri: a.uri, mime: a.mimeType || 'video/mp4', width: a.width, height: a.height, duration: d });
   };
   useEffect(() => { if (Platform.OS === 'web') return; const t = setTimeout(pick, 300); return () => clearTimeout(t); }, []);
@@ -46,16 +46,16 @@ export default function ReelNew() {
     try {
       let coverKey: string | undefined;
       if (Platform.OS !== 'web') {
-        setBusy(tr('دا يجهّز الغلاف...'));
+        setBusy(tr('جارٍ تجهيز الغلاف...'));
         try { const th = await VideoThumbnails.getThumbnailAsync(v.uri, { time: 800, quality: 0.7 }); coverKey = (await forumUpload('reel', th.uri, 'image/jpeg')).key; } catch {}
       }
-      setBusy(tr('دا يرفع الفيديو...'));
+      setBusy(tr('جارٍ رفع الفيديو...'));
       const up = await forumUpload('reel', v.uri, v.mime);
-      setBusy(tr('دا ينشر...'));
+      setBusy(tr('جارٍ النشر...'));
       await fapi('/reels', { method: 'POST', body: { videoKey: up.key, coverKey, caption: caption.trim(), width: v.width, height: v.height, duration: v.duration, commentsLocked: locked } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.back();
-    } catch (e: any) { notice(tr('ما انتشرت'), e.message); } finally { setBusy(''); }
+    } catch (e: any) { notice(tr('تعذّر النشر'), e.message); } finally { setBusy(''); }
   };
   const pw = Math.min(width * 0.42, 190);
   return (
@@ -71,7 +71,7 @@ export default function ReelNew() {
             )}
             {v ? <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}><T size={12} color="#fff">{tr('تغيير')}</T></View> : null}
           </Pressable>
-          <TextInput value={caption} onChangeText={setCaption} placeholder={tr('اكتب وصف للومضة...')} placeholderTextColor={colors.faint} multiline maxLength={500}
+          <TextInput value={caption} onChangeText={setCaption} placeholder={tr('اكتب وصفاً للومضة...')} placeholderTextColor={colors.faint} multiline maxLength={500}
             style={{ flex: 1, fontSize: 16, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlignVertical: 'top', textAlign: 'right', lineHeight: 24 }} accessibilityLabel={tr('الوصف')} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 16, padding: 14 }}>
@@ -79,7 +79,7 @@ export default function ReelNew() {
           <T w="medium" style={{ flex: 1 }}>{tr('قفل التعليقات')}</T>
           <Switch value={locked} onValueChange={setLocked} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('قفل التعليقات')} />
         </View>
-        <T size={12} color={colors.faint}>{tr('أقصى مدة {0} ثانية. أي أحد يقدر ينسخ رابط الومضة ويشاركها.', MAX)}</T>
+        <T size={12} color={colors.faint}>{tr('المدة القصوى {0} ثانية. يستطيع أي شخص نسخ رابط الومضة ومشاركتها.', MAX)}</T>
         <Button title={tr('نشر الومضة')} kind="accent" loading={!!busy} disabled={!v} onPress={post} />
       </ScrollView>
     </KeyboardAvoidingView>

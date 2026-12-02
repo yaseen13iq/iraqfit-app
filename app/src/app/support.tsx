@@ -62,7 +62,7 @@ function Bubble({ m, onOpen }: { m: SupportMsg; onOpen: (v: ViewerItem) => void 
   const mine = !m.fromStaff;
   const bg = mine ? colors.accent : colors.card;
   const fg = mine ? colors.white : colors.text;
-  const time = <T size={11} color={mine ? 'rgba(255,255,255,0.8)' : colors.faint} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }}>{m.pending ? tr('دا يترسل...') : m.failed ? tr('ما انرسلت') : fmtTime(m.createdAt)}</T>;
+  const time = <T size={11} color={mine ? 'rgba(255,255,255,0.8)' : colors.faint} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2 }}>{m.pending ? tr('جارٍ الإرسال...') : m.failed ? tr('تعذّر الإرسال') : fmtTime(m.createdAt)}</T>;
   let content: React.ReactNode = null;
   if (m.kind === 'image' && m.mediaUrl) {
     const w = 220, ratio = m.media?.width && m.media?.height ? m.media.height / m.media.width : 1;
@@ -147,13 +147,13 @@ export default function SupportScreen() {
   }), [merge, load]);
 
   const start = async () => {
-    if (isVisitor && name.trim().length < 2) return notice(tr('اكتب اسمك'), tr('حتى نعرف شلون نناديك'));
+    if (isVisitor && name.trim().length < 2) return notice(tr('اكتب اسمك'), tr('لنعرف كيف نناديك'));
     setBusy(true);
     try {
       const th = await supportStart(isVisitor ? name.trim() : undefined);
       setThread(th); setMsgs([]); lastAt.current = 0;
       if (isVisitor) visitorPushToken().then((t) => t && supportPush(t));
-    } catch (e: any) { notice(tr('ما انفتحت المحادثة'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر فتح المحادثة'), e.message); } finally { setBusy(false); }
   };
 
   const send = async () => {
@@ -175,12 +175,12 @@ export default function SupportScreen() {
       if (auto) setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}), 500);
     } catch (e: any) {
       setMsgs((c) => c.map((x) => (x.id === temp.id ? { ...x, pending: false, failed: true } : x)));
-      notice(tr('ما انرسلت'), e.message);
+      notice(tr('تعذّر الإرسال'), e.message);
     }
   };
 
   const sendMedia = async (uri: string, type: string, fileName?: string, size?: number, extra?: any) => {
-    if (size && size > MAX_MB * 1024 * 1024) return notice(tr('الملف كبير'), tr('الحد {0} ميغا', MAX_MB));
+    if (size && size > MAX_MB * 1024 * 1024) return notice(tr('الملف كبير'), tr('الحد الأقصى {0} ميغابايت', MAX_MB));
     const kind: SupportMsg['kind'] = type.startsWith('image/') ? 'image' : type.startsWith('video/') ? 'video' : 'file';
     const temp: SupportMsg = { id: 'tmp' + Date.now(), fromStaff: false, kind, body: fileName || '', createdAt: Date.now(), pending: true, mediaUrl: kind === 'file' ? undefined : uri };
     setMsgs((c) => [...c, temp]);
@@ -210,7 +210,7 @@ export default function SupportScreen() {
   const agent = thread?.agent || null;
   const closed = thread?.status === 'closed';
   const title = agent ? agent.name : tr('الدعم المباشر');
-  const subtitle = agent ? (agent.founder ? tr(agent.title || 'المؤسس والمالك') : tr(agent.title || 'فريق الدعم')) : tr('فريق عراق فيت يرد عليك بأسرع وقت');
+  const subtitle = agent ? (agent.founder ? tr(agent.title || 'المؤسس والمالك') : tr(agent.title || 'فريق الدعم')) : tr('يرد عليك فريق عراق فيت بأسرع وقت');
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
@@ -237,7 +237,7 @@ export default function SupportScreen() {
               <Ionicons name="headset" size={40} color={colors.accent} />
             </View>
             <T w="bold" size={24} style={{ textAlign: 'center', lineHeight: 34 }}>{tr('الدعم المباشر')}</T>
-            <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('اكتب مشكلتك وفريق عراق فيت يرد عليك مباشرة. تقدر ترسل صور وفيديو وملفات.')}</T>
+            <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('اكتب مشكلتك وسيرد عليك فريق عراق فيت مباشرة. يمكنك إرسال الصور والفيديو والملفات.')}</T>
           </View>
           {isVisitor ? (
             <TextInput value={name} onChangeText={setName} placeholder={tr('اسمك')} placeholderTextColor={colors.faint} style={inputStyle} returnKeyType="go" onSubmitEditing={start} accessibilityLabel={tr('اسمك')} maxLength={40} />
@@ -258,14 +258,14 @@ export default function SupportScreen() {
                 <View style={{ backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}>
                   <T size={12} color={colors.muted}>{fmtDay(thread.createdAt)}</T>
                 </View>
-                <T size={13} color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: 20 }}>{tr('أهلاً بيك بالدعم المباشر 👋 اكتب سؤالك وراح نرد عليك هنا، ويوصلك إشعار.')}</T>
+                <T size={13} color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: 20 }}>{tr('أهلاً بك في الدعم المباشر 👋 اكتب سؤالك وسنرد عليك هنا، وسيصلك إشعار.')}</T>
               </View>
             }
             renderItem={({ item }) => <Bubble m={item} onOpen={setViewer} />}
           />
           {closed ? (
             <View style={{ padding: 14, paddingBottom: insets.bottom + 14, backgroundColor: colors.card, gap: 10, borderTopWidth: 0.5, borderTopColor: colors.line }}>
-              <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('تسكّرت هاي المحادثة. إذا عندك سؤال ثاني افتح محادثة جديدة.')}</T>
+              <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('أُغلقت هذه المحادثة. إذا كان لديك سؤال آخر، افتح محادثة جديدة.')}</T>
               <Button title={tr('محادثة جديدة')} kind="accent" loading={busy} onPress={start} />
             </View>
           ) : (

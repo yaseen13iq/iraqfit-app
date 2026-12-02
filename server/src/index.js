@@ -86,7 +86,7 @@ const auth = (role) => async (c, next) => {
     if (!feature && m === 'POST' && c.req.path === '/messages') feature = KIND_FEATURE[((await c.req.json().catch(() => ({}))) || {}).kind];
     if (feature) {
       const f = (await featuresFor(c.env, user))[feature];
-      if (f && !f.on) return c.json({ error: 'feature_off', message: f.reason ? `هاي الميزة موقوفة: ${f.reason}` : 'هاي الميزة غير متاحة حالياً', feature, until: f.until || null }, 403);
+      if (f && !f.on) return c.json({ error: 'feature_off', message: f.reason ? `هذه الميزة موقوفة: ${f.reason}` : 'هذه الميزة غير متاحة حالياً', feature, until: f.until || null }, 403);
     }
   }
   c.set('user', user);
@@ -105,10 +105,10 @@ async function ipKey(c, prefix) {
 
 // دخول المدرب بكلمة السر المحفوظة كسر بالخادم
 app.post('/auth/coach', async (c) => {
-  if (!c.env.COACH_PASSWORD) return err(c, 500, 'not_configured', 'كلمة سر المدرب غير مضافة للخادم');
+  if (!c.env.COACH_PASSWORD) return err(c, 500, 'not_configured', 'كلمة مرور المدرب غير مضافة إلى الخادم');
   if (!(await rateLimit(c.env, await ipKey(c, 'coach-login'), 10, 3600000))) return err(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر ساعة');
   const b = await c.req.json().catch(() => ({}));
-  if (!safeEqual(b.password || '', c.env.COACH_PASSWORD)) return err(c, 401, 'wrong_password', 'كلمة السر غير صحيحة');
+  if (!safeEqual(b.password || '', c.env.COACH_PASSWORD)) return err(c, 401, 'wrong_password', 'كلمة المرور غير صحيحة');
   await c.env.DB.prepare(`INSERT OR IGNORE INTO users (id, role, name, created_at) VALUES (?, 'coach', ?, ?)`).bind(COACH_ID, clip(c.env.COACH_NAME, 60) || 'عراق محمد', now()).run();
   const token = await createSession(c.env, COACH_ID, b.device);
   return c.json({ token, user: await publicUser(c.env, COACH_ID) });
@@ -166,10 +166,10 @@ async function ensureReviewAccount(env) {
   const has = await env.DB.prepare('SELECT count(*) AS n FROM messages WHERE member_id = ?').bind(REVIEW_ID).first();
   if (!has.n) {
     const msgs = [
-      [COACH_ID, 'هلا بيك بتطبيق عراق فيت 👋 هنا تتابع وياي يومياً: رسائل، بصمات، صور التقدّم، ومكالمات.', t - 3 * DAY],
+      [COACH_ID, 'أهلاً بك في تطبيق عراق فيت 👋 هنا نتابع معاً يومياً: رسائل نصية وصوتية، وصور التقدّم، ومكالمات.', t - 3 * DAY],
       [REVIEW_ID, 'هلا كوتش، هذا وزني اليوم على الريق.', t - 2 * DAY],
       [COACH_ID, 'ممتاز! نازل كيلو ونص من البداية. كمّل على نفس البرنامج وسجّل وزنك كل جمعة من صفحة «تقدّمي».', t - 2 * DAY + 3600000],
-      [COACH_ID, 'جدولك الأسبوعي صار جاهز بصفحة «جدولي». بعد كل تمرين اضغط «تمرّنت اليوم».', t - DAY]
+      [COACH_ID, 'أصبح جدولك الأسبوعي جاهزاً في صفحة «جدولي». بعد كل تمرين اضغط «تمرّنت اليوم».', t - DAY]
     ];
     for (const [sender, body, at] of msgs) {
       await env.DB.prepare(`INSERT INTO messages (id, member_id, sender_id, kind, body, created_at) VALUES (?, ?, ?, 'text', ?, ?)`).bind(newId(), REVIEW_ID, sender, body, at).run();
@@ -356,8 +356,8 @@ async function searchMessages(c, memberId) {
 // تعديل وحذف الرسالة من صاحبها
 const EDIT_WINDOW = 48 * 3600000;
 async function editMessage(c, msg, b) {
-  if (msg.kind !== 'text' || msg.deleted_at || (msg.media_meta || '').includes('"sticker"')) return err(c, 400, 'not_editable', 'تقدر تعدّل الرسائل النصية فقط');
-  if (now() - msg.created_at > EDIT_WINDOW) return err(c, 400, 'too_old', 'مرّ وقت طويل على الرسالة، ما تنعدّل');
+  if (msg.kind !== 'text' || msg.deleted_at || (msg.media_meta || '').includes('"sticker"')) return err(c, 400, 'not_editable', 'يمكنك تعديل الرسائل النصية فقط');
+  if (now() - msg.created_at > EDIT_WINDOW) return err(c, 400, 'too_old', 'مرّ وقت طويل على الرسالة، ولا يمكن تعديلها');
   const body = clip(b.body, 4000);
   if (!body) return err(c, 400, 'empty', 'الرسالة فارغة');
   await c.env.DB.prepare('UPDATE messages SET body = ?, edited_at = ? WHERE id = ?').bind(body, now(), msg.id).run();
@@ -392,11 +392,21 @@ async function canMemberWrite(env, memberId) {
 }
 
 // ملصقات التطبيق المدمجة (المعرّف ← النص)
-const STICKERS = { great_job: 'عاشت إيدك', beast: 'وحش!', keep_going: 'استمر', workout_time: 'يلا تمرين', champion: 'بطل', proud: 'فخور بيك', drink_water: 'اشرب مي', sleep_well: 'نام زين', done_today: 'تمرين اليوم تم', good_morning: 'صباح النشاط', no_excuses: 'بلا أعذار', protein: 'بروتين!', thanks_coach: 'شكراً كابتن', tired: 'تعبت بس كملت', new_pr: 'رقم جديد!', love_it: 'حبيت' };
+const STICKERS = { great_job: 'أحسنت', beast: 'وحش!', keep_going: 'استمر', workout_time: 'يلا تمرين', champion: 'بطل', proud: 'فخور بيك', drink_water: 'اشرب مي', sleep_well: 'نام زين', done_today: 'تمرين اليوم تم', good_morning: 'صباح النشاط', no_excuses: 'بلا أعذار', protein: 'بروتين!', thanks_coach: 'شكراً كابتن', tired: 'تعبت بس كملت', new_pr: 'رقم جديد!', love_it: 'حبيت' };
 
 async function createMessage(c, memberId, sender, b, extra = {}) {
   const allowed = ['text', 'image', 'video', 'audio', 'file', 'location', ...(sender === COACH_ID ? ['exercise'] : []), ...(extra.internal ? ['checkin', 'survey', 'system'] : [])];
   // الملصق ينحفظ كرسالة نصية (نص الملصق) + معرّفه، حتى النسخ القديمة تعرضه كنص
+  // ملصق من «ملصقاتي»: صورة يملكها المرسل (k/...) تنحفظ كرسالة صورة بعلامة ملصق
+  if (b.kind === 'sticker' && String(b.body || '').startsWith('custom:')) {
+    const sid = String(b.body).slice(7);
+    let prefs = {};
+    try { prefs = JSON.parse(((await c.env.DB.prepare('SELECT prefs FROM users WHERE id = ?').bind(sender).first()) || {}).prefs || '{}') || {}; } catch {}
+    const x = (prefs.stickers || []).find((s) => s.id === sid);
+    if (!x) return { error: [400, 'bad_sticker', 'الملصق غير موجود'] };
+    b = { kind: 'image', replyTo: b.replyTo };
+    extra = { ...extra, stickerMedia: { key: x.key, meta: JSON.stringify({ sticker: 'custom', caption: x.caption || undefined, color: x.color || undefined, outline: x.outline !== false, width: 512, height: 512 }) } };
+  }
   const sticker = b.kind === 'sticker' ? STICKERS[String(b.body || '')] : null;
   if (b.kind === 'sticker' && !sticker) return { error: [400, 'bad_sticker', 'الملصق غير صحيح'] };
   const kind = sticker ? 'text' : allowed.includes(b.kind) ? b.kind : 'text';
@@ -414,11 +424,21 @@ async function createMessage(c, memberId, sender, b, extra = {}) {
     if (!ex) return { error: [400, 'bad_exercise', 'التمرين غير موجود'] };
     meta = JSON.stringify({ exerciseId: ex.id, muscle: ex.muscle, type: ex.type, sets: ex.sets, coverKey: ex.cover_key || undefined });
     body = ex.name;
+  } else if (extra.stickerMedia) {
+    mediaKey = extra.stickerMedia.key;
+    meta = extra.stickerMedia.meta;
+    body = '';
   } else if (kind !== 'text') {
     mediaKey = String(b.mediaKey || '');
     const media = await c.env.DB.prepare('SELECT * FROM media WHERE key = ?').bind(mediaKey).first();
     if (!media || media.member_id !== memberId) return { error: [400, 'bad_media', 'الملف غير موجود، ارفعه من جديد'] };
-    meta = JSON.stringify({ type: media.content_type, size: media.size, name: media.name, duration: Number(b.duration) || undefined, width: Number(b.width) || undefined, height: Number(b.height) || undefined });
+    // غلاف الفيديو: صورة صغيرة يرفعها المرسل مع الفيديو
+    let coverKey;
+    if (kind === 'video' && b.coverKey) {
+      const cv = await c.env.DB.prepare('SELECT key, member_id, content_type FROM media WHERE key = ?').bind(String(b.coverKey)).first();
+      if (cv && cv.member_id === memberId && String(cv.content_type).startsWith('image/')) coverKey = cv.key;
+    }
+    meta = JSON.stringify({ type: media.content_type, size: media.size, name: media.name, duration: Number(b.duration) || undefined, width: Number(b.width) || undefined, height: Number(b.height) || undefined, coverKey });
   } else if (!body) return { error: [400, 'empty', 'الرسالة فارغة'] };
   let replyTo = null;
   if (b.replyTo) {
@@ -427,7 +447,7 @@ async function createMessage(c, memberId, sender, b, extra = {}) {
   }
   const t = extra.at || now();
   const m = { id: newId(), member_id: memberId, sender_id: sender, kind, body, media_key: mediaKey, media_meta: meta, reply_to: replyTo, broadcast_id: extra.broadcastId || null, created_at: t, deleted_at: null };
-  const pv = preview(kind, body);
+  const pv = extra.stickerMedia ? 'ملصق' : preview(kind, body);
   await c.env.DB.batch([
     c.env.DB.prepare('INSERT INTO messages (id, member_id, sender_id, kind, body, media_key, media_meta, reply_to, broadcast_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(m.id, memberId, sender, kind, body, mediaKey, meta, replyTo, m.broadcast_id, t),
@@ -533,14 +553,14 @@ async function handleUpload(c, memberId, uploaderId) {
   const ct = (c.req.header('content-type') || '').split(';')[0].trim().toLowerCase();
   if (!MEDIA_TYPES[ct]) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
   const len = Number(c.req.header('content-length') || 0);
-  if (len > MAX_UPLOAD) return err(c, 413, 'too_large', 'الملف أكبر من 50 ميغا');
+  if (len > MAX_UPLOAD) return err(c, 413, 'too_large', 'حجم الملف أكبر من 50 ميغابايت');
   if (!(await rateLimit(c.env, `up:${uploaderId}`, 200, 3600000))) return err(c, 429, 'rate_limited', 'رفعت ملفات كثيرة، انتظر قليلاً');
   const key = `m/${memberId}/${newId()}`;
   const name = clip(decodeURIComponent(c.req.header('x-filename') || ''), 120) || null;
   const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
   if (!obj || obj.size > MAX_UPLOAD || obj.size === 0) {
     await c.env.MEDIA.delete(key);
-    return err(c, 413, 'too_large', 'الملف فارغ أو أكبر من 50 ميغا');
+    return err(c, 413, 'too_large', 'الملف فارغ أو أكبر من 50 ميغابايت');
   }
   await c.env.DB.prepare('INSERT INTO media (key, member_id, uploader_id, content_type, size, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(key, memberId, uploaderId, ct, obj.size, name, now()).run();
@@ -554,7 +574,7 @@ app.post('/media', auth('member'), async (c) => {
 
 app.get('/media/*', async (c) => {
   const key = c.req.path.slice('/media/'.length);
-  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rxuf]\/[a-z0-9]+$/.test(key) && !/^(s|p|st|v|dm|fa)\/[a-z0-9]+\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
+  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rxuf]\/[a-z0-9]+$/.test(key) && !/^(s|p|st|v|dm|fa|k)\/[a-z0-9]+\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
   if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) return err(c, 403, 'expired_link', 'الرابط منتهي');
   const range = c.req.header('range');
   let opts = {};
@@ -874,7 +894,7 @@ coach.patch('/members/:id', async (c) => {
   const keys = Object.keys(f);
   if (keys.length) {
     await c.env.DB.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => f[k]), m.id).run();
-    const LABELS = { name: 'الاسم', instagram: 'الإنستغرام', phone: 'الموبايل', city: 'المدينة', age: 'العمر', goal: 'الهدف', note: 'الملاحظات', start_weight: 'وزن البداية', height: 'الطول', tags: 'التصنيف' };
+    const LABELS = { name: 'الاسم', instagram: 'الإنستغرام', phone: 'رقم الهاتف', city: 'المدينة', age: 'العمر', goal: 'الهدف', note: 'الملاحظات', start_weight: 'وزن البداية', height: 'الطول', tags: 'التصنيف' };
     const changed = keys.filter((k) => String(m[k] ?? '') !== String(f[k] ?? '')).map((k) => LABELS[k] || k);
     if (changed.length) c.executionCtx.waitUntil(logEvent(c.env, m.id, 'edited', `تعديل: ${changed.join('، ')}`));
   }
@@ -1009,7 +1029,7 @@ coach.post('/members/:id/calls', async (c) => {
   const { results: open } = await c.env.DB.prepare(`SELECT * FROM calls WHERE status IN ('ringing', 'answered') AND created_at > ?`).bind(now() - 6 * 3600000).all();
   for (const o of open) {
     const st = callOut(o).status;
-    if (o.member_id !== m.id && st === 'answered') return err(c, 409, 'busy', 'عندك مكالمة شغّالة');
+    if (o.member_id !== m.id && st === 'answered') return err(c, 409, 'busy', 'لديك مكالمة جارية');
     await finishCall(c.env, o, st === 'answered' ? 'ended' : 'missed');
   }
   const call = { id: newId(), member_id: m.id, caller_id: COACH_ID, caller_role: 'coach', kind, status: 'ringing', created_at: now(), answered_at: null, ended_at: null };
@@ -1035,7 +1055,7 @@ coach.post('/replies', async (c) => {
   let key = null;
   if (kind === 'audio') {
     key = String(b.mediaKey || '');
-    if (!/^r\/[a-z0-9]+$/.test(key)) return err(c, 400, 'bad_media', 'ارفع البصمة أولاً');
+    if (!/^r\/[a-z0-9]+$/.test(key)) return err(c, 400, 'bad_media', 'ارفع الرسالة الصوتية أولاً');
   }
   const id = newId();
   await c.env.DB.prepare('INSERT INTO saved_replies (id, kind, label, body, media_key, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, kind, label, clip(b.body, 2000), key, Number(b.position) || 0, now()).run();
@@ -1050,7 +1070,7 @@ coach.delete('/replies/:rid', async (c) => {
 // بصمة محفوظة: ترفع مرة، وعند الإرسال تنسخ لمحادثة المشترك
 coach.post('/replies/media', async (c) => {
   const ct = (c.req.header('content-type') || '').split(';')[0].trim();
-  if (MEDIA_TYPES[ct] !== 'audio') return err(c, 415, 'bad_type', 'البصمة لازم تكون ملف صوتي');
+  if (MEDIA_TYPES[ct] !== 'audio') return err(c, 415, 'bad_type', 'يجب أن تكون الرسالة الصوتية ملفاً صوتياً');
   const key = `r/${newId()}`;
   const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
   if (!obj || obj.size > MAX_UPLOAD) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير'); }
@@ -1063,7 +1083,7 @@ coach.post('/members/:id/replies/:rid', async (c) => {
   let body = { kind: 'text', body: r.body };
   if (r.kind === 'audio') {
     const src = await c.env.MEDIA.get(r.media_key);
-    if (!src) return err(c, 404, 'not_found', 'البصمة محذوفة');
+    if (!src) return err(c, 404, 'not_found', 'الرسالة الصوتية محذوفة');
     const key = `m/${m.id}/${newId()}`;
     const ct = (src.httpMetadata && src.httpMetadata.contentType) || 'audio/mp4';
     const obj = await c.env.MEDIA.put(key, src.body, { httpMetadata: { contentType: ct } });
@@ -1223,7 +1243,7 @@ registerForum(app, { auth, err, origin });
 app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));
 app.onError((e, c) => {
   console.error(e);
-  return err(c, 500, 'server_error', 'صار خطأ بالخادم، جرّب مرة ثانية');
+  return err(c, 500, 'server_error', 'حدث خطأ في الخادم، حاول مرة أخرى');
 });
 
 export default {

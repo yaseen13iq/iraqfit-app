@@ -54,22 +54,22 @@ export default function ForumAuth() {
       else await forumLogin('/login', { username: u, password });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace('/forum/rules');
-    } catch (e: any) { notice(mode === 'signup' ? tr('ما انسوى الحساب') : tr('ما قدرت تدخل'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(mode === 'signup' ? tr('تعذّر إنشاء الحساب') : tr('تعذّر تسجيل الدخول'), e.message); } finally { setBusy(false); }
   };
   const forgot = () => {
     const to = config?.supportEmail;
     if (!to) return router.push('/support');
     const subject = tr('استرجاع حساب المجتمع');
-    const body = tr('مرحباً فريق عراق فيت،\nأريد أسترجع حساب المجتمع وأحتاج كلمة سر جديدة.\n\nاسم المستخدم: @{0}\nالاسم بالتطبيق: {1}\n\nشكراً.', u || '...', me?.name || '');
+    const body = tr('مرحباً فريق عراق فيت،\nأرغب في استرجاع حساب المجتمع وأحتاج إلى كلمة مرور جديدة.\n\nاسم المستخدم: @{0}\nالاسم في التطبيق: {1}\n\nشكراً لكم.', u || '...', me?.name || '');
     Linking.openURL(`mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`).catch(() => router.push('/support'));
   };
   const valid = mode === 'login' ? u.length >= 3 && password.length >= 8 : name.trim().length >= 2 && !!status?.ok && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && password.length >= 8;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
-      <FHeader title={mode === 'signup' ? tr('إنشاء حساب بالمجتمع') : tr('تسجيل الدخول للمجتمع')} />
+      <FHeader title={mode === 'signup' ? tr('إنشاء حساب في المجتمع') : tr('تسجيل الدخول للمجتمع')} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
-        <T size={14} color={colors.muted} style={{ lineHeight: 22 }}>{mode === 'signup' ? tr('هذا حساب خاص بالمنتدى وومضات، منفصل عن حسابك مع الكابتن. اسم المستخدم هو اللي يشوفه الكل.') : tr('ادخل باسم المستخدم وكلمة السر مال حساب المجتمع.')}</T>
+        <T size={14} color={colors.muted} style={{ lineHeight: 22 }}>{mode === 'signup' ? tr('هذا حساب خاص بالمنتدى وومضات، منفصل عن حسابك مع المدرب. اسم المستخدم هو ما يراه الجميع.') : tr('سجّل الدخول باسم المستخدم وكلمة المرور الخاصة بحساب المجتمع.')}</T>
         {mode === 'signup' ? <TextInput value={name} onChangeText={setName} placeholder={tr('الاسم')} placeholderTextColor={colors.faint} style={inputStyle} maxLength={40} accessibilityLabel={tr('الاسم')} /> : null}
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
@@ -80,21 +80,21 @@ export default function ForumAuth() {
               {checking ? <ActivityIndicator size="small" color={colors.muted} /> : status ? <Ionicons name={status.ok ? 'checkmark-circle' : 'close-circle'} size={22} color={status.ok ? colors.success : colors.danger} /> : null}
             </View>
           </View>
-          {status ? <T size={12} color={status.ok ? colors.success : colors.danger} style={{ marginTop: 6 }}>{status.msg}</T> : mode === 'signup' ? <T size={12} color={colors.muted} style={{ marginTop: 6 }}>{tr('حروف إنجليزية صغيرة وأرقام و _ و .')}</T> : null}
+          {status ? <T size={12} color={status.ok ? colors.success : colors.danger} style={{ marginTop: 6 }}>{status.msg}</T> : mode === 'signup' ? <T size={12} color={colors.muted} style={{ marginTop: 6 }}>{tr('أحرف إنجليزية صغيرة وأرقام والرمزان _ و .')}</T> : null}
         </View>
         {mode === 'signup' ? <TextInput value={email} onChangeText={setEmail} placeholder={tr('البريد الإلكتروني')} placeholderTextColor={colors.faint} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={[inputStyle, ltr]} accessibilityLabel={tr('البريد الإلكتروني')} /> : null}
         <View style={{ justifyContent: 'center' }}>
-          <TextInput value={password} onChangeText={setPassword} placeholder={tr('كلمة السر (8 أحرف على الأقل)')} placeholderTextColor={colors.faint} secureTextEntry={!show} autoCapitalize="none" style={[inputStyle, ltr, { paddingRight: 48 }]} accessibilityLabel={tr('كلمة السر')} textContentType={mode === 'signup' ? 'newPassword' : 'password'} />
-          <Pressable onPress={() => setShow(!show)} accessibilityRole="button" accessibilityLabel={tr('إظهار كلمة السر')} style={{ position: 'absolute', right: 10, padding: 6 }}><Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.muted} /></Pressable>
+          <TextInput value={password} onChangeText={setPassword} placeholder={tr('كلمة المرور (8 أحرف على الأقل)')} placeholderTextColor={colors.faint} secureTextEntry={!show} autoCapitalize="none" style={[inputStyle, ltr, { paddingRight: 48 }]} accessibilityLabel={tr('كلمة المرور')} textContentType={mode === 'signup' ? 'newPassword' : 'password'} />
+          <Pressable onPress={() => setShow(!show)} accessibilityRole="button" accessibilityLabel={tr('إظهار كلمة المرور')} style={{ position: 'absolute', right: 10, padding: 6 }}><Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.muted} /></Pressable>
         </View>
         <Button title={mode === 'signup' ? tr('إنشاء الحساب') : tr('دخول')} kind="accent" loading={busy} disabled={!valid} onPress={submit} />
         {mode === 'login' ? (
-          <Pressable onPress={forgot} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}><T w="semibold" color={colors.accent}>{tr('نسيت كلمة السر؟')}</T></Pressable>
+          <Pressable onPress={forgot} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}><T w="semibold" color={colors.accent}>{tr('نسيت كلمة المرور؟')}</T></Pressable>
         ) : null}
         <Pressable onPress={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setPassword(''); }} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
-          <T color={colors.muted}>{mode === 'signup' ? tr('عندي حساب، تسجيل الدخول') : tr('ما عندي حساب، إنشاء حساب')}</T>
+          <T color={colors.muted}>{mode === 'signup' ? tr('لديّ حساب، تسجيل الدخول') : tr('ليس لديّ حساب، إنشاء حساب')}</T>
         </Pressable>
-        {mode === 'login' ? <T size={12} color={colors.faint} style={{ textAlign: 'center', lineHeight: 19 }}>{tr('لاسترجاع الحساب لازم تطلب من الدعم، ويوصلك كلمة سر جديدة.')}</T> : null}
+        {mode === 'login' ? <T size={12} color={colors.faint} style={{ textAlign: 'center', lineHeight: 19 }}>{tr('لاسترجاع الحساب، اطلب ذلك من الدعم، وستصلك كلمة مرور جديدة.')}</T> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );

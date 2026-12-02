@@ -20,7 +20,7 @@ import { useTheme } from '@/lib/appearance';
 import { StatusBar } from 'expo-status-bar';
 import { tr } from '@/lib/i18n';
 
-const ENDED = (): Record<string, string> => ({ ended: tr('انتهت المكالمة'), declined: tr('المكالمة مرفوضة'), missed: tr('ما أحد رد'), cancelled: tr('أُلغيت المكالمة') });
+const ENDED = (): Record<string, string> => ({ ended: tr('انتهت المكالمة'), declined: tr('المكالمة مرفوضة'), missed: tr('لم يُجب أحد'), cancelled: tr('أُلغيت المكالمة') });
 
 function Ctl({ icon, label, on = true, danger, onPress, big, hangup }: { icon: any; label: string; on?: boolean; danger?: boolean; onPress: () => void; big?: boolean; hangup?: boolean }) {
   useTheme();
@@ -228,13 +228,13 @@ export default function CallScreen() {
             </View>
             <T w="bold" size={30} color="#fff">{peer}</T>
             <T size={16} color={connected ? colors.online : '#D4D4D8'} accessibilityLiveRegion="polite">{statusText}</T>
-            {connected && video && !rtc?.peerCam ? <T size={13} color="#A1A1AA">{tr('الكاميرا مطفأة عند {0}', isCoach ? tr('المشترك') : tr('المدرب'))}</T> : null}
-            {connected && rtc && !rtc.peerMic ? <T size={13} color="#A1A1AA">{tr('المايك مكتوم عند {0}', isCoach ? tr('المشترك') : tr('المدرب'))}</T> : null}
+            {connected && video && !rtc?.peerCam ? <T size={13} color="#A1A1AA">{tr('الكاميرا مطفأة لدى {0}', isCoach ? tr('المشترك') : tr('المدرب'))}</T> : null}
+            {connected && rtc && !rtc.peerMic ? <T size={13} color="#A1A1AA">{tr('الميكروفون مكتوم لدى {0}', isCoach ? tr('المشترك') : tr('المدرب'))}</T> : null}
           </View>
         ) : (
           <View style={{ marginTop: 14, alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>
             <T w="semibold" size={17} color="#fff">{peer}</T>
-            <T size={13} color="#E4E4E7">{statusText}{rtc && !rtc.peerMic ? tr(' · المايك مكتوم') : ''}</T>
+            <T size={13} color="#E4E4E7">{statusText}{rtc && !rtc.peerMic ? tr(' · الميكروفون مكتوم') : ''}</T>
           </View>
         )}
         </Animated.View>
@@ -262,9 +262,9 @@ export default function CallScreen() {
           ) : ['ringing', 'answered'].includes(status) && s ? (
             <>
               <Glass fallback="blur" tint="rgba(20,20,24,0.35)" style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, backgroundColor: hasLiquidGlass() ? undefined : 'rgba(0,0,0,0.35)', borderRadius: 30, paddingVertical: 14 }}>
-                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? tr('المايك') : tr('مكتوم')} on={!!rtc?.mic} onPress={() => { tone(!!rtc?.mic); s.toggleMic(); }} />
+                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? tr('الميكروفون') : tr('مكتوم')} on={!!rtc?.mic} onPress={() => { tone(!!rtc?.mic); s.toggleMic(); }} />
                 {video ? <Ctl icon={rtc?.cam ? 'videocam' : 'videocam-off'} label={rtc?.cam ? tr('الكاميرا') : tr('مطفأة')} on={!!rtc?.cam} onPress={() => s.toggleCam()} /> : null}
-                {video ? <Ctl icon="camera-reverse" label={tr('قلب')} onPress={() => s.flipCamera()} /> : null}
+                {video ? <Ctl icon="camera-reverse" label={tr('تبديل')} onPress={() => s.flipCamera()} /> : null}
                 <Ctl icon={rtc?.speaker ? 'volume-high' : 'volume-low'} label={rtc?.speaker ? tr('سماعة خارجية') : tr('السماعة')} on={!rtc?.speaker} onPress={() => s.toggleSpeaker()} />
               </Glass>
               <View style={{ alignItems: 'center' }}>

@@ -1,5 +1,5 @@
 // إضافات المحادثة: التفاعلات، الخصوصية والظهور، اتصال المشترك، وإعدادات المحادثات عند المدرب
-import { COACH_ID, now, newId, clip, getSetting, rateLimit } from './lib.js';
+import { COACH_ID, now, newId, clip, getSetting, rateLimit, signMedia } from './lib.js';
 import { hubPush, isOnline, sendPush } from './notify.js';
 
 const EMOJI_MAX = 16;
@@ -68,6 +68,52 @@ export function registerChatPlus(app, coach, d) {
     return c.json(p);
   });
 
+  // ---------- ملصقاتي: صور يضيفها المستخدم من الألبوم أو الملفات، مع نص اختياري ----------
+  const STK_TYPES = { 'image/png': 1, 'image/webp': 1, 'image/jpeg': 1, 'image/gif': 1 };
+  const STK_MAX = 60;
+  const originOf = (c) => new URL(c.req.url).origin;
+  const readPrefs = async (c) => { try { return JSON.parse(((await myRow(c)) || {}).prefs || '{}') || {}; } catch { return {}; } };
+  const savePrefs = (c, p) => c.env.DB.prepare('UPDATE users SET prefs = ? WHERE id = ?').bind(JSON.stringify(p), c.get('user').id).run();
+  const stkOut = async (c, x) => ({ id: x.id, url: await signMedia(c.env, originOf(c), x.key, 30 * 86400000), caption: x.caption || '', color: x.color || '#FFFFFF', outline: x.outline !== false, at: x.at });
+  app.get('/stickers', auth(), async (c) => {
+    const p = await readPrefs(c);
+    return c.json({ items: await Promise.all((p.stickers || []).map((x) => stkOut(c, x))) });
+  });
+  app.post('/stickers', auth(), async (c) => {
+    const u = c.get('user');
+    const ct = (c.req.header('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!STK_TYPES[ct]) return err(c, 415, 'bad_type', 'الملصق يجب أن يكون صورة PNG أو WEBP أو JPG');
+    if (!(await rateLimit(c.env, `stk:${u.id}`, 40, 3600000))) return err(c, 429, 'rate_limited', 'أضفت ملصقات كثيرة، انتظر قليلاً');
+    const p = await readPrefs(c);
+    const list = p.stickers || [];
+    if (list.length >= STK_MAX) return err(c, 409, 'full', `وصلت للحد الأقصى (${STK_MAX} ملصقاً). احذف بعضها أولاً`);
+    const id = newId();
+    const key = `k/${u.id}/${id}`;
+    const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
+    if (!obj || obj.size === 0 || obj.size > 3 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملصق كبير (الحد الأقصى 3 ميغابايت)'); }
+    const x = { id, key, caption: clip(decodeURIComponent(c.req.header('x-caption') || ''), 40), color: /^#[0-9a-fA-F]{6}$/.test(c.req.header('x-color') || '') ? c.req.header('x-color') : '#FFFFFF', outline: c.req.header('x-outline') !== '0', at: now() };
+    p.stickers = [x, ...list];
+    await savePrefs(c, p);
+    return c.json(await stkOut(c, x), 201);
+  });
+  app.patch('/stickers/:id', auth(), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const p = await readPrefs(c);
+    const x = (p.stickers || []).find((s) => s.id === c.req.param('id'));
+    if (!x) return err(c, 404, 'not_found', 'الملصق غير موجود');
+    if (b.caption !== undefined) x.caption = clip(b.caption, 40);
+    if (/^#[0-9a-fA-F]{6}$/.test(b.color || '')) x.color = b.color;
+    if (typeof b.outline === 'boolean') x.outline = b.outline;
+    await savePrefs(c, p);
+    return c.json(await stkOut(c, x));
+  });
+  app.delete('/stickers/:id', auth(), async (c) => {
+    const p = await readPrefs(c);
+    p.stickers = (p.stickers || []).filter((s) => s.id !== c.req.param('id'));
+    await savePrefs(c, p);
+    return c.json({ ok: true });
+  });
+
   // الظهور: متصل الآن وآخر ظهور، مع احترام خصوصية الطرفين
   async function presenceOf(c, targetId) {
     const rows = (await c.env.DB.prepare('SELECT id, privacy, last_seen_at FROM users WHERE id IN (?, ?)').bind(targetId, c.get('user').id).all()).results;
@@ -92,7 +138,7 @@ export function registerChatPlus(app, coach, d) {
   d.callAllowed = callAllowed;
   app.post('/calls', auth('member'), async (c) => {
     const u = c.get('user');
-    if (!(await callAllowed(c.env, u.id))) return err(c, 403, 'calls_off', 'الاتصال المباشر مقفول حالياً، تقدر تطلب موعد مكالمة من المدرب');
+    if (!(await callAllowed(c.env, u.id))) return err(c, 403, 'calls_off', 'الاتصال المباشر متوقف حالياً، ويمكنك طلب موعد مكالمة من المدرب');
     if (!(await canMemberWrite(c.env, u.id))) return err(c, 403, 'subscription_ended', 'انتهى اشتراكك');
     if (!(await rateLimit(c.env, `call:${u.id}`, 20, 3600000))) return err(c, 429, 'rate_limited', 'حاولت الاتصال كثيراً، انتظر قليلاً');
     const b = await c.req.json().catch(() => ({}));
@@ -100,8 +146,8 @@ export function registerChatPlus(app, coach, d) {
     const { results: open } = await c.env.DB.prepare(`SELECT * FROM calls WHERE status IN ('ringing', 'answered') AND created_at > ?`).bind(now() - 6 * 3600000).all();
     for (const o of open) {
       const st = callOut(o).status;
-      if (o.member_id !== u.id && st === 'answered') return err(c, 409, 'busy', 'المدرب بمكالمة ثانية حالياً، جرّب بعد شوية');
-      if (o.member_id !== u.id && st === 'ringing') return err(c, 409, 'busy', 'المدرب مشغول حالياً، جرّب بعد شوية');
+      if (o.member_id !== u.id && st === 'answered') return err(c, 409, 'busy', 'المدرب في مكالمة أخرى حالياً، حاول بعد قليل');
+      if (o.member_id !== u.id && st === 'ringing') return err(c, 409, 'busy', 'المدرب مشغول حالياً، حاول بعد قليل');
       await finishCall(c.env, o, st === 'answered' ? 'ended' : 'missed');
     }
     const t = now();

@@ -27,7 +27,7 @@ export function setLangValue(l: Lang) {
 }
 setLangValue(lang);
 
-// tr('باقي {0} يوم', 5) → "5 days left"
+// tr('متبقٍّ {0} يوم', 5) → "5 days left"
 export function tr(src: string, ...args: (string | number | null | undefined)[]): string {
   const s = (lang === 'ar' ? src : DICTS[lang][src]) || src;
   return args.length ? s.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)] ?? '')) : s;

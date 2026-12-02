@@ -25,7 +25,7 @@ export default function PeopleList() {
     <View style={{ flex: 1, backgroundColor: colors.card }}>
       <FHeader title={tr(TITLE[kind] || '')} />
       {!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
-        <FlatList data={items} keyExtractor={(u) => u.id!} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 30 }}>{hidden ? tr('صاحب الحساب مخفي هاي القائمة') : tr('ماكو أحد')}</T>}
+        <FlatList data={items} keyExtractor={(u) => u.id!} ListEmptyComponent={<T color={colors.muted} style={{ textAlign: 'center', padding: 30 }}>{hidden ? tr('أخفى صاحب الحساب هذه القائمة') : tr('لا أحد')}</T>}
           renderItem={({ item }) => (
             <Pressable onPress={() => router.push({ pathname: '/forum/user/[id]', params: { id: item.id! } })} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 16, backgroundColor: pressed ? colors.pressed : 'transparent' })}>
               <FAvatar a={item} size={46} />

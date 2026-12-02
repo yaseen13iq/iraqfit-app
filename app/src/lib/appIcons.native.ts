@@ -8,7 +8,7 @@ export function appIcons() {
     supported: !!supportsAlternateIcons,
     set: async (name: string | null) => {
       try { await setAlternateAppIcon(name); return true; }
-      catch (e: any) { notice(tr('ما تغيّرت الأيقونة'), e?.message || ''); return false; }
+      catch (e: any) { notice(tr('تعذّر تغيير الأيقونة'), e?.message || ''); return false; }
     }
   };
 }

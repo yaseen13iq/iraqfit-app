@@ -63,12 +63,12 @@ function Reel({ reel, active, height, width, muted, onMute, onChange, onRemoved,
     setTimeout(() => { if (lastTap.current === t) setPaused((p) => !p); }, 290);
   };
   const share = async () => { try { await Share.share({ message: `${reel.caption ? reel.caption + '\n' : ''}${reel.shareUrl}`, url: reel.shareUrl }); } catch {} };
-  const copy = async () => { await Clipboard.setStringAsync(reel.shareUrl); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); notice(tr('انتسخ الرابط ✓')); };
+  const copy = async () => { await Clipboard.setStringAsync(reel.shareUrl); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); notice(tr('تم نسخ الرابط ✓')); };
   const items: SheetItem[] = [
     { label: tr('نسخ الرابط'), icon: 'link-outline', onPress: copy },
     ...(reel.mine ? [
       { label: reel.commentsLocked ? tr('فتح التعليقات') : tr('قفل التعليقات'), icon: 'lock-closed-outline', onPress: async () => { await fapi(`/reels/${reel.id}`, { method: 'PATCH', body: { commentsLocked: !reel.commentsLocked } }).catch(() => {}); onChange({ ...reel, commentsLocked: !reel.commentsLocked }); } },
-      { label: tr('حذف الومضة'), icon: 'trash-outline', danger: true, onPress: async () => { if (!(await confirm(tr('حذف الومضة؟'), '', tr('حذف'), true))) return; try { await fapi(`/reels/${reel.id}`, { method: 'DELETE' }); onRemoved(reel.id); } catch (e: any) { notice(tr('ما انحذفت'), e.message); } } }
+      { label: tr('حذف الومضة'), icon: 'trash-outline', danger: true, onPress: async () => { if (!(await confirm(tr('حذف الومضة؟'), '', tr('حذف'), true))) return; try { await fapi(`/reels/${reel.id}`, { method: 'DELETE' }); onRemoved(reel.id); } catch (e: any) { notice(tr('تعذّر الحذف'), e.message); } } }
     ] : [{ label: tr('إبلاغ'), icon: 'flag-outline', danger: true, onPress: () => setReport({ type: 'reel', id: reel.id }) }])
   ];
   return (
@@ -123,7 +123,7 @@ export function ReelsFeed({ embedded, startId }: { embedded?: boolean; startId?:
       let list = r.items;
       if (startId && !list.some((x) => x.id === startId)) { try { list = [await fapi<FReel>(`/reels/${startId}`), ...list]; } catch {} }
       setItems(list); setNext(r.next);
-    } catch (e: any) { setItems([]); notice(tr('ما قدرنا نحمّل'), e.message); }
+    } catch (e: any) { setItems([]); notice(tr('تعذّر التحميل'), e.message); }
   }, [startId]);
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
   useFocusEffect(useCallback(() => { const t = setTimeout(() => setFocused(true), 0); return () => { clearTimeout(t); setFocused(false); }; }, []));
@@ -139,7 +139,7 @@ export function ReelsFeed({ embedded, startId }: { embedded?: boolean; startId?:
       {!items || !h ? <ActivityIndicator color="#fff" style={{ marginTop: 60 }} /> : !items.length ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 30 }}>
           <Ionicons name="film-outline" size={54} color="#555" />
-          <T w="semibold" size={17} color="#fff">{tr('ماكو ومضات بعد')}</T>
+          <T w="semibold" size={17} color="#fff">{tr('لا توجد ومضات بعد')}</T>
           <T size={14} color="#999" style={{ textAlign: 'center' }}>{tr('انشر أول ومضة: فيديو قصير لتمرينك أو تقدّمك')}</T>
         </View>
       ) : (

@@ -36,15 +36,15 @@ export default function CoachLogin() {
         <View style={{ marginTop: 24, gap: 14 }}>
           <LogoMark size={52} />
           <T w="bold" size={30} style={{ lineHeight: 42 }}>{tr('دخول المدرب')}</T>
-          <T size={15} color={colors.muted}>{tr('هذا الدخول خاص بحساب المدرب. المشترك يدخل بكود الدعوة.')}</T>
+          <T size={15} color={colors.muted}>{tr('هذا الدخول خاص بحساب المدرب. يدخل المشترك بكود الدعوة.')}</T>
         </View>
         <View style={{ marginTop: 28, gap: 10 }}>
-          <T w="semibold" size={13} color={colors.label}>{tr('كلمة السر')}</T>
+          <T w="semibold" size={13} color={colors.label}>{tr('كلمة المرور')}</T>
           <View style={{ height: 60, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : 'transparent', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 8 }}>
             <TextInput value={pw} onChangeText={(v) => { setPw(v); setError(null); }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false}
-              autoComplete="password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" accessibilityLabel={tr('كلمة السر')}
+              autoComplete="password" textContentType="password" onSubmitEditing={submit} returnKeyType="go" accessibilityLabel={tr('كلمة المرور')}
               style={[inputStyle, { flex: 1, fontSize: 18, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }]} />
-            <Pressable onPress={() => setShow((v) => !v)} accessibilityLabel={show ? tr('إخفاء كلمة السر') : tr('إظهار كلمة السر')} hitSlop={10}>
+            <Pressable onPress={() => setShow((v) => !v)} accessibilityLabel={show ? tr('إخفاء كلمة المرور') : tr('إظهار كلمة المرور')} hitSlop={10}>
               <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
             </Pressable>
           </View>

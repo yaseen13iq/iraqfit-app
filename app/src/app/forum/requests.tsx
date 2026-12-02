@@ -42,7 +42,7 @@ export default function Requests() {
       {!data ? <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} /> : (
         <ScrollView>
           <T w="semibold" size={13} color={colors.muted} style={{ padding: 14, paddingBottom: 0 }}>{tr('الطلبات الواصلة')}</T>
-          {data.received.length ? data.received.map((r) => <Row key={r.user.id!} r={r} />) : <T color={colors.muted} style={{ padding: 14 }}>{tr('ماكو طلبات')}</T>}
+          {data.received.length ? data.received.map((r) => <Row key={r.user.id!} r={r} />) : <T color={colors.muted} style={{ padding: 14 }}>{tr('لا توجد طلبات')}</T>}
           {data.sent.length ? <T w="semibold" size={13} color={colors.muted} style={{ padding: 14, paddingBottom: 0 }}>{tr('الطلبات المرسلة')}</T> : null}
           {data.sent.map((r) => <Row key={r.user.id!} r={r} sent />)}
         </ScrollView>

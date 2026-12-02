@@ -62,7 +62,7 @@ export default function AddMember() {
           <View style={{ gap: 10 }}>
             <T w="semibold" size={13} color={colors.label}>{tr('بداية الاشتراك')}</T>
             <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 14, padding: 4 }}>
-              {([['today', tr('يبدأ اليوم')], ['existing', tr('مشترك حالي (عنده أيام باقية)')]] as const).map(([k, l]) => (
+              {([['today', tr('يبدأ اليوم')], ['existing', tr('مشترك حالي (لديه أيام متبقية)')]] as const).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setStarted(k)} style={{ flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: started === k ? colors.card : 'transparent', paddingHorizontal: 6 }}>
                   <T w="semibold" size={13} color={started === k ? colors.text : colors.muted} style={{ textAlign: 'center' }}>{l}</T>
                 </Pressable>
@@ -70,7 +70,7 @@ export default function AddMember() {
             </View>
             {started === 'existing' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <T size={15}>{tr('باقي له')}</T>
+                <T size={15}>{tr('المتبقي له')}</T>
                 <View style={{ flex: 1 }}>
                   <MemberDays value={daysLeft} onChange={setDaysLeft} />
                 </View>

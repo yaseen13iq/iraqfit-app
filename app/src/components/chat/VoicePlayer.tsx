@@ -84,7 +84,7 @@ export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: str
   const showTime = status.playing || (status.currentTime && status.currentTime < total) ? status.currentTime : total;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 236, direction: 'ltr' }}>
-      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? tr('إيقاف البصمة') : tr('تشغيل البصمة')}
+      <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? tr('إيقاف الرسالة الصوتية') : tr('تشغيل الرسالة الصوتية')}
         style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: mine ? '#FFFFFF' : colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
         <Ionicons name={status.playing ? 'pause' : 'play'} size={20} color={mine ? colors.accent : '#fff'} style={{ marginLeft: status.playing ? 0 : 2 }} />
       </Pressable>

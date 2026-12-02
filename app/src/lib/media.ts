@@ -60,3 +60,9 @@ export function videoThumb(url?: string, key?: string): Promise<string | null> {
   }
   return p;
 }
+
+// صورة غلاف من فيديو محلي (قبل الرفع)
+export async function localThumb(uri: string): Promise<string | null> {
+  if (Platform.OS === 'web') return null;
+  try { return (await VideoThumbnails.getThumbnailAsync(uri, { time: 500, quality: 0.7 })).uri; } catch { return null; }
+}

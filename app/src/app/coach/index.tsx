@@ -48,15 +48,15 @@ export default function Inbox() {
   const conv = async (i: InboxItem, body: any, local: Partial<InboxItem>) => {
     patchLocal(i.id, local);
     try { await api(`/coach/members/${i.id}/conversation`, { method: 'PATCH', body }); load(); }
-    catch (e: any) { notice(tr('ما تغيّر'), e.message); load(); }
+    catch (e: any) { notice(tr('لم يتغيّر'), e.message); load(); }
   };
   const actions = {
     pin: (i: InboxItem) => conv(i, { pinned: !i.pinned }, { pinned: !i.pinned }),
     mute: (i: InboxItem) => (i.muted ? conv(i, { mutedUntil: null }, { muted: false, mutedUntil: null }) : setMuting(i)),
     remove: async (i: InboxItem) => {
-      if (!(await confirm(tr('مسح المحادثة من عندك؟'), tr('راح تنمسح رسائل {0} من عندك فقط، وتبقى عنده. المشترك ما ينحذف.', i.name), tr('مسح'), true))) return;
+      if (!(await confirm(tr('مسح المحادثة لديك؟'), tr('ستُمسح رسائل {0} لديك فقط، وتبقى لديه. لن يُحذف المشترك.', i.name), tr('مسح'), true))) return;
       patchLocal(i.id, { preview: null, lastMessageAt: null, unread: 0 });
-      try { await api(`/coach/members/${i.id}/conversation`, { method: 'DELETE' }); load(); } catch (e: any) { notice(tr('ما انمسحت'), e.message); load(); }
+      try { await api(`/coach/members/${i.id}/conversation`, { method: 'DELETE' }); load(); } catch (e: any) { notice(tr('تعذّر المسح'), e.message); load(); }
     },
     peek: (i: InboxItem) => setPeek(i)
   };
@@ -108,10 +108,10 @@ export default function Inbox() {
             </ScrollView>
           </View>
         }
-        ListEmptyComponent={!data ? (error ? <Empty title={tr('ما قدرنا نحمّل الرسائل')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
+        ListEmptyComponent={!data ? (error ? <Empty title={tr('تعذّر تحميل الرسائل')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (
           data.counts.all === 0
-            ? <Empty title={tr('ما عندك مشتركين بعد')} body={tr('اضغط زر الإضافة فوق، وأرسل للمشترك كود الدعوة حتى يدخل.')} />
-            : <Empty title={filter === 'needsReply' && !q ? tr('كل الرسائل مردود عليها') : tr('ما في نتائج')} body={filter === 'needsReply' && !q ? tr('عاشت إيدك، ماكو أحد ينتظر رد.') : undefined} />
+            ? <Empty title={tr('لا يوجد لديك مشتركون بعد')} body={tr('اضغط زر الإضافة في الأعلى، وأرسل للمشترك كود الدعوة ليتمكّن من الدخول.')} />
+            : <Empty title={filter === 'needsReply' && !q ? tr('كل الرسائل مردود عليها') : tr('لا توجد نتائج')} body={filter === 'needsReply' && !q ? tr('أحسنت، لا أحد ينتظر رداً.') : undefined} />
         )}
         contentContainerStyle={{ paddingBottom: 20 }}
       />

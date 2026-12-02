@@ -70,8 +70,8 @@ export default function WallpaperScreen() {
         <View style={{ height: 230, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.line }}>
           <WallArt wall={current} photo={device.wallPhoto} blur={device.wallBlur} scheme={scheme} idSuffix="pv" />
           <View style={{ flex: 1, justifyContent: 'flex-end', padding: 12, gap: 6 }}>
-            <Bubble text={tr('صباح الخير كابتن 💪')} walled={current.kind !== 'none'} />
-            <Bubble mine text={tr('صباح النور، شلون التمرين اليوم؟')} walled={current.kind !== 'none'} />
+            <Bubble text={tr('صباح الخير يا كابتن 💪')} walled={current.kind !== 'none'} />
+            <Bubble mine text={tr('صباح النور، كيف كان التمرين اليوم؟')} walled={current.kind !== 'none'} />
           </View>
         </View>
 
@@ -79,14 +79,14 @@ export default function WallpaperScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.line, opacity: current.kind === 'photo' ? 1 : 0.45 }}>
             <View style={{ flex: 1 }}>
               <T w="medium" size={16}>{tr('ضبابية')}</T>
-              <T size={13} color={colors.muted}>{tr('للصور فقط، حتى الرسائل تكون أوضح')}</T>
+              <T size={13} color={colors.muted}>{tr('للصور فقط، لتكون الرسائل أوضح')}</T>
             </View>
             <Switch disabled={current.kind !== 'photo'} value={!!device.wallBlur} onValueChange={(v) => setDevice({ wallBlur: v })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('ضبابية')} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
             <View style={{ flex: 1 }}>
               <T w="medium" size={16}>{tr('متحركة')}</T>
-              <T size={13} color={colors.muted}>{tr('تتحرك الخلفية شوية مع ميلان الموبايل')}</T>
+              <T size={13} color={colors.muted}>{tr('تتحرك الخلفية قليلاً مع إمالة الهاتف')}</T>
             </View>
             <Switch value={!!device.wallMotion} onValueChange={(v) => setDevice({ wallMotion: v })} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('متحركة')} />
           </View>

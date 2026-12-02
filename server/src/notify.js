@@ -76,7 +76,7 @@ export function previewKey(m) {
     case 'exercise': return b ? ['تمرين: {0}', b] : ['تمرين'];
     case 'image': return ['صورة'];
     case 'video': return ['فيديو'];
-    case 'audio': return ['بصمة صوتية'];
+    case 'audio': return ['رسالة صوتية'];
     case 'call': return ['مكالمة'];
     case 'location': return ['الموقع'];
     case 'survey': return ['استبيان'];

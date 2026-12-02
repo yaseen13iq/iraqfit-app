@@ -61,8 +61,8 @@ export function ReportSheet({ target, onClose }: { target: { type: string; id: s
       await fapi('/reports', { method: 'POST', body: { targetType: target.type, targetId: target.id, reason, note } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       close();
-      notice(tr('شكراً على البلاغ'), tr('فريق عراق فيت راح يراجعه بأسرع وقت. هويتك ما تبين لصاحب المحتوى.'));
-    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
+      notice(tr('شكراً على البلاغ'), tr('سيراجعه فريق عراق فيت بأسرع وقت. لن تظهر هويتك لصاحب المحتوى.'));
+    } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }
   };
   return (
     <Modal visible={!!target} transparent animationType="slide" onRequestClose={close}>
@@ -70,7 +70,7 @@ export function ReportSheet({ target, onClose }: { target: { type: string; id: s
       <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16, paddingBottom: insets.bottom + 16, gap: 12 }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
         <T w="bold" size={19} style={{ textAlign: 'center' }}>{tr('إبلاغ')}</T>
-        <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('ليش تبلّغ عن هذا؟')}</T>
+        <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('ما سبب الإبلاغ؟')}</T>
         <View style={{ backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden' }}>
           {reasons.map((r, i) => (
             <Pressable key={r} onPress={() => setReason(r)} accessibilityRole="radio" accessibilityState={{ selected: reason === r }}

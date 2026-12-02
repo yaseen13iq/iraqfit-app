@@ -125,7 +125,7 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
               contentContainerStyle={{ paddingBottom: 90, paddingHorizontal: 1 }}
               ListHeaderComponent={perm === 'limited' ? (
                 <Pressable onPress={() => MediaLibrary.presentPermissionsPickerAsync().then(load).catch(() => Linking.openSettings())} style={{ padding: 10, marginHorizontal: 8, marginBottom: 6, borderRadius: 12, backgroundColor: colors.accentSoft }}>
-                  <T size={13} color={colors.accent}>{tr('سمحت بصور محددة فقط. اضغط هنا لاختيار صور أكثر')}</T>
+                  <T size={13} color={colors.accent}>{tr('سمحت بالوصول إلى صور محددة فقط. اضغط هنا لاختيار المزيد')}</T>
                 </Pressable>
               ) : undefined}
               renderItem={({ item }) => {
@@ -164,7 +164,7 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
                 <BigAction icon="images" label={tr('الألبوم')} onPress={() => fromSystem(false)} />
                 <BigAction icon="camera" label={tr('الكاميرا')} onPress={() => fromSystem(true)} />
               </View>
-              {native ? <Pressable onPress={() => Linking.openSettings()}><T size={13} color={colors.accent}>{tr('اسمح بالوصول للصور من الإعدادات حتى تظهر هنا')}</T></Pressable> : null}
+              {native ? <Pressable onPress={() => Linking.openSettings()}><T size={13} color={colors.accent}>{tr('اسمح بالوصول إلى الصور من الإعدادات لتظهر هنا')}</T></Pressable> : null}
             </View>
           )}
         </View>

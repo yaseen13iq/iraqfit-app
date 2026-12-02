@@ -45,7 +45,7 @@ export default function DmThread() {
       else if (r.items.length) setItems((x) => [...(x || []).filter((m) => !m.pending && !r.items.some((n) => n.id === m.id)), ...r.items]);
       const mx = r.items.length ? r.items[r.items.length - 1].createdAt : 0;
       if (mx > last.current) last.current = mx;
-    } catch (e: any) { if (!items) { notice(tr('ما انفتحت المحادثة'), e.message); router.back(); } }
+    } catch (e: any) { if (!items) { notice(tr('تعذّر فتح المحادثة'), e.message); router.back(); } }
   }, [id, items]);
   const loadRef = useRef(load);
   useEffect(() => { loadRef.current = load; }, [load]);
@@ -64,7 +64,7 @@ export default function DmThread() {
       setItems((x) => (x || []).map((y) => (y.id === tmp.id ? m : y)));
       if (m.createdAt > last.current) last.current = m.createdAt;
       Haptics.selectionAsync().catch(() => {});
-    } catch (e: any) { setItems((x) => (x || []).filter((y) => y.id !== tmp.id)); notice(tr('ما انرسلت'), e.message); }
+    } catch (e: any) { setItems((x) => (x || []).filter((y) => y.id !== tmp.id)); notice(tr('تعذّر الإرسال'), e.message); }
   };
   const sendText = () => { const b = text.trim(); if (!b) return; setText(''); send(b); };
   const sendImage = async () => {
@@ -75,8 +75,8 @@ export default function DmThread() {
     try { const up = await forumUpload('dm', a.uri, a.mimeType || 'image/jpeg'); await send('', { key: up.key, width: a.width, height: a.height }, a.uri); } catch (e: any) { notice(tr('فشل الرفع'), e.message); } finally { setSending(false); }
   };
   const remove = async (m: Msg) => {
-    if (!(await confirm(tr('حذف الرسالة؟'), tr('تنحذف عند الطرفين.'), tr('حذف'), true))) return;
-    try { await fapi(`/dms/messages/${m.id}`, { method: 'DELETE' }); setItems((x) => (x || []).map((y) => (y.id === m.id ? { ...y, deleted: true, body: '', mediaUrl: undefined } : y))); } catch (e: any) { notice(tr('ما انحذفت'), e.message); }
+    if (!(await confirm(tr('حذف الرسالة؟'), tr('ستُحذف لدى الطرفين.'), tr('حذف'), true))) return;
+    try { await fapi(`/dms/messages/${m.id}`, { method: 'DELETE' }); setItems((x) => (x || []).map((y) => (y.id === m.id ? { ...y, deleted: true, body: '', mediaUrl: undefined } : y))); } catch (e: any) { notice(tr('تعذّر الحذف'), e.message); }
   };
   const data = [...(items || [])].reverse();
   const lastMine = (items || []).filter((m) => m.sender === me?.id && !m.pending).slice(-1)[0];
@@ -98,7 +98,7 @@ export default function DmThread() {
             <View style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>
               <FAvatar a={user} size={80} />
               <FName a={user} size={17} />
-              <T size={13} color={colors.muted}>{tr('رسائل المجتمع مستقلة عن محادثتك مع الكابتن')}</T>
+              <T size={13} color={colors.muted}>{tr('رسائل المجتمع مستقلة عن محادثتك مع المدرب')}</T>
             </View>
           ) : undefined}
           renderItem={({ item, index }) => {
@@ -107,17 +107,17 @@ export default function DmThread() {
             const tail = !next || next.sender !== item.sender;
             return (
               <View style={{ alignItems: mine ? 'flex-start' : 'flex-end', marginBottom: tail ? 6 : 0 }}>
-                {item.storyId ? <T size={11} color={colors.muted} style={{ marginHorizontal: 8, marginBottom: 2 }}>{mine ? tr('رديت على قصته') : tr('ردّ على قصتك')}</T> : null}
+                {item.storyId ? <T size={11} color={colors.muted} style={{ marginHorizontal: 8, marginBottom: 2 }}>{mine ? tr('رددت على قصته') : tr('ردّ على قصتك')}</T> : null}
                 <Pressable onLongPress={() => !item.deleted && !item.pending && setSel(item)} delayLongPress={300}
                   style={{ maxWidth: '80%', backgroundColor: item.deleted ? 'transparent' : mine ? colors.accent : colors.card, borderWidth: item.deleted ? 1 : 0, borderColor: colors.line, borderRadius: 20, borderBottomLeftRadius: mine && tail ? 6 : 20, borderBottomRightRadius: !mine && tail ? 6 : 20, padding: item.mediaUrl ? 4 : 0, opacity: item.pending ? 0.6 : 1, overflow: 'hidden' }}>
-                  {item.deleted ? <T size={14} color={colors.muted} style={{ padding: 10, fontStyle: 'italic' }}>{tr('انحذفت الرسالة')}</T> : (
+                  {item.deleted ? <T size={14} color={colors.muted} style={{ padding: 10, fontStyle: 'italic' }}>{tr('حُذفت الرسالة')}</T> : (
                     <>
                       {item.mediaUrl ? <Image source={{ uri: item.mediaUrl }} style={{ width: 220, height: item.media?.width && item.media.height ? Math.min(320, 220 * (item.media.height / item.media.width)) : 220, borderRadius: 16 }} contentFit="cover" /> : null}
                       {item.body ? <T size={16} color={mine ? '#fff' : colors.text} style={{ paddingHorizontal: 13, paddingVertical: 8, lineHeight: 23 }}>{item.body}</T> : null}
                     </>
                   )}
                 </Pressable>
-                {tail ? <T size={11} color={colors.faint} style={{ marginHorizontal: 8, marginTop: 2 }}>{time(item.createdAt)}{mine && lastMine?.id === item.id && readAt >= item.createdAt ? ' · ' + tr('شافها') : ''}</T> : null}
+                {tail ? <T size={11} color={colors.faint} style={{ marginHorizontal: 8, marginTop: 2 }}>{time(item.createdAt)}{mine && lastMine?.id === item.id && readAt >= item.createdAt ? ' · ' + tr('شوهدت') : ''}</T> : null}
               </View>
             );
           }} />

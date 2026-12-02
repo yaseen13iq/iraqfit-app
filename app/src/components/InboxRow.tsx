@@ -53,7 +53,7 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flag = item.flags[0];
-  const flagText = flag ? (flag.type === 'expiring' ? (flag.days === 0 ? tr('ينتهي اليوم') : tr('ينتهي بعد {0} يوم', arNum(flag.days || 0))) : flag.type === 'expired' ? tr('الاشتراك منتهي') : tr('ساكت من {0} أيام', arNum(flag.days || 0))) : null;
+  const flagText = flag ? (flag.type === 'expiring' ? (flag.days === 0 ? tr('ينتهي اليوم') : tr('ينتهي بعد {0} يوم', arNum(flag.days || 0))) : flag.type === 'expired' ? tr('الاشتراك منتهي') : tr('لا تواصل منذ {0} أيام', arNum(flag.days || 0))) : null;
   const flagColor = flag?.type === 'expired' ? colors.danger : flag?.type === 'expiring' ? colors.warn : colors.muted;
   const act = (fn: (i: InboxItem) => void) => () => { settle(0); setTimeout(() => fn(item), 150); };
 

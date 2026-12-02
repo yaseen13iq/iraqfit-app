@@ -59,9 +59,9 @@ export function ChatPeek({ item, onClose, onPin, onMute, onRemove }: { item: Inb
           </Pressable>
           <View style={{ backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', marginTop: -0.5 }}>
             <Act icon="chatbubble-outline" label={tr('فتح المحادثة')} onPress={go(() => router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } }))} />
-            <Act mci={item.pinned ? 'pin-off-outline' : 'pin-outline'} label={item.pinned ? tr('إلغاء التثبيت') : tr('تثبيت فوق')} onPress={go(onPin)} />
+            <Act mci={item.pinned ? 'pin-off-outline' : 'pin-outline'} label={item.pinned ? tr('إلغاء التثبيت') : tr('تثبيت في الأعلى')} onPress={go(onPin)} />
             <Act icon={item.muted ? 'notifications-outline' : 'notifications-off-outline'} label={item.muted ? tr('إلغاء الكتم') : tr('كتم الإشعارات')} onPress={go(onMute)} />
-            <Act icon="trash-outline" label={tr('مسح المحادثة من عندي')} danger onPress={go(onRemove)} />
+            <Act icon="trash-outline" label={tr('مسح المحادثة لديّ')} danger onPress={go(onRemove)} />
           </View>
         </Animated.View>
       </Pressable>

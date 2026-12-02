@@ -43,14 +43,14 @@ export function MemberForm({ value, onChange }: { value: MemberFields; onChange:
       <Field label={tr('الاسم *')} value={value.name} onChange={set('name')} placeholder={tr('مثال: علي حسين')} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Field label={tr('إنستغرام')} value={value.instagram} onChange={set('instagram')} placeholder="username" ltr />
-        <Field label={tr('الموبايل')} value={value.phone} onChange={set('phone')} placeholder="07xx" keyboard="phone-pad" ltr />
+        <Field label={tr('رقم الهاتف')} value={value.phone} onChange={set('phone')} placeholder="07xx" keyboard="phone-pad" ltr />
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Field label={tr('المدينة')} value={value.city} onChange={set('city')} placeholder={tr('بغداد')} />
         <Field label={tr('العمر')} value={value.age} onChange={set('age')} keyboard="number-pad" />
         <Field label={tr('الوزن (كغم)')} value={value.startWeight} onChange={set('startWeight')} keyboard="decimal-pad" />
       </View>
-      <Field label={tr('الهدف')} value={value.goal} onChange={set('goal')} placeholder={tr('مثال: ينزل 10 كيلو قبل الصيف')} />
+      <Field label={tr('الهدف')} value={value.goal} onChange={set('goal')} placeholder={tr('مثال: خسارة 10 كغم قبل الصيف')} />
       <View style={{ gap: 8 }}>
         <T w="semibold" size={13} color={colors.label}>{tr('التصنيف')}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

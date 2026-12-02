@@ -76,7 +76,7 @@ export function registerFeatures(app, coach, h) {
   async function saveAvatar(c, userId) {
     const ct = (c.req.header('content-type') || '').split(';')[0].trim().toLowerCase();
     if (!IMAGE_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'اختر صورة');
-    if (Number(c.req.header('content-length') || 0) > 10 * 1024 * 1024) return err(c, 413, 'too_large', 'الصورة أكبر من 10 ميغا');
+    if (Number(c.req.header('content-length') || 0) > 10 * 1024 * 1024) return err(c, 413, 'too_large', 'حجم الصورة أكبر من 10 ميغابايت');
     const key = `m/${userId}/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
     if (!obj || !obj.size) return err(c, 400, 'empty', 'الصورة فارغة');
@@ -115,7 +115,7 @@ export function registerFeatures(app, coach, h) {
     const at = Number(b.at);
     if (!(at > now() && at < now() + 60 * DAY)) return err(c, 400, 'bad_time', 'اختر وقتاً قادماً');
     const pending = await c.env.DB.prepare(`SELECT count(*) AS n FROM appointments WHERE member_id = ? AND status = 'requested'`).bind(u.id).first();
-    if (pending.n >= 2) return err(c, 409, 'too_many', 'عندك طلب موعد ينتظر رد المدرب');
+    if (pending.n >= 2) return err(c, 409, 'too_many', 'لديك طلب موعد بانتظار رد المدرب');
     const a = { id: newId(), member_id: u.id, at, kind: b.kind === 'audio' ? 'audio' : 'video', note: clip(b.note, 300), status: 'requested', requested_by: u.id, created_at: now() };
     await c.env.DB.prepare('INSERT INTO appointments (id, member_id, at, kind, note, status, requested_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(a.id, a.member_id, a.at, a.kind, a.note, a.status, a.requested_by, a.created_at).run();
     const out = apptOut(a, u.name);
@@ -191,7 +191,7 @@ export function registerFeatures(app, coach, h) {
   app.get('/checkins', auth('member'), async (c) => c.json(await listCheckins(c, c.get('user').id)));
   app.post('/checkins', auth('member'), async (c) => {
     const u = c.get('user');
-    if (!(await rateLimit(c.env, `checkin:${u.id}`, 20, DAY))) return err(c, 429, 'rate_limited', 'سجّلت كثير اليوم');
+    if (!(await rateLimit(c.env, `checkin:${u.id}`, 20, DAY))) return err(c, 429, 'rate_limited', 'سجّلت كثيراً اليوم');
     const r = await addCheckin(c, u.id, u.id, await c.req.json().catch(() => ({})));
     if (r.error) return err(c, ...r.error);
     // تظهر للمدرب بالمحادثة كبطاقة
@@ -386,7 +386,7 @@ export function registerFeatures(app, coach, h) {
     if (!IMAGE_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'اختر صورة');
     const key = `x/${newId()}`;
     const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
-    if (!obj || !obj.size || obj.size > 10 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الصورة أكبر من 10 ميغا'); }
+    if (!obj || !obj.size || obj.size > 10 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'حجم الصورة أكبر من 10 ميغابايت'); }
     if (e.cover_key) await c.env.MEDIA.delete(e.cover_key);
     await c.env.DB.prepare('UPDATE exercises SET cover_key = ?, updated_at = ? WHERE id = ?').bind(key, now(), e.id).run();
     return c.json({ coverUrl: await sign(c, key) });
@@ -397,8 +397,8 @@ export function registerFeatures(app, coach, h) {
     const b = await c.req.json().catch(() => ({}));
     const ct = String(b.contentType || '').toLowerCase();
     const size = Number(b.size);
-    if (!VIDEO_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'الفيديو لازم يكون MP4 أو MOV');
-    if (!(size > 0 && size <= MAX_VIDEO)) return err(c, 413, 'too_large', 'الفيديو أكبر من 1 قيقا');
+    if (!VIDEO_TYPES.includes(ct)) return err(c, 415, 'bad_type', 'يجب أن يكون الفيديو بصيغة MP4 أو MOV');
+    if (!(size > 0 && size <= MAX_VIDEO)) return err(c, 413, 'too_large', 'حجم الفيديو أكبر من 1 غيغابايت');
     const key = `x/${newId()}`;
     const mp = await c.env.MEDIA.createMultipartUpload(key, { httpMetadata: { contentType: ct } });
     const id = newId();
@@ -551,7 +551,7 @@ export function registerFeatures(app, coach, h) {
       else if (q.type === 'choice' && q.options.includes(v)) answers[q.id] = v;
       else if (q.type === 'text' && clip(v, 1000)) answers[q.id] = clip(v, 1000);
     }
-    if (!Object.keys(answers).length) return err(c, 400, 'empty', 'جاوب على سؤال واحد على الأقل');
+    if (!Object.keys(answers).length) return err(c, 400, 'empty', 'أجب عن سؤال واحد على الأقل');
     await c.env.DB.prepare(`INSERT INTO survey_responses (survey_id, member_id, answers, created_at) VALUES (?, ?, ?, ?)
       ON CONFLICT(survey_id, member_id) DO UPDATE SET answers = excluded.answers, created_at = excluded.created_at`).bind(s.id, u.id, JSON.stringify(answers), now()).run();
     c.executionCtx.waitUntil(hubPush(c.env, COACH_ID, { type: 'survey.response', surveyId: s.id, memberId: u.id }));
@@ -622,19 +622,19 @@ export function registerFeatures(app, coach, h) {
       const sub = pickSub(subs.get(u.id), t);
       const st = subStatus(sub, t);
       const active = st.state === 'active';
-      if (u.unread > 0 && u.last_sender !== COACH_ID) sections.needsReply.push(await card(u, u.unread === 1 ? 'رسالة وحدة' : `${u.unread} رسائل`, u.last_message_at, { tk: u.unread === 1 ? ['رسالة وحدة'] : ['{0} رسائل', u.unread] }));
+      if (u.unread > 0 && u.last_sender !== COACH_ID) sections.needsReply.push(await card(u, u.unread === 1 ? 'رسالة واحدة' : `${u.unread} رسائل`, u.last_message_at, { tk: u.unread === 1 ? ['رسالة واحدة'] : ['{0} رسائل', u.unread] }));
       if (!u.joined_at) {
-        if (u.invited_at && t - u.invited_at > 2 * DAY) sections.notJoined.push(await card(u, `ما دخل التطبيق من ${days(t - u.invited_at)} أيام`, u.invited_at, { tk: ['ما دخل التطبيق من {0} أيام', days(t - u.invited_at)] }));
+        if (u.invited_at && t - u.invited_at > 2 * DAY) sections.notJoined.push(await card(u, `ما دخل التطبيق من ${days(t - u.invited_at)} أيام`, u.invited_at, { tk: ['لم يدخل التطبيق منذ {0} أيام', days(t - u.invited_at)] }));
         continue;
       }
       if (active) {
         const plan = parsePlan(u.week_plan);
         const since = u.last_workout || u.joined_at;
-        if (isTrainingPlan(plan) && t - since >= 3 * DAY) sections.noWorkout.push(await card(u, u.last_workout ? `آخر تمرين قبل ${days(t - u.last_workout)} أيام` : `ما سجّل أي تمرين من ${days(t - u.joined_at)} أيام`, since, { tk: u.last_workout ? ['آخر تمرين قبل {0} أيام', days(t - u.last_workout)] : ['ما سجّل أي تمرين من {0} أيام', days(t - u.joined_at)] }));
-        if (u.last_sender === COACH_ID && u.last_message_at && t - u.last_message_at > 2 * DAY && (!u.last_member_at || u.last_member_at < u.last_message_at)) sections.waiting.push(await card(u, `ما رد على رسالتك من ${days(t - u.last_message_at)} أيام`, u.last_message_at, { tk: ['ما رد على رسالتك من {0} أيام', days(t - u.last_message_at)] }));
+        if (isTrainingPlan(plan) && t - since >= 3 * DAY) sections.noWorkout.push(await card(u, u.last_workout ? `آخر تمرين قبل ${days(t - u.last_workout)} أيام` : `ما سجّل أي تمرين من ${days(t - u.joined_at)} أيام`, since, { tk: u.last_workout ? ['آخر تمرين قبل {0} أيام', days(t - u.last_workout)] : ['لم يسجّل أي تمرين منذ {0} أيام', days(t - u.joined_at)] }));
+        if (u.last_sender === COACH_ID && u.last_message_at && t - u.last_message_at > 2 * DAY && (!u.last_member_at || u.last_member_at < u.last_message_at)) sections.waiting.push(await card(u, `ما رد على رسالتك من ${days(t - u.last_message_at)} أيام`, u.last_message_at, { tk: ['لم يرد على رسالتك منذ {0} أيام', days(t - u.last_message_at)] }));
         if (st.daysLeft <= 7) sections.expiring.push(await card(u, st.daysLeft <= 0 ? 'ينتهي اليوم' : `ينتهي بعد ${st.daysLeft} يوم`, sub.ends_at, { daysLeft: st.daysLeft, tk: st.daysLeft <= 0 ? ['ينتهي اليوم'] : ['ينتهي بعد {0} يوم', st.daysLeft] }));
         const lastCk = u.last_checkin || u.joined_at;
-        if (t - lastCk > 14 * DAY) sections.noCheckin.push(await card(u, u.last_checkin ? `آخر وزن قبل ${days(t - u.last_checkin)} يوم` : 'ما سجّل وزنه بعد', lastCk, { tk: u.last_checkin ? ['آخر وزن قبل {0} يوم', days(t - u.last_checkin)] : ['ما سجّل وزنه بعد'] }));
+        if (t - lastCk > 14 * DAY) sections.noCheckin.push(await card(u, u.last_checkin ? `آخر وزن قبل ${days(t - u.last_checkin)} يوم` : 'لم يسجّل وزنه بعد', lastCk, { tk: u.last_checkin ? ['آخر وزن قبل {0} يوم', days(t - u.last_checkin)] : ['لم يسجّل وزنه بعد'] }));
       } else if (st.state === 'expired' && sub && t - sub.ends_at < 14 * DAY) {
         sections.expired.push(await card(u, `انتهى قبل ${days(t - sub.ends_at)} يوم`, sub.ends_at, { tk: ['انتهى قبل {0} يوم', days(t - sub.ends_at)] }));
       }
@@ -702,8 +702,8 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
       const st = subStatus(sub, t);
       // تنبيه المشترك قبل انتهاء الاشتراك بـ3 أيام ويوم الانتهاء
       if (slot(11) && st.state === 'active') {
-        if (st.daysLeft === 3 && await once(env, `exp3:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك قرب يخلص', body: 'باقي 3 أيام على نهاية اشتراكك. راسل المدرب للتجديد.', tk: { title: ['اشتراكك قرب يخلص'], body: ['باقي 3 أيام على نهاية اشتراكك. راسل المدرب للتجديد.'] }, data: { type: 'message' } });
-        if (st.daysLeft === 1 && await once(env, `exp1:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك ينتهي باچر', body: 'حتى تبقى المتابعة مستمرة، راسل المدرب للتجديد.', tk: { title: ['اشتراكك ينتهي باچر'], body: ['حتى تبقى المتابعة مستمرة، راسل المدرب للتجديد.'] }, data: { type: 'message' } });
+        if (st.daysLeft === 3 && await once(env, `exp3:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'اشتراكك على وشك الانتهاء', body: 'تبقّى 3 أيام على انتهاء اشتراكك. راسل المدرب للتجديد.', tk: { title: ['اشتراكك على وشك الانتهاء'], body: ['تبقّى 3 أيام على انتهاء اشتراكك. راسل المدرب للتجديد.'] }, data: { type: 'message' } });
+        if (st.daysLeft === 1 && await once(env, `exp1:${sub.id}:${sub.ends_at}`)) await sendPush(env, [u.id], { title: 'ينتهي اشتراكك غداً', body: 'لتستمر المتابعة، راسل المدرب للتجديد.', tk: { title: ['ينتهي اشتراكك غداً'], body: ['لتستمر المتابعة، راسل المدرب للتجديد.'] }, data: { type: 'message' } });
       }
       if (st.state !== 'active') continue;
       const plan = parsePlan(u.week_plan);
@@ -711,12 +711,12 @@ export async function runFeatureCron(env, { finishCall, callOut }) {
       if (slot(18) && plan[weekday] && !plan[weekday].rest && isTrainingPlan(plan)) {
         const since = u.last_workout || u.joined_at;
         if (t - since >= 3 * DAY && await once(env, `neglect:${u.id}:${Math.floor(t / (3 * DAY))}`)) {
-          await sendPush(env, [u.id], { title: 'وينك عن التمرين؟ 💪', body: `اليوم ${plan[weekday].title || 'يوم تمرين'}. خلّي نرجع للالتزام، وسجّل تمرينك بعد ما تخلص.`, tk: { title: ['وينك عن التمرين؟ 💪'], body: ['اليوم {0}. خلّي نرجع للالتزام، وسجّل تمرينك بعد ما تخلص.', plan[weekday].title || { t: 'يوم تمرين' }] }, data: { type: 'schedule' } });
+          await sendPush(env, [u.id], { title: 'أين أنت من التمرين؟ 💪', body: `اليوم ${plan[weekday].title || 'يوم تمرين'}. خلّي نرجع للالتزام، وسجّل تمرينك بعد ما تخلص.`, tk: { title: ['أين أنت من التمرين؟ 💪'], body: ['اليوم {0}. لنعد إلى الالتزام، وسجّل تمرينك بعد الانتهاء منه.', plan[weekday].title || { t: 'يوم تمرين' }] }, data: { type: 'schedule' } });
         }
       }
       // تذكير أسبوعي بتسجيل الوزن (الجمعة الصبح)
       if (slot(10) && weekday === 5 && (!u.last_checkin || t - u.last_checkin > 6 * DAY) && await once(env, `weigh:${u.id}:${today}`)) {
-        await sendPush(env, [u.id], { title: 'وقت الوزن الأسبوعي ⚖️', body: 'سجّل وزنك على الريق من صفحة التقدّم حتى يتابعه المدرب.', tk: { title: ['وقت الوزن الأسبوعي ⚖️'], body: ['سجّل وزنك على الريق من صفحة التقدّم حتى يتابعه المدرب.'] }, data: { type: 'progress' } });
+        await sendPush(env, [u.id], { title: 'وقت الوزن الأسبوعي ⚖️', body: 'سجّل وزنك صباحاً قبل الأكل من صفحة التقدّم ليتابعه المدرب.', tk: { title: ['وقت الوزن الأسبوعي ⚖️'], body: ['سجّل وزنك صباحاً قبل الأكل من صفحة التقدّم ليتابعه المدرب.'] }, data: { type: 'progress' } });
       }
     }
   }

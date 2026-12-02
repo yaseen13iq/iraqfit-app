@@ -1,6 +1,10 @@
 // منطق المحادثة: تحميل الرسائل، الإرسال، الرفع، «يكتب الآن»، و«شوهدت»
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, uploadFile, type Message } from './api';
+import { prepareImage, prepareVideo } from './compress';
+import { localThumb } from './media';
+import { releaseLocal } from './cleanup';
+import { myStickerById } from './stickers';
 import { realtime } from './realtime';
 
 type Mode = 'member' | 'coach';
@@ -103,15 +107,29 @@ export function useChat(mode: Mode, memberId: string) {
       upsert(saved);
       return saved;
     }
+    const custom = o.kind === 'sticker' && o.body?.startsWith('custom:') ? myStickerById(o.body.slice(7)) : undefined;
     const temp: Message = {
-      id: tempId, memberId, senderId: mode === 'member' ? memberId : 'coach', fromCoach: mode === 'coach', kind: o.kind === 'sticker' ? 'text' : o.kind, body: o.kind === 'sticker' ? '' : o.body || '',
-      replyTo: o.replyTo || null, createdAt: Date.now(), mediaUrl: o.uri, media: o.kind === 'sticker' ? { sticker: o.body } : { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height }, pending: true
+      id: tempId, memberId, senderId: mode === 'member' ? memberId : 'coach', fromCoach: mode === 'coach', kind: custom ? 'image' : o.kind === 'sticker' ? 'text' : o.kind, body: o.kind === 'sticker' ? '' : o.body || '',
+      replyTo: o.replyTo || null, createdAt: Date.now(), mediaUrl: custom ? custom.url : o.uri,
+      media: custom ? { sticker: 'custom', caption: custom.caption, color: custom.color, outline: custom.outline } : o.kind === 'sticker' ? { sticker: o.body } : { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height }, pending: true
     };
     upsert(temp);
     try {
       let mediaKey: string | undefined;
-      if (o.uri && o.kind !== 'text') mediaKey = (await uploadFile(uploadPath, o.uri, o.contentType || 'application/octet-stream', o.name)).key;
-      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, body: o.body, mediaKey, duration: o.duration, width: o.width, height: o.height, replyTo: o.replyTo } });
+      let coverKey: string | undefined;
+      if (o.uri && o.kind !== 'text') {
+        let uri = o.uri, type = o.contentType || 'application/octet-stream';
+        // نصغّر الصورة/الفيديو قبل الرفع، وللفيديو نرفع صورة غلاف حتى يبين بسرعة عند الطرف الثاني
+        if (o.kind === 'image') ({ uri, mime: type } = await prepareImage(uri, type));
+        if (o.kind === 'video') {
+          ({ uri, mime: type } = await prepareVideo(uri, type));
+          const cover = await localThumb(uri);
+          if (cover) coverKey = (await uploadFile(uploadPath, cover, 'image/jpeg').catch(() => null))?.key;
+        }
+        mediaKey = (await uploadFile(uploadPath, uri, type, o.name)).key;
+        if (uri !== o.uri) releaseLocal(o.uri);
+      }
+      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, body: o.body, mediaKey, coverKey, duration: o.duration, width: o.width, height: o.height, replyTo: o.replyTo } });
       setMessages((prev) => {
         const withoutTemp = prev.filter((m) => m.id !== tempId && m.id !== saved.id);
         return [...withoutTemp, saved].sort((a, b) => a.createdAt - b.createdAt);

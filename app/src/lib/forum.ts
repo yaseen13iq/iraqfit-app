@@ -60,7 +60,7 @@ export async function forumUpload(purpose: 'post' | 'story' | 'reel' | 'dm' | 'a
   if (t) headers.authorization = `Bearer ${t}`;
   if (token) headers['x-forum-token'] = token;
   let res: Response;
-  try { res = await fetch(`${API_URL}/forum/upload/${purpose}`, { method: 'POST', headers, body: blob }); } catch { throw new ApiError(0, 'offline', tr('فشل الرفع، تأكد من الإنترنت')); }
+  try { res = await fetch(`${API_URL}/forum/upload/${purpose}`, { method: 'POST', headers, body: blob }); } catch { throw new ApiError(0, 'offline', tr('فشل الرفع، تأكد من اتصالك بالإنترنت')); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الملف'));
   releaseLocal(uri);

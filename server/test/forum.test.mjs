@@ -79,7 +79,7 @@ r = await req('POST', `/forum/posts/${post}/like`, { token: B.t, ft: Bt });
 ok(r.data.liked && r.data.likes === 1, 'لايك');
 r = await req('POST', `/forum/posts/${post}/like`, { token: B.t, ft: Bt });
 ok(r.data.likes === 1, 'اللايك ما يتكرر');
-r = await req('POST', `/forum/posts/${post}/comments`, { token: B.t, ft: Bt, body: { body: 'عاشت إيدك' } });
+r = await req('POST', `/forum/posts/${post}/comments`, { token: B.t, ft: Bt, body: { body: 'أحسنت' } });
 const cB = r.data.id;
 r = await req('POST', `/forum/posts/${post}/comments`, { token: C.t, ft: Ct, body: { body: 'تعليق مزعج' } });
 const cC = r.data.id;

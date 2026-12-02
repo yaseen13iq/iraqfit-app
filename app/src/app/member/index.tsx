@@ -74,7 +74,7 @@ export default function MemberHome() {
       await api('/workouts', { method: 'POST', body: {} });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await loadToday();
-    } catch (e: any) { notice(tr('ما انحفظ'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
 
   return (
@@ -96,7 +96,7 @@ export default function MemberHome() {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="semibold" size={17} color="#fff">{me.coach?.name || tr('المدرب')}</T><NameBadge badges={me.coach?.badges} size={16} /></View>
               <T size={13} color={colors.heroMuted}>
-                {me.unread ? tr('{0}{1}', me.unread === 1 ? tr('رسالة جديدة') : me.unread === 2 ? tr('رسالتين جديدة') : arNum(me.unread) + tr(' رسائل جديدة'), last ? ' · ' + fmtRelative(last.at) : '') : me.coach?.online ? tr('متصل الآن') : last ? tr('آخر رسالة ') + fmtRelative(last.at) : tr('ابدأ المحادثة')}
+                {me.unread ? tr('{0}{1}', me.unread === 1 ? tr('رسالة جديدة') : me.unread === 2 ? tr('رسالتان جديدتان') : arNum(me.unread) + tr(' رسائل جديدة'), last ? ' · ' + fmtRelative(last.at) : '') : me.coach?.online ? tr('متصل الآن') : last ? tr('آخر رسالة ') + fmtRelative(last.at) : tr('ابدأ المحادثة')}
               </T>
             </View>
             {me.unread ? <View style={{ minWidth: 26, height: 26, borderRadius: 13, backgroundColor: "#fff", alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T w="bold" size={13} color={colors.hero} style={{ lineHeight: 20 }}>{arNum(me.unread)}</T></View> : null}
@@ -121,7 +121,7 @@ export default function MemberHome() {
             <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="clipboard" size={22} color={colors.accent} /></View>
             <View style={{ flex: 1 }}>
               <T w="semibold" size={15}>{today.survey.title}</T>
-              <T size={13} color={colors.muted}>{tr('المدرب يريد رأيك · دقيقة وحدة')}</T>
+              <T size={13} color={colors.muted}>{tr('المدرب يرغب في رأيك · دقيقة واحدة')}</T>
             </View>
             <Ionicons name={chev.next} size={20} color={colors.faint} />
           </Card>
@@ -182,7 +182,7 @@ export default function MemberHome() {
           </View>
           <View style={{ flex: 1 }}>
             <T w="semibold" size={16}>{today?.lastCheckin?.weight ? tr('{0} كغم', n1(today.lastCheckin.weight)) : tr('سجّل وزنك')}</T>
-            <T size={13} color={weighOld ? colors.warn : colors.muted}>{today?.lastCheckin ? (weighOld ? tr('آخر تسجيل {0} · وقت الوزن الأسبوعي', fmtRelative(today.lastCheckin.at)) : tr('آخر تسجيل {0}', fmtRelative(today.lastCheckin.at))) : tr('حتى يتابع المدرب تقدّمك بالأرقام')}</T>
+            <T size={13} color={weighOld ? colors.warn : colors.muted}>{today?.lastCheckin ? (weighOld ? tr('آخر تسجيل {0} · وقت الوزن الأسبوعي', fmtRelative(today.lastCheckin.at)) : tr('آخر تسجيل {0}', fmtRelative(today.lastCheckin.at))) : tr('ليتابع المدرب تقدّمك بالأرقام')}</T>
           </View>
           <Ionicons name={chev.next} size={20} color={colors.faint} />
         </Card>
@@ -230,7 +230,7 @@ export default function MemberHome() {
           </View>
           <View style={{ flex: 1 }}>
             <T w="semibold" size={16}>{tr('ملفاتي')}</T>
-            <T size={13} color={colors.muted}>{tr('البرامج والصور والفيديوهات اللي تبادلتها مع المدرب')}</T>
+            <T size={13} color={colors.muted}>{tr('البرامج والصور والفيديوهات التي تبادلتها مع المدرب')}</T>
           </View>
           <Ionicons name={chev.next} size={20} color={colors.faint} />
         </Card>

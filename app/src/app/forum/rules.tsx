@@ -21,7 +21,7 @@ export default function ForumRules() {
   const accept = async () => {
     setBusy(true);
     try { await fapi('/rules', { method: 'POST' }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); await refreshForum(); router.back(); }
-    catch (e: any) { notice(tr('صار خطأ'), e.message); } finally { setBusy(false); }
+    catch (e: any) { notice(tr('حدث خطأ'), e.message); } finally { setBusy(false); }
   };
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -30,8 +30,8 @@ export default function ForumRules() {
           <View style={{ width: 88, height: 88, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', shadowColor: colors.accent, shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
             <MaterialCommunityIcons name="handshake-outline" size={48} color="#fff" />
           </View>
-          <T w="bold" size={26} style={{ textAlign: 'center', lineHeight: 36 }}>{tr('أهلاً بيك بمجتمع عراق فيت')}</T>
-          <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('مكان محترم يجمع المشتركين. قبل ما تبدي، وافق على شروط الأدب:')}</T>
+          <T w="bold" size={26} style={{ textAlign: 'center', lineHeight: 36 }}>{tr('أهلاً بك في مجتمع عراق فيت')}</T>
+          <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('مساحة محترمة تجمع المشتركين. قبل أن تبدأ، وافق على قواعد الأدب:')}</T>
         </View>
         <View style={{ backgroundColor: colors.card, borderRadius: 22, padding: 6 }}>
           {rules.map((r, i) => (
@@ -43,12 +43,12 @@ export default function ForumRules() {
         </View>
         <View style={{ flexDirection: 'row', gap: 10, backgroundColor: colors.warnSoft, borderRadius: 16, padding: 12 }}>
           <Ionicons name="shield-checkmark" size={20} color={colors.warn} />
-          <T size={13} color={colors.warn} style={{ flex: 1, lineHeight: 21 }}>{tr('أي محتوى يخالف الشروط ينحذف، وممكن ينوقف حسابك. تقدر تبلّغ عن أي شي مسيء من زر «⋯».')}</T>
+          <T size={13} color={colors.warn} style={{ flex: 1, lineHeight: 21 }}>{tr('يُحذف أي محتوى يخالف القواعد، وقد يُوقف حسابك. يمكنك الإبلاغ عن أي محتوى مسيء من زر «⋯».')}</T>
         </View>
       </ScrollView>
       <View style={{ padding: 18, paddingBottom: insets.bottom + 14, gap: 8 }}>
         <Button title={tr('أوافق وألتزم')} kind="accent" loading={busy} onPress={accept} />
-        <Button title={tr('مو هسه')} kind="ghost" onPress={async () => { await forumLogout(); router.back(); }} />
+        <Button title={tr('ليس الآن')} kind="ghost" onPress={async () => { await forumLogout(); router.back(); }} />
       </View>
     </View>
   );

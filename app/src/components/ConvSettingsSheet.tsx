@@ -60,12 +60,12 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
   const patch = async (b: Partial<ConvSettings> & { mutedUntil?: number | null }) => {
     Haptics.selectionAsync().catch(() => {});
     try { const r = await api<ConvSettings>(`/coach/members/${memberId}/conversation`, { method: 'PATCH', body: b }); setS(r); onChanged && onChanged(r); }
-    catch (e: any) { notice(tr('ما تغيّر'), e.message); }
+    catch (e: any) { notice(tr('لم يتغيّر'), e.message); }
   };
   const clear = async () => {
-    if (!(await confirm(tr('مسح المحادثة من عندك؟'), tr('راح تنمسح رسائل {0} من عندك فقط، وتبقى عنده. الرسائل الجديدة تظهر عادي.', name), tr('مسح'), true))) return;
+    if (!(await confirm(tr('مسح المحادثة لديك؟'), tr('ستُمسح رسائل {0} لديك فقط، وتبقى لديه. ستظهر الرسائل الجديدة بشكل طبيعي.', name), tr('مسح'), true))) return;
     try { await api(`/coach/members/${memberId}/conversation`, { method: 'DELETE' }); onClose(); onCleared && onCleared(); }
-    catch (e: any) { notice(tr('ما انمسحت'), e.message); }
+    catch (e: any) { notice(tr('تعذّر المسح'), e.message); }
   };
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -76,7 +76,7 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
         {!s ? <ActivityIndicator color={colors.accent} style={{ padding: 30 }} /> : (
           <>
             <View style={{ backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden' }}>
-              <Row icon={s.pinned ? 'pin' : 'pin-outline'} label={s.pinned ? tr('إلغاء تثبيت المحادثة') : tr('تثبيت المحادثة فوق')} onPress={() => patch({ pinned: !s.pinned })} />
+              <Row icon={s.pinned ? 'pin' : 'pin-outline'} label={s.pinned ? tr('إلغاء تثبيت المحادثة') : tr('تثبيت المحادثة في الأعلى')} onPress={() => patch({ pinned: !s.pinned })} />
               <Row icon={s.mutedUntil ? 'notifications-off' : 'notifications-outline'} label={s.mutedUntil ? tr('إلغاء الكتم') : tr('كتم الإشعارات')} sub={muteLabel(s.mutedUntil)}
                 onPress={() => (s.mutedUntil ? patch({ mutedUntil: null }) : setMuteOpen((v) => !v))} right={!s.mutedUntil ? <Ionicons name={muteOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.faint} /> : undefined} />
               {muteOpen && !s.mutedUntil ? (
@@ -91,13 +91,13 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
               ) : null}
             </View>
             <View style={{ backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden' }}>
-              <Row icon="call-outline" label={tr('يقدر يتصل بي مباشرة')} sub={s.callsBlocked ? tr('ممنوع، يقدر بس يطلب موعد') : tr('مسموح')}
-                right={<Switch value={!s.callsBlocked} onValueChange={(v) => patch({ callsBlocked: !v })} trackColor={{ true: colors.accent }} accessibilityLabel={tr('يقدر يتصل بي مباشرة')} />} />
-              <Row icon="download-outline" label={tr('يقدر يحفظ الصور والفيديو')} sub={s.saveMedia ? tr('مسموح') : tr('ممنوع بهذي المحادثة')}
-                right={<Switch value={s.saveMedia} onValueChange={(v) => patch({ saveMedia: v })} trackColor={{ true: colors.accent }} accessibilityLabel={tr('يقدر يحفظ الصور والفيديو')} />} />
+              <Row icon="call-outline" label={tr('يستطيع الاتصال بي مباشرة')} sub={s.callsBlocked ? tr('ممنوع، يستطيع طلب موعد فقط') : tr('مسموح')}
+                right={<Switch value={!s.callsBlocked} onValueChange={(v) => patch({ callsBlocked: !v })} trackColor={{ true: colors.accent }} accessibilityLabel={tr('يستطيع الاتصال بي مباشرة')} />} />
+              <Row icon="download-outline" label={tr('يستطيع حفظ الصور والفيديو')} sub={s.saveMedia ? tr('مسموح') : tr('ممنوع في هذه المحادثة')}
+                right={<Switch value={s.saveMedia} onValueChange={(v) => patch({ saveMedia: v })} trackColor={{ true: colors.accent }} accessibilityLabel={tr('يستطيع حفظ الصور والفيديو')} />} />
             </View>
             <View style={{ backgroundColor: colors.card, borderRadius: 18, overflow: 'hidden' }}>
-              <Row icon="trash-outline" label={tr('مسح المحادثة من عندي')} sub={tr('تبقى عند المشترك')} danger onPress={clear} />
+              <Row icon="trash-outline" label={tr('مسح المحادثة لديّ')} sub={tr('تبقى لدى المشترك')} danger onPress={clear} />
             </View>
           </>
         )}

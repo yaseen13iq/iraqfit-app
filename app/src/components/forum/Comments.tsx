@@ -25,7 +25,7 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<FComment | null>(null);
   const [report, setReport] = useState<{ type: string; id: string } | null>(null);
-  const load = useCallback(() => { fapi<{ items: FComment[]; locked: boolean }>(`/${type}/${id}/comments`).then((r) => { setItems(r.items); setLocked(r.locked); }).catch((e) => { setItems([]); notice(tr('ما قدرنا نحمّل'), e.message); }); }, [type, id]);
+  const load = useCallback(() => { fapi<{ items: FComment[]; locked: boolean }>(`/${type}/${id}/comments`).then((r) => { setItems(r.items); setLocked(r.locked); }).catch((e) => { setItems([]); notice(tr('تعذّر التحميل'), e.message); }); }, [type, id]);
   useEffect(() => { load(); }, [load]);
   const send = async () => {
     const body = text.trim(); if (!body) return;
@@ -34,11 +34,11 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
       const c = await fapi<FComment>(`/${type}/${id}/comments`, { method: 'POST', body: { body } });
       setText(''); Haptics.selectionAsync().catch(() => {});
       setItems((x) => { const n = [...(x || []), c]; onCount?.(n.length); return n; });
-    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
+    } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }
   };
   const del = async (c: FComment) => {
     if (!(await confirm(tr('حذف التعليق؟'), '', tr('حذف'), true))) return;
-    try { await fapi(`/comments/${c.id}`, { method: 'DELETE' }); setItems((x) => { const n = (x || []).filter((y) => y.id !== c.id); onCount?.(n.length); return n; }); } catch (e: any) { notice(tr('ما انحذف'), e.message); }
+    try { await fapi(`/comments/${c.id}`, { method: 'DELETE' }); setItems((x) => { const n = (x || []).filter((y) => y.id !== c.id); onCount?.(n.length); return n; }); } catch (e: any) { notice(tr('تعذّر الحذف'), e.message); }
   };
   const fg = dark ? '#fff' : colors.text;
   const sheet: SheetItem[] = menu ? [
@@ -54,7 +54,7 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingBottom: 16 }}
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} /> : <T color={dark ? '#aaa' : colors.muted} style={{ textAlign: 'center', padding: 30 }}>{locked ? tr('التعليقات مقفولة') : tr('ماكو تعليقات بعد، كون أول واحد')}</T>}
+        ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} /> : <T color={dark ? '#aaa' : colors.muted} style={{ textAlign: 'center', padding: 30 }}>{locked ? tr('التعليقات مغلقة') : tr('لا توجد تعليقات بعد، كن أول من يعلّق')}</T>}
         renderItem={({ item }) => (
           <Pressable onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setMenu(item); }} delayLongPress={300}
             style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: item.priority ? (dark ? 'rgba(122,114,255,0.12)' : colors.accentSoft) : 'transparent' }}>
@@ -68,13 +68,13 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
         )}
       />
       {locked && !(items || []).length ? null : locked ? (
-        <View style={{ padding: 14, paddingBottom: insets.bottom + 10, alignItems: 'center' }}><T size={13} color={dark ? '#aaa' : colors.muted}>{tr('صاحب المنشور قفل التعليقات')}</T></View>
+        <View style={{ padding: 14, paddingBottom: insets.bottom + 10, alignItems: 'center' }}><T size={13} color={dark ? '#aaa' : colors.muted}>{tr('أغلق صاحب المنشور التعليقات')}</T></View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopWidth: 0.5, borderTopColor: dark ? '#222' : colors.line, backgroundColor: dark ? '#0B0B0F' : colors.card }}>
           <FAvatar a={me} size={34} />
-          <TextInput value={text} onChangeText={setText} placeholder={tr('أضف تعليق...')} placeholderTextColor={dark ? '#777' : colors.placeholder} multiline maxLength={1000}
+          <TextInput value={text} onChangeText={setText} placeholder={tr('أضف تعليقاً...')} placeholderTextColor={dark ? '#777' : colors.placeholder} multiline maxLength={1000}
             style={{ flex: 1, minHeight: 38, maxHeight: 110, borderRadius: 19, backgroundColor: dark ? '#1A1A22' : colors.field, color: fg, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9, fontSize: 15, fontFamily: 'IBMPlexSansArabic_400Regular', textAlign: 'right' }}
-            accessibilityLabel={tr('أضف تعليق...')} />
+            accessibilityLabel={tr('أضف تعليقاً...')} />
           <Pressable onPress={send} disabled={!text.trim() || busy} accessibilityRole="button" accessibilityLabel={tr('نشر')} style={{ height: 38, paddingHorizontal: 6, justifyContent: 'center' }}>
             <T w="bold" size={15} color={text.trim() ? colors.accent : dark ? '#555' : colors.faint}>{tr('نشر')}</T>
           </Pressable>

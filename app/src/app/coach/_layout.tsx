@@ -37,7 +37,7 @@ export default function CoachTabs() {
       <Tabs.Screen name="index" options={{ title: tr('الرسائل'), tabBarIconName: 'chat' } as any} />
       <Tabs.Screen name="followup" options={{ title: tr('المتابعة'), tabBarIconName: 'followup' } as any} />
       <Tabs.Screen name="community" options={{ title: tr('المجتمع'), tabBarIconName: 'community', ...(community ? {} : { href: null }) } as any} />
-      <Tabs.Screen name="members" options={{ title: tr('المشتركين'), tabBarIconName: 'members' } as any} />
+      <Tabs.Screen name="members" options={{ title: tr('المشتركون'), tabBarIconName: 'members' } as any} />
       <Tabs.Screen name="library" options={{ title: tr('المكتبة'), tabBarIconName: 'library' } as any} />
       <Tabs.Screen name="more" options={{ title: tr('المزيد'), tabBarIconName: 'more' } as any} />
     </Tabs>
