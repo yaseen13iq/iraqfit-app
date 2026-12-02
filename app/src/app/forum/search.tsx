@@ -26,7 +26,7 @@ export default function ForumSearch() {
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={tr('رجوع')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={chev.back} size={26} color={colors.accent} /></Pressable>
         <View style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, gap: 6 }}>
           <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput value={q} onChangeText={setQ} autoFocus placeholder={tr('ابحث بالاسم أو @اسم_المستخدم')} placeholderTextColor={colors.placeholder} autoCapitalize="none" style={{ flex: 1, minWidth: 0, height: 40, fontSize: 16, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlign: 'right', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }} accessibilityLabel={tr('بحث')} />
+          <TextInput value={q} onChangeText={setQ} autoFocus placeholder={tr('ابحث بالاسم أو @اسم_المستخدم')} placeholderTextColor={colors.faint} autoCapitalize="none" style={{ flex: 1, minWidth: 0, height: 40, fontSize: 16, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlign: 'right', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }} accessibilityLabel={tr('بحث')} />
         </View>
       </View>
       <FlatList data={items} keyExtractor={(u) => u.id!} keyboardShouldPersistTaps="handled"

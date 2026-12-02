@@ -20,6 +20,7 @@ import { useFeatures, visible as fVisible, allow } from '@/lib/features';
 import { StickerSheet } from './Stickers';
 import { AttachSheet, MAX_MEDIA_MB, type PickedMedia } from './AttachSheet';
 import { Wave } from './VoicePlayer';
+import { Glass, hasLiquidGlass } from '../Glass';
 import { useTheme } from '@/lib/appearance';
 import { tr, isRTL } from '@/lib/i18n';
 
@@ -255,12 +256,14 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     <Bar icon="arrow-undo" title={tr('رد على {0}', replyTo.fromCoach ? tr('المدرب') : tr('المشترك'))} body={kindLabel(replyTo)} onClose={onCancelReply} />
   ) : null;
 
+  const glass = hasLiquidGlass();
   const micScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] });
   const holding = rs === 'holding';
 
   return (
-    <View style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: colors.line, paddingBottom: Math.max(8, insets.bottom) }}>
+    <View style={{ backgroundColor: glass ? 'transparent' : colors.card, borderTopWidth: glass ? 0 : 0.5, borderTopColor: colors.line, paddingBottom: Math.max(8, insets.bottom), paddingHorizontal: glass ? 8 : 0 }}>
       {extraTop}
+      <GlassWrap on={glass}>
       {topBar}
       {rs === 'locked' || rs === 'paused' || rs === 'preview' ? (
         <LockedRecorder state={rs} elapsed={elapsed} liveBars={liveBars} levels={lv} previewUri={previewUri} previewDur={previewDur}
@@ -288,7 +291,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
           ) : (
             <>
               {editing ? <View style={{ width: 8 }} /> : <IconBtn icon="attach" label={tr('إرفاق')} onPress={() => setAttach(true)} size={28} />}
-              <View style={{ flex: 1, minHeight: 40, maxHeight: 140, borderRadius: 21, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.barBg, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, marginHorizontal: 2 }}>
+              <View style={{ flex: 1, minHeight: 40, maxHeight: 140, borderRadius: 21, borderWidth: glass ? 0 : 1, borderColor: colors.line, backgroundColor: glass ? 'transparent' : colors.barBg, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, marginHorizontal: 2 }}>
                 <TextInput ref={inputRef} value={editing ? editValue : text}
                   onChangeText={(v) => { if (editing) setEditText({ id: editing.id, text: v }); else { setText(v); onTyping(); } }}
                   placeholder={tr('رسالة')} placeholderTextColor={colors.faint} multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
@@ -322,6 +325,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
           </View>
         </View>
       )}
+      </GlassWrap>
 
       {/* قفل التسجيل فوق المايك */}
       {holding ? (
@@ -352,6 +356,12 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
       <StickerSheet visible={stickers} onClose={() => setStickers(false)} onPick={(id) => { onSend({ kind: 'sticker', body: id, replyTo: replyTo?.id }).catch((e) => notice(tr('ما انرسل'), e.message)); onCancelReply(); }} />
     </View>
   );
+}
+
+// iOS 26: شريط الكتابة كبسولة زجاجية عائمة فوق خلفية المحادثة
+function GlassWrap({ on, children }: { on: boolean; children: React.ReactNode }) {
+  if (!on) return <>{children}</>;
+  return <Glass interactive style={{ borderRadius: 26, paddingBottom: 6, marginTop: 6 }}>{children}</Glass>;
 }
 
 function Bar({ icon, title, body, onClose }: { icon: any; title: string; body: string; onClose: () => void }) {

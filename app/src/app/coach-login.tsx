@@ -1,6 +1,7 @@
 // دخول المدرب بكلمة السر
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,7 +28,7 @@ export default function CoachLogin() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior="padding">
       <View style={{ flex: 1, paddingTop: insets.top + 10, paddingHorizontal: 24, paddingBottom: insets.bottom + 24 }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} accessibilityLabel={tr('رجوع')} style={{ width: 44, height: 44, justifyContent: 'center' }}>
           <Ionicons name={chev.back} size={28} color={colors.text} />

@@ -31,7 +31,7 @@ const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum
 function Quick({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
   useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 14, backgroundColor: colors.inkLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: pressed ? 0.75 : 1 })}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 14, backgroundColor: colors.heroLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, opacity: pressed ? 0.75 : 1 })}>
       <Ionicons name={icon} size={17} color="#fff" />
       <T w="medium" size={13} color="#fff">{label}</T>
     </Pressable>
@@ -92,18 +92,18 @@ export default function MemberHome() {
       <Pressable onPress={() => router.push('/member/chat')} accessibilityRole="button" accessibilityLabel={tr('فتح المحادثة مع المدرب')}>
         <Card dark style={{ padding: 18, gap: 14, borderRadius: radius.xl }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar name={me.coach?.name} uri={me.coach?.avatarUrl} size={48} bg={colors.accent} color="#fff" online={me.coach?.online} />
+            <Avatar name={me.coach?.name} uri={me.coach?.avatarUrl} size={48} bg={colors.heroLine} color="#fff" online={me.coach?.online} />
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="semibold" size={17} color="#fff">{me.coach?.name || tr('المدرب')}</T><NameBadge badges={me.coach?.badges} size={16} /></View>
-              <T size={13} color="#A1A1AA">
+              <T size={13} color={colors.heroMuted}>
                 {me.unread ? tr('{0}{1}', me.unread === 1 ? tr('رسالة جديدة') : me.unread === 2 ? tr('رسالتين جديدة') : arNum(me.unread) + tr(' رسائل جديدة'), last ? ' · ' + fmtRelative(last.at) : '') : me.coach?.online ? tr('متصل الآن') : last ? tr('آخر رسالة ') + fmtRelative(last.at) : tr('ابدأ المحادثة')}
               </T>
             </View>
-            {me.unread ? <View style={{ minWidth: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T w="bold" size={13} color="#fff" style={{ lineHeight: 20 }}>{arNum(me.unread)}</T></View> : null}
+            {me.unread ? <View style={{ minWidth: 26, height: 26, borderRadius: 13, backgroundColor: "#fff", alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T w="bold" size={13} color={colors.hero} style={{ lineHeight: 20 }}>{arNum(me.unread)}</T></View> : null}
           </View>
           {last ? (
-            <View style={{ backgroundColor: colors.inkSoft, borderRadius: 18, padding: 14 }}>
-              <T size={15} color="#E4E4E7" numberOfLines={3}>{last.fromCoach ? '' : tr('أنت: ')}{tr(last.preview)}</T>
+            <View style={{ backgroundColor: colors.heroSoft, borderRadius: 18, padding: 14 }}>
+              <T size={15} color="#fff" numberOfLines={3}>{last.fromCoach ? '' : tr('أنت: ')}{tr(last.preview)}</T>
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>

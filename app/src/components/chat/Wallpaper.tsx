@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { DeviceMotion } from 'expo-sensors';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { wallPath } from '@/lib/wallPath';
 import { DOODLES, PLACES, TILE, wallById, type Wall } from '@/lib/wallpapers';
 
 const MOVE = 14;
@@ -14,7 +15,7 @@ const MOVE = 14;
 export function WallArt({ wall, photo, blur, scheme, idSuffix = '' }: { wall: Wall; photo?: string; blur?: boolean; scheme: 'light' | 'dark'; idSuffix?: string }) {
   if (wall.kind === 'none') return <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.card }]} />;
   if (wall.kind === 'photo') {
-    return photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={blur ? 24 : 0} />
+    return photo ? <Image source={{ uri: wallPath(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={blur ? 24 : 0} />
       : <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bubble }]} />;
   }
   const pid = 'p' + wall.id + idSuffix;

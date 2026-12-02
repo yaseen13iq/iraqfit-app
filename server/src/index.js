@@ -499,6 +499,26 @@ app.post('/messages/read', auth('member'), async (c) => {
 
 // ملفاتي: كل الملفات والصور في المحادثة
 app.get('/files', auth('member'), async (c) => c.json(await listFiles(c, c.get('user').id)));
+// ملف المدرب للمشترك: التعريف، الشارات، آخر التحديثات (الرسائل الجماعية)، والوسائط المشتركة
+app.get('/coach-profile', auth('member'), async (c) => {
+  const u = c.get('user');
+  const row = await c.env.DB.prepare('SELECT name, avatar_key, created_at FROM users WHERE id = ?').bind(COACH_ID).first();
+  const prof = { ...PROFILE_DEFAULT, ...((await getSetting(c.env, 'coachProfile', {})) || {}) };
+  const [updates, media, counts] = await Promise.all([
+    c.env.DB.prepare(`SELECT * FROM messages WHERE member_id = ? AND broadcast_id IS NOT NULL AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 15`).bind(u.id).all(),
+    c.env.DB.prepare(`SELECT * FROM messages WHERE member_id = ? AND kind IN ('image', 'video') AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 12`).bind(u.id).all(),
+    c.env.DB.prepare(`SELECT sum(CASE WHEN kind IN ('image', 'video') THEN 1 ELSE 0 END) AS media, sum(CASE WHEN kind = 'file' THEN 1 ELSE 0 END) AS files, sum(CASE WHEN kind = 'audio' THEN 1 ELSE 0 END) AS voice FROM messages WHERE member_id = ? AND deleted_at IS NULL`).bind(u.id).first()
+  ]);
+  return c.json({
+    name: row ? row.name : 'المدرب', title: prof.title, bio: prof.bio, instagram: prof.instagram || null,
+    avatarUrl: await avatarUrl(c.env, row && row.avatar_key), badges: await badgesOf(c.env, COACH_ID, 'chat'),
+    memberSince: u.created_at,
+    counts: { media: (counts && counts.media) || 0, files: (counts && counts.files) || 0, voice: (counts && counts.voice) || 0 },
+    updates: await Promise.all(updates.results.map((m) => msgOut(c, m))),
+    media: await Promise.all(media.results.map((m) => msgOut(c, m)))
+  });
+});
+
 async function listFiles(c, memberId) {
   const kind = c.req.query('kind');
   const kinds = kind === 'image' ? ['image'] : kind === 'file' ? ['file'] : kind === 'video' ? ['video'] : ['image', 'file', 'video'];
@@ -1117,6 +1137,15 @@ coach.delete('/broadcasts/:bid', async (c) => {
 });
 
 // الإعدادات: ساعات العمل والرد التلقائي، وطريقة القفل بعد انتهاء الاشتراك
+// ملف المدرب التعريفي (يكتبه المدرب، ويشوفه المشترك من رأس المحادثة)
+const PROFILE_DEFAULT = { title: 'مدرب لياقة بدنية', bio: '', instagram: '' };
+coach.get('/profile', async (c) => c.json({ ...PROFILE_DEFAULT, ...((await getSetting(c.env, 'coachProfile', {})) || {}) }));
+coach.put('/profile', async (c) => {
+  const b = await c.req.json().catch(() => ({}));
+  const next = { title: clip(b.title, 60) || PROFILE_DEFAULT.title, bio: clip(b.bio, 1500), instagram: clip(String(b.instagram || '').replace(/^@/, ''), 40) };
+  await setSetting(c.env, 'coachProfile', next);
+  return c.json(next);
+});
 coach.get('/settings', async (c) => c.json(await getSetting(c.env, 'app', DEFAULT_SETTINGS)));
 coach.put('/settings', async (c) => {
   const b = await c.req.json().catch(() => ({}));

@@ -73,6 +73,7 @@
     },
     "plugins": [
       "./plugins/withCallAudio",
+      "./plugins/withAndroidKeep",
       "expo-router",
       [
         "expo-localization",

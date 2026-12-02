@@ -5,7 +5,7 @@ import { api, getToken, uploadFile, API_URL, APP_VERSION } from './api';
 
 const KEY = 'iqf_support';
 export type SupportAgent = { name: string; title?: string; avatarUrl?: string | null; founder?: boolean; hidden?: boolean } | null;
-export type SupportMsg = { id: string; fromStaff: boolean; kind: 'text' | 'image' | 'video' | 'audio' | 'file'; body: string; createdAt: number; mediaUrl?: string; media?: any; agent?: SupportAgent; pending?: boolean; failed?: boolean };
+export type SupportMsg = { id: string; fromStaff: boolean; kind: 'text' | 'image' | 'video' | 'audio' | 'file' | 'auto' | 'join'; auto?: SupportMsg; body: string; createdAt: number; mediaUrl?: string; media?: any; agent?: SupportAgent; pending?: boolean; failed?: boolean };
 export type SupportThread = { id: string; status: 'open' | 'closed'; agent: SupportAgent; lastMessageAt: number; staffReadAt: number; createdAt: number; visitorName: string | null };
 
 let visitorToken: string | null = null;

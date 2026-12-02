@@ -1,6 +1,7 @@
 // محادثة خاصة بالمجتمع: نص وصور، والرد على القصص، وتحديث كل 3 ثواني
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -81,7 +82,7 @@ export default function DmThread() {
   const lastMine = (items || []).filter((m) => m.sender === me?.id && !m.pending).slice(-1)[0];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <View style={{ paddingTop: insets.top + 4, paddingBottom: 6, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={tr('رجوع')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={chev.back} size={26} color={colors.accent} /></Pressable>
         {user ? (
@@ -136,7 +137,7 @@ export default function DmThread() {
             <Pressable onPress={sendImage} disabled={sending} accessibilityRole="button" accessibilityLabel={tr('إرسال صورة')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
               {sending ? <ActivityIndicator color={colors.accent} /> : <Ionicons name="image-outline" size={25} color={colors.accent} />}
             </Pressable>
-            <TextInput value={text} onChangeText={setText} placeholder={tr('رسالة...')} placeholderTextColor={colors.placeholder} multiline maxLength={2000}
+            <TextInput value={text} onChangeText={setText} placeholder={tr('رسالة...')} placeholderTextColor={colors.faint} multiline maxLength={2000}
               style={{ flex: 1, minHeight: 40, maxHeight: 120, borderRadius: 20, backgroundColor: colors.field, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 9, fontSize: 16, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlign: 'right' }} accessibilityLabel={tr('رسالة')} />
             <Pressable onPress={sendText} disabled={!text.trim()} accessibilityRole="button" accessibilityLabel={tr('إرسال')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: text.trim() ? colors.accent : colors.track, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="arrow-up" size={22} color="#fff" />

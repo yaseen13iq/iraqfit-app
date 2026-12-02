@@ -22,7 +22,7 @@ export const light = {
   field: '#E8E8ED',
   bubble: '#F0F0F4',
   avatarBg: '#E4E4EA',
-  placeholder: '#E8E8EE',
+  placeholder: '#8E8E96',
   pressed: '#ECECF1',
   barBg: '#F7F7FA',
   pinnedBg: '#F3F3F8',
@@ -40,35 +40,41 @@ export const light = {
   noteText: '#5C3B0B',
   danger: '#D92D20',
   dangerSoft: '#FDECEC',
-  white: '#FFFFFF'
+  white: '#FFFFFF',
+  // بطاقة البطل (الاشتراك، الجدول، التقدّم): بلون التطبيق بالفاتح، ونسخة غامقة منه بالداكن
+  hero: '#4F46E5',
+  heroSoft: 'rgba(255,255,255,0.16)',
+  heroLine: 'rgba(255,255,255,0.24)',
+  heroMuted: 'rgba(255,255,255,0.78)'
 };
 export type Palette = typeof light;
 export const dark: Palette = {
-  bg: '#000000',
-  card: '#1C1C1E',
-  ink: '#1C1C22',
-  inkSoft: '#26262E',
-  inkLine: '#33333D',
-  night: '#0B0B0D',
-  strong: '#F2F2F7',
+  // داكن هادئ مائل للأزرق (مو أسود كامل) بطبقات واضحة: خلفية ← بطاقة ← حقل
+  bg: '#0C0D11',
+  card: '#17181E',
+  ink: '#1D1E25',
+  inkSoft: '#262731',
+  inkLine: '#30323D',
+  night: '#08090C',
+  strong: '#F4F5F8',
   onStrong: '#111114',
-  text: '#F2F2F7',
-  text2: '#D4D4D8',
-  label: '#A0A0A8',
-  muted: '#9A9AA2',
-  faint: '#7C7C85',
-  chevron: '#5A5A62',
-  line: '#2C2C30',
-  field: '#2A2A2E',
-  bubble: '#262629',
-  avatarBg: '#3A3A42',
-  placeholder: '#2A2A30',
-  pressed: '#2A2A30',
-  barBg: '#141416',
-  pinnedBg: '#141418',
-  track: '#3A3A40',
-  handle: '#48484F',
-  sheetBg: '#111113',
+  text: '#F4F5F8',
+  text2: '#D7D9E0',
+  label: '#A9ACB8',
+  muted: '#9A9DA9',
+  faint: '#7B7E8B',
+  chevron: '#4C4F5B',
+  line: '#262833',
+  field: '#22232C',
+  bubble: '#23242D',
+  avatarBg: '#2C2E38',
+  placeholder: '#7B7E8B',
+  pressed: '#23242D',
+  barBg: '#111218',
+  pinnedBg: '#14151B',
+  track: '#363844',
+  handle: '#41434F',
+  sheetBg: '#121318',
   accent: '#7A72FF',
   accentSoft: '#25234A',
   success: '#30D158',
@@ -80,7 +86,11 @@ export const dark: Palette = {
   noteText: '#F5D9A0',
   danger: '#FF453A',
   dangerSoft: '#3B1513',
-  white: '#FFFFFF'
+  white: '#FFFFFF',
+  hero: '#221F4A',
+  heroSoft: 'rgba(255,255,255,0.08)',
+  heroLine: 'rgba(255,255,255,0.14)',
+  heroMuted: 'rgba(255,255,255,0.72)'
 };
 export const colors: Palette = { ...light };
 // ألوان التطبيق (الثيم): لون أساسي لكل وضع + خلفيته الخفيفة
@@ -102,7 +112,13 @@ export function applyPalette(scheme: 'light' | 'dark', accent = currentAccent) {
   current = scheme;
   currentAccent = ACCENTS[accent] ? accent : 'indigo';
   const a = ACCENTS[currentAccent];
-  Object.assign(colors, scheme === 'dark' ? dark : light, scheme === 'dark' ? { accent: a.dark, accentSoft: a.softD } : { accent: a.light, accentSoft: a.softL });
+  Object.assign(colors, scheme === 'dark' ? dark : light, scheme === 'dark' ? { accent: a.dark, accentSoft: a.softD, hero: mix(a.dark, '#121318', 0.72) } : { accent: a.light, accentSoft: a.softL, hero: a.light });
+}
+// خلط لونين (للبطاقة الرئيسية بالوضع الداكن)
+function mix(c1: string, c2: string, t: number) {
+  const p = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const a = p(c1); const b = p(c2);
+  return '#' + a.map((x, i) => Math.round(x * (1 - t) + b[i] * t).toString(16).padStart(2, '0')).join('');
 }
 
 export const fonts = {

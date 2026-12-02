@@ -48,7 +48,7 @@ export default function Stats() {
           <Card dark style={{ gap: 16, padding: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <T size={14} color="#A1A1AA">{tr('المشتركون الفعّالون')}</T>
+                <T size={14} color={colors.heroMuted}>{tr('المشتركون الفعّالون')}</T>
                 <T w="bold" size={48} color="#fff" style={{ lineHeight: 62 }}>{arNum(s.active)}</T>
               </View>
               {diff !== 0 ? (
@@ -63,9 +63,9 @@ export default function Stats() {
                 const d = new Date(m.at + 3 * 3600000);
                 return (
                   <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                    <T w="semibold" size={11} color={last ? '#fff' : '#71717A'}>{arNum(m.active)}</T>
-                    <View style={{ width: '100%', height: Math.max(4, Math.round((m.active / max) * 70)), borderRadius: 8, backgroundColor: last ? colors.accent : colors.inkLine }} />
-                    <T size={11} color="#A1A1AA">{last ? tr('الآن') : monthsShort()[d.getUTCMonth()]}</T>
+                    <T w="semibold" size={11} color={last ? '#fff' : colors.heroMuted}>{arNum(m.active)}</T>
+                    <View style={{ width: '100%', height: Math.max(4, Math.round((m.active / max) * 70)), borderRadius: 8, backgroundColor: last ? '#fff' : colors.heroLine }} />
+                    <T size={11} color={colors.heroMuted}>{last ? tr('الآن') : monthsShort()[d.getUTCMonth()]}</T>
                   </View>
                 );
               })}

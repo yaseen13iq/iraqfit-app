@@ -27,7 +27,8 @@ export const COLUMNS = [
   ['users', 'ban_until', 'INTEGER'],
   ['users', 'banned_at', 'INTEGER'],
   ['users', 'banned_by', 'TEXT'],
-  ['uploads', 'done_size', 'INTEGER']
+  ['uploads', 'done_size', 'INTEGER'],
+  ['staff', 'join_notice', 'INTEGER NOT NULL DEFAULT 1']
 ];
 
 function hash(s) {

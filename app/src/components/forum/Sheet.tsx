@@ -80,7 +80,7 @@ export function ReportSheet({ target, onClose }: { target: { type: string; id: s
             </Pressable>
           ))}
         </View>
-        {reason ? <TextInput value={note} onChangeText={setNote} placeholder={tr('تفاصيل إضافية (اختياري)')} placeholderTextColor={colors.placeholder} style={inputStyle} maxLength={500} accessibilityLabel={tr('تفاصيل إضافية (اختياري)')} /> : null}
+        {reason ? <TextInput value={note} onChangeText={setNote} placeholder={tr('تفاصيل إضافية (اختياري)')} placeholderTextColor={colors.faint} style={inputStyle} maxLength={500} accessibilityLabel={tr('تفاصيل إضافية (اختياري)')} /> : null}
         <Button title={tr('إرسال البلاغ')} kind="accent" disabled={!reason} loading={busy} onPress={send} />
       </View>
     </Modal>

@@ -107,21 +107,21 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
           {!coach ? (
             <Card dark style={{ gap: 12, padding: 18 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <T size={13} color="#A1A1AA">{tr('{0} · تمرين اليوم', weekdays()[s.weekday])}</T>
+                <T size={13} color={colors.heroMuted}>{tr('{0} · تمرين اليوم', weekdays()[s.weekday])}</T>
                 {todayDone ? <Tag label={tr('تم ✓')} tone="success" /> : null}
               </View>
               {!hasPlan ? (
-                <T size={15} color="#D4D4D8">{tr('المدرب بعده ما حدد جدولك الأسبوعي. أول ما يحدده يطلع هنا.')}</T>
+                <T size={15} color={colors.heroMuted}>{tr('المدرب بعده ما حدد جدولك الأسبوعي. أول ما يحدده يطلع هنا.')}</T>
               ) : todayPlan && !todayPlan.rest ? (
                 <>
                   <T w="bold" size={26} color="#fff" style={{ lineHeight: 36 }}>{todayPlan.title}</T>
-                  {todayPlan.note ? <T size={14} color="#D4D4D8">{todayPlan.note}</T> : null}
-                  {todayPlan.exercises.length ? <T size={13} color="#A1A1AA">{tr('{0} تمارين بالجدول، تحت تلقى الشرح بالفيديو', arNum(todayPlan.exercises.length))}</T> : null}
+                  {todayPlan.note ? <T size={14} color={colors.heroMuted}>{todayPlan.note}</T> : null}
+                  {todayPlan.exercises.length ? <T size={13} color={colors.heroMuted}>{tr('{0} تمارين بالجدول، تحت تلقى الشرح بالفيديو', arNum(todayPlan.exercises.length))}</T> : null}
                 </>
               ) : (
                 <>
                   <T w="bold" size={24} color="#fff">{tr('يوم راحة 😌')}</T>
-                  <T size={14} color="#D4D4D8">{tr('الراحة جزء من التمرين. إذا تمرّنت اليوم تقدر تسجله.')}</T>
+                  <T size={14} color={colors.heroMuted}>{tr('الراحة جزء من التمرين. إذا تمرّنت اليوم تقدر تسجله.')}</T>
                 </>
               )}
               {todayDone ? (
@@ -129,14 +129,14 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(31,157,85,0.18)', borderRadius: 14, padding: 12 }}>
                     <Ionicons name="checkmark-circle" size={24} color="#4ADE80" />
                     <T w="semibold" size={15} color="#fff" style={{ flex: 1 }}>{tr('عاشت إيدك! تمرين اليوم مسجّل')}</T>
-                    <Pressable onPress={undo} hitSlop={8} accessibilityRole="button"><T size={13} color="#A1A1AA">{tr('تراجع')}</T></Pressable>
+                    <Pressable onPress={undo} hitSlop={8} accessibilityRole="button"><T size={13} color={colors.heroMuted}>{tr('تراجع')}</T></Pressable>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <T size={13} color="#A1A1AA">{tr('شلون كان التمرين؟')}</T>
+                    <T size={13} color={colors.heroMuted}>{tr('شلون كان التمرين؟')}</T>
                     <View style={{ flexDirection: 'row', gap: 4 }}>
                       {FEEL.map((e, i) => (
                         <Pressable key={i} onPress={() => markDone(i + 1)} accessibilityRole="button" accessibilityLabel={tr('تقييم {0}', i + 1)}
-                          style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: todayDone.feeling === i + 1 ? colors.accent : colors.inkLine }}>
+                          style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: todayDone.feeling === i + 1 ? '#fff' : colors.heroLine }}>
                           <T size={18} style={{ lineHeight: 24 }}>{e}</T>
                         </Pressable>
                       ))}

@@ -70,7 +70,7 @@ export default function BannedScreen() {
           {canAppeal ? (
             <Card style={{ gap: 10 }}>
               <T w="semibold" size={15}>{tr('تقديم طعن')}</T>
-              <TextInput value={text} onChangeText={setText} placeholder={tr('اشرح ليش لازم ينرفع الحظر...')} placeholderTextColor={colors.placeholder} multiline maxLength={1500}
+              <TextInput value={text} onChangeText={setText} placeholder={tr('اشرح ليش لازم ينرفع الحظر...')} placeholderTextColor={colors.faint} multiline maxLength={1500}
                 style={[inputStyle, { minHeight: 110, textAlignVertical: 'top', paddingTop: 12 }]} accessibilityLabel={tr('تقديم طعن')} />
               <Button title={tr('إرسال الطعن')} kind="accent" loading={busy} onPress={send} />
             </Card>

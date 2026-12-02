@@ -1,6 +1,7 @@
 // عرض القصص: أشرطة التقدم، اللمس للتالي والسابق، الضغط المطوّل للإيقاف، الإعجاب والرد، ومنو شاف قصتي
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -163,7 +164,7 @@ export default function Stories() {
           <Ionicons name="heart" size={17} color="#F43F5E" style={{ marginStart: 6 }} /><T w="semibold" color="#fff">{String(viewers?.likes ?? s.likes ?? 0)}</T>
         </Pressable>
       ) : g.author.id ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingTop: 8, paddingBottom: insets.bottom + 10 }}>
             <TextInput value={reply} onChangeText={setReply} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} placeholder={tr('ردّ على {0}...', g.author.name)} placeholderTextColor="rgba(255,255,255,0.7)" returnKeyType="send" onSubmitEditing={sendReply}
               style={{ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', paddingHorizontal: 16, color: '#fff', fontSize: 15, fontFamily: 'IBMPlexSansArabic_400Regular', textAlign: 'right' }} accessibilityLabel={tr('ردّ على القصة')} />

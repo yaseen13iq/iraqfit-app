@@ -1,6 +1,7 @@
 // حساب المجتمع: إنشاء حساب (اسم، اسم مستخدم يتأكد فوراً، إيميل، كلمة سر) أو تسجيل دخول، ونسيت كلمة السر
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -65,15 +66,15 @@ export default function ForumAuth() {
   const valid = mode === 'login' ? u.length >= 3 && password.length >= 8 : name.trim().length >= 2 && !!status?.ok && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && password.length >= 8;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <FHeader title={mode === 'signup' ? tr('إنشاء حساب بالمجتمع') : tr('تسجيل الدخول للمجتمع')} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
         <T size={14} color={colors.muted} style={{ lineHeight: 22 }}>{mode === 'signup' ? tr('هذا حساب خاص بالمنتدى وومضات، منفصل عن حسابك مع الكابتن. اسم المستخدم هو اللي يشوفه الكل.') : tr('ادخل باسم المستخدم وكلمة السر مال حساب المجتمع.')}</T>
-        {mode === 'signup' ? <TextInput value={name} onChangeText={setName} placeholder={tr('الاسم')} placeholderTextColor={colors.placeholder} style={inputStyle} maxLength={40} accessibilityLabel={tr('الاسم')} /> : null}
+        {mode === 'signup' ? <TextInput value={name} onChangeText={setName} placeholder={tr('الاسم')} placeholderTextColor={colors.faint} style={inputStyle} maxLength={40} accessibilityLabel={tr('الاسم')} /> : null}
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', direction: 'ltr' }}>
             <T size={17} color={colors.muted} style={{ position: 'absolute', left: 14, zIndex: 1 }}>@</T>
-            <TextInput value={username} onChangeText={(v) => setUsername(v.replace(/\s/g, ''))} placeholder="username" placeholderTextColor={colors.placeholder} autoCapitalize="none" autoCorrect={false} maxLength={24}
+            <TextInput value={username} onChangeText={(v) => setUsername(v.replace(/\s/g, ''))} placeholder="username" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={24}
               style={[inputStyle, ltr, { flex: 1, paddingLeft: 32, borderColor: status ? (status.ok ? colors.success : colors.danger) : undefined, borderWidth: status ? 1.5 : undefined }]} accessibilityLabel={tr('اسم المستخدم')} />
             <View style={{ position: 'absolute', right: 14 }}>
               {checking ? <ActivityIndicator size="small" color={colors.muted} /> : status ? <Ionicons name={status.ok ? 'checkmark-circle' : 'close-circle'} size={22} color={status.ok ? colors.success : colors.danger} /> : null}
@@ -81,9 +82,9 @@ export default function ForumAuth() {
           </View>
           {status ? <T size={12} color={status.ok ? colors.success : colors.danger} style={{ marginTop: 6 }}>{status.msg}</T> : mode === 'signup' ? <T size={12} color={colors.muted} style={{ marginTop: 6 }}>{tr('حروف إنجليزية صغيرة وأرقام و _ و .')}</T> : null}
         </View>
-        {mode === 'signup' ? <TextInput value={email} onChangeText={setEmail} placeholder={tr('البريد الإلكتروني')} placeholderTextColor={colors.placeholder} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={[inputStyle, ltr]} accessibilityLabel={tr('البريد الإلكتروني')} /> : null}
+        {mode === 'signup' ? <TextInput value={email} onChangeText={setEmail} placeholder={tr('البريد الإلكتروني')} placeholderTextColor={colors.faint} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={[inputStyle, ltr]} accessibilityLabel={tr('البريد الإلكتروني')} /> : null}
         <View style={{ justifyContent: 'center' }}>
-          <TextInput value={password} onChangeText={setPassword} placeholder={tr('كلمة السر (8 أحرف على الأقل)')} placeholderTextColor={colors.placeholder} secureTextEntry={!show} autoCapitalize="none" style={[inputStyle, ltr, { paddingRight: 48 }]} accessibilityLabel={tr('كلمة السر')} textContentType={mode === 'signup' ? 'newPassword' : 'password'} />
+          <TextInput value={password} onChangeText={setPassword} placeholder={tr('كلمة السر (8 أحرف على الأقل)')} placeholderTextColor={colors.faint} secureTextEntry={!show} autoCapitalize="none" style={[inputStyle, ltr, { paddingRight: 48 }]} accessibilityLabel={tr('كلمة السر')} textContentType={mode === 'signup' ? 'newPassword' : 'password'} />
           <Pressable onPress={() => setShow(!show)} accessibilityRole="button" accessibilityLabel={tr('إظهار كلمة السر')} style={{ position: 'absolute', right: 10, padding: 6 }}><Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.muted} /></Pressable>
         </View>
         <Button title={mode === 'signup' ? tr('إنشاء الحساب') : tr('دخول')} kind="accent" loading={busy} disabled={!valid} onPress={submit} />

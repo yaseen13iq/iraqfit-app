@@ -55,7 +55,7 @@ export function FilesView({ path, top = 0, header }: { path: string; top?: numbe
             <View style={{ flex: 1, gap: 2 }}>
               <View style={{ alignSelf: 'flex-start' }}><Tag label={tr('البرنامج الحالي')} tone="accent" /></View>
               <T w="semibold" size={17} color="#fff" numberOfLines={2}>{pinned.body || pinned.media?.name}</T>
-              <T size={13} color="#A1A1AA">{fmtDate(pinned.createdAt)} · {fmtSize(pinned.media?.size)}</T>
+              <T size={13} color={colors.heroMuted}>{fmtDate(pinned.createdAt)} · {fmtSize(pinned.media?.size)}</T>
             </View>
           </Card>
         </Pressable>

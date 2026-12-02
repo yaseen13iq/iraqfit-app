@@ -126,7 +126,16 @@ ok(vt && vt.unread && vt.country === 'SE', 'المحادثة توصل للوحة
 r = await req('POST', `/admin/api/support/${vt.id}/messages`, { cookie: owner, body: { body: 'هلا بيك، شنو المشكلة؟' } });
 ok(r.status === 201, 'الرد من اللوحة');
 r = await req('GET', '/support/thread', { headers: { 'x-support-token': vtok } });
-ok(r.data.messages.length === 2 && r.data.messages[1].fromStaff && r.data.messages[1].agent && r.data.messages[1].agent.founder, 'الزائر يشوف الرد مع هوية المؤسس', r.data.messages[1]);
+{
+  const ms = r.data.messages;
+  ok(ms[1] && ms[1].kind === 'auto' && ms[1].fromStaff, 'رد تلقائي أول ما يكتب الزائر', ms[1]);
+  ok(ms.some((m) => m.kind === 'join' && m.body.includes('انضم')), 'رسالة «انضم فلان إلى المحادثة»', ms.map((m) => m.kind));
+  const last = ms[ms.length - 1];
+  ok(last.fromStaff && last.kind === 'text' && last.agent && last.agent.founder, 'الزائر يشوف الرد مع هوية المؤسس', last);
+}
+r = await req('PUT', '/admin/api/support-settings', { cookie: owner, body: { joinNotice: false, autoText: 'أهلاً بك، سنرد قريباً.' } });
+ok(r.status === 200 && r.data.joinNotice === false && r.data.autoText === 'أهلاً بك، سنرد قريباً.', 'إعدادات الرد التلقائي وإعلان الدخول', r.data);
+r = await req('PUT', '/admin/api/support-settings', { cookie: owner, body: { joinNotice: true } });
 r = await req('POST', `/admin/api/support/${vt.id}/media`, { cookie: owner, raw: png, ct: 'image/png' });
 const sk = r.data.key;
 r = await req('POST', `/admin/api/support/${vt.id}/messages`, { cookie: owner, body: { mediaKey: sk } });

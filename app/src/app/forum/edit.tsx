@@ -1,6 +1,7 @@
 // تعديل حساب المجتمع: الصورة، الاسم، النبذة، الخصوصية، كلمة السر، المحظورين، والخروج
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,7 +44,7 @@ function EditForm({ me }: { me: FMe }) {
   };
   const DM: [FPrivacy['dm'], string][] = [['all', 'الكل'], ['friends', 'الأصدقاء بس'], ['none', 'ماكو أحد']];
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <FHeader title={tr('تعديل الملف')} right={<Pressable onPress={save} disabled={busy} accessibilityRole="button" style={{ padding: 10 }}><T w="bold" color={colors.accent}>{tr('حفظ')}</T></Pressable>} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
         <Pressable onPress={avatar} accessibilityRole="button" accessibilityLabel={tr('تغيير الصورة')} style={{ alignSelf: 'center', alignItems: 'center', gap: 8 }}>
@@ -51,8 +52,8 @@ function EditForm({ me }: { me: FMe }) {
           <T w="semibold" color={colors.accent}>{tr('تغيير الصورة')}</T>
         </Pressable>
         <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>{tr('منو يشوف صورتك يتحدد من «الخصوصية والمحادثة» بإعدادات التطبيق.')}</T>
-        <TextInput value={name} onChangeText={setName} placeholder={tr('الاسم')} placeholderTextColor={colors.placeholder} style={inputStyle} maxLength={40} accessibilityLabel={tr('الاسم')} />
-        <TextInput value={bio} onChangeText={setBio} placeholder={tr('نبذة عنك')} placeholderTextColor={colors.placeholder} style={[inputStyle, { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 }]} multiline maxLength={300} accessibilityLabel={tr('نبذة عنك')} />
+        <TextInput value={name} onChangeText={setName} placeholder={tr('الاسم')} placeholderTextColor={colors.faint} style={inputStyle} maxLength={40} accessibilityLabel={tr('الاسم')} />
+        <TextInput value={bio} onChangeText={setBio} placeholder={tr('نبذة عنك')} placeholderTextColor={colors.faint} style={[inputStyle, { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 }]} multiline maxLength={300} accessibilityLabel={tr('نبذة عنك')} />
 
         <T w="semibold" size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('الخصوصية')}</T>
         <Card style={{ gap: 12 }}>
@@ -91,8 +92,8 @@ function EditForm({ me }: { me: FMe }) {
 
         <T w="semibold" size={13} color={colors.muted} style={{ paddingHorizontal: 4 }}>{tr('كلمة السر')}</T>
         <Card style={{ gap: 10 }}>
-          <TextInput value={pw.old} onChangeText={(v) => setPw({ ...pw, old: v })} placeholder={tr('كلمة السر الحالية')} placeholderTextColor={colors.placeholder} secureTextEntry style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('كلمة السر الحالية')} />
-          <TextInput value={pw.next} onChangeText={(v) => setPw({ ...pw, next: v })} placeholder={tr('كلمة السر الجديدة')} placeholderTextColor={colors.placeholder} secureTextEntry style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('كلمة السر الجديدة')} />
+          <TextInput value={pw.old} onChangeText={(v) => setPw({ ...pw, old: v })} placeholder={tr('كلمة السر الحالية')} placeholderTextColor={colors.faint} secureTextEntry style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('كلمة السر الحالية')} />
+          <TextInput value={pw.next} onChangeText={(v) => setPw({ ...pw, next: v })} placeholder={tr('كلمة السر الجديدة')} placeholderTextColor={colors.faint} secureTextEntry style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('كلمة السر الجديدة')} />
           <Button title={tr('تغيير كلمة السر')} kind="light" disabled={!pw.old || pw.next.length < 8} onPress={changePw} />
         </Card>
         <Button title={tr('تسجيل الخروج من المجتمع')} kind="danger" onPress={async () => { if (await confirm(tr('تسجيل الخروج من المجتمع؟'), tr('تقدر ترجع تدخل باسم المستخدم وكلمة السر.'), tr('خروج'))) { await forumLogout(); router.back(); router.back(); } }} />

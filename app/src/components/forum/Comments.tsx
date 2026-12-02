@@ -1,6 +1,7 @@
 // التعليقات: قائمة وكتابة، وصاحب المنشور يحذف أي تعليق
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -46,7 +47,7 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
     ...(!menu.mine ? [{ label: tr('إبلاغ'), icon: 'flag-outline', danger: true, onPress: () => setReport({ type: 'comment', id: menu.id }) }] : [])
   ] : [];
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <FlatList
         data={items || []}
         keyExtractor={(c) => c.id}

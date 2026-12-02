@@ -1,6 +1,6 @@
 // المرحلة الثالثة (جهة التطبيق): الميزات المخفية، الحظر والطعون، الشارات، الدعم المباشر، شاشة التحديث، صفحة المؤسس
 import { COACH_ID, DAY, now, newId, newToken, sha256, clip, getSetting, setSetting, rateLimit, signMedia, subStatus } from './lib.js';
-import { sendPush } from './notify.js';
+import { sendPush, hubPush } from './notify.js';
 
 // ---------- الميزات ----------
 // scope: member = تنخفي عن المشتركين بس ، all = تنخفي عن الكل (حتى المدرب)
@@ -140,7 +140,7 @@ export async function updateFor(env, origin, role) {
 
 // ---------- صفحة المؤسس ----------
 export const FOUNDER_DEFAULT = {
-  name: 'عراق محمد', title: 'المؤسس والمالك', tagline: 'مؤسس منصة عراق فيت', bio: '', foundedAt: '2026-12-01',
+  name: 'ياسين محمد', title: 'المؤسس والمالك', tagline: 'مؤسس منصة عراق فيت ومالكها', bio: '', foundedAt: '2026-12-01',
   achievements: [], avatarKey: null, show: { bio: true, achievements: true, founded: true, stats: true }
 };
 export async function founderOut(env, origin) {
@@ -179,7 +179,8 @@ export async function supportMsgOut(env, origin, m, staffById) {
     out.mediaUrl = await signMedia(env, origin, m.media_key);
     try { out.media = JSON.parse(m.media_meta || '{}'); } catch { out.media = {}; }
   }
-  if (m.from_staff && staffById) out.agent = await agentOut(env, origin, staffById.get(m.staff_id));
+  if (m.from_staff && staffById && m.staff_id) out.agent = await agentOut(env, origin, staffById.get(m.staff_id));
+  else if (m.from_staff) out.agent = { name: 'فريق الدعم', hidden: true };
   return out;
 }
 export async function staffMap(env, ids) {
@@ -378,7 +379,11 @@ export function registerPlatform(app, h) {
       c.env.DB.prepare('INSERT INTO support_messages (id, thread_id, from_staff, kind, body, media_key, media_meta, created_at) VALUES (?, ?, 0, ?, ?, ?, ?, ?)').bind(id, th.id, kind, body, mediaKey, meta, t),
       c.env.DB.prepare('UPDATE support_threads SET last_message_at = ?, last_preview = ?, user_read_at = ? WHERE id = ?').bind(t, pv, t, th.id)
     ]);
-    return c.json(await supportMsgOut(c.env, origin(c), { id, thread_id: th.id, from_staff: 0, kind, body, media_key: mediaKey, media_meta: meta, created_at: t }), 201);
+    const out = await supportMsgOut(c.env, origin(c), { id, thread_id: th.id, from_staff: 0, kind, body, media_key: mediaKey, media_meta: meta, created_at: t });
+    // رد تلقائي أول ما يكتب (ومرة كل 6 ساعات إذا ماكو رد من الفريق) + إشعار
+    const auto = await supportAutoReply(c, th, t);
+    if (auto) out.auto = auto;
+    return c.json(out, 201);
   });
 
   app.post('/support/media', async (c) => {
@@ -404,6 +409,26 @@ export function registerPlatform(app, h) {
     await c.env.DB.prepare('UPDATE support_threads SET visitor_push = ? WHERE id = ?').bind(token, actor.visitor.id).run();
     return c.json({ ok: true });
   });
+}
+
+
+// الرد التلقائي للدعم: نص قابل للتعديل من اللوحة
+export const SUPPORT_DEFAULT = { autoReply: true, autoText: 'شكراً لتواصلك مع دعم عراق فيت. استلمنا رسالتك، وسيرد عليك أحد أعضاء الفريق خلال دقائق.', joinNotice: true };
+async function supportAutoReply(c, th, t) {
+  const cfg = { ...SUPPORT_DEFAULT, ...((await getSetting(c.env, 'support', {})) || {}) };
+  if (!cfg.autoReply) return null;
+  const last = await c.env.DB.prepare(`SELECT created_at, kind FROM support_messages WHERE thread_id = ? AND from_staff = 1 ORDER BY created_at DESC LIMIT 1`).bind(th.id).first();
+  if (last && (last.kind !== 'auto' || t - last.created_at < 6 * 3600000)) return null;
+  const id = newId();
+  const at = t + 1;
+  await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO support_messages (id, thread_id, from_staff, staff_id, kind, body, created_at) VALUES (?, ?, 1, NULL, 'auto', ?, ?)`).bind(id, th.id, cfg.autoText, at),
+    c.env.DB.prepare('UPDATE support_threads SET last_message_at = ? WHERE id = ?').bind(at, th.id)
+  ]);
+  const msg = { id, fromStaff: true, kind: 'auto', body: cfg.autoText, createdAt: at, agent: { name: 'فريق الدعم', hidden: true } };
+  if (th.user_id) await hubPush(c.env, th.user_id, { type: 'support', message: msg });
+  try { c.executionCtx.waitUntil(notifySupportReply(c.env, th, cfg.autoText)); } catch { await notifySupportReply(c.env, th, cfg.autoText).catch(() => {}); }
+  return msg;
 }
 
 // إشعار للمستخدم أو الزائر لما الدعم يرد

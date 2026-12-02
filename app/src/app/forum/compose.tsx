@@ -1,6 +1,7 @@
 // منشور جديد: نص وصور (لحد 10) أو فيديو، وقفل التعليقات
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -50,7 +51,7 @@ export default function Compose() {
   };
   const can = (body.trim() || media.length) && !busy;
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior="padding">
       <FHeader title={tr('منشور جديد')} sub={progress || undefined} right={
         <Pressable onPress={post} disabled={!can} accessibilityRole="button" style={{ backgroundColor: can ? colors.accent : colors.track, borderRadius: 18, paddingHorizontal: 18, height: 36, justifyContent: 'center', marginEnd: 8 }}>
           <T w="semibold" color="#fff">{tr('نشر')}</T>
@@ -58,7 +59,7 @@ export default function Compose() {
       } />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><FAvatar a={me} size={44} /><FName a={me} size={16} /></View>
-        <TextInput value={body} onChangeText={setBody} placeholder={tr('شنو ببالك؟ شارك تقدّمك أو سؤالك...')} placeholderTextColor={colors.placeholder} multiline autoFocus maxLength={3000}
+        <TextInput value={body} onChangeText={setBody} placeholder={tr('شنو ببالك؟ شارك تقدّمك أو سؤالك...')} placeholderTextColor={colors.faint} multiline autoFocus maxLength={3000}
           style={{ minHeight: 120, fontSize: 18, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlignVertical: 'top', textAlign: 'right', lineHeight: 28 }} accessibilityLabel={tr('نص المنشور')} />
         {media.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

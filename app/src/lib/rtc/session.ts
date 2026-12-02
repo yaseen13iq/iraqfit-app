@@ -41,6 +41,30 @@ export class CallSession {
     this.state = { status: 'preparing', local: null, remote: null, mic: true, cam: video, front: true, speaker: video, peerMic: true, peerCam: video, error: null };
   }
 
+  // جودة الاتصال الحية: زمن الرحلة، نسبة الفقد، ودقة وسرعة الفيديو الواصل
+  private lastLoss = { lost: 0, recv: 0 };
+  async quality(): Promise<{ level: 1 | 2 | 3 | 4; rtt: number | null; loss: number; height: number | null; fps: number | null } | null> {
+    const pc = this.pc;
+    if (!pc || this.closed || typeof pc.getStats !== 'function') return null;
+    try {
+      const report: any = await pc.getStats();
+      let rtt: number | null = null; let lost = 0; let recv = 0; let height: number | null = null; let fps: number | null = null;
+      report.forEach((x: any) => {
+        if (x.type === 'candidate-pair' && x.state === 'succeeded' && (x.nominated || x.selected) && x.currentRoundTripTime != null) rtt = Math.round(x.currentRoundTripTime * 1000);
+        if (x.type === 'inbound-rtp' && !x.isRemote) {
+          lost += x.packetsLost || 0; recv += x.packetsReceived || 0;
+          if ((x.kind || x.mediaType) === 'video') { if (x.frameHeight) height = x.frameHeight; if (x.framesPerSecond != null) fps = Math.round(x.framesPerSecond); }
+        }
+      });
+      const dl = Math.max(0, lost - this.lastLoss.lost); const dr = Math.max(0, recv - this.lastLoss.recv);
+      this.lastLoss = { lost, recv };
+      const loss = dl + dr > 0 ? (dl / (dl + dr)) * 100 : 0;
+      const r = rtt ?? 120;
+      const level = r < 160 && loss < 2 ? 4 : r < 320 && loss < 5 ? 3 : r < 650 && loss < 12 ? 2 : 1;
+      return { level, rtt, loss: Math.round(loss * 10) / 10, height, fps };
+    } catch { return null; }
+  }
+
   subscribe(fn: (s: CallState) => void) {
     this.listeners.add(fn);
     fn(this.state);

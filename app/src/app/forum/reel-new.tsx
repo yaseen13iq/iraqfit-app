@@ -1,6 +1,7 @@
 // ومضة جديدة: فيديو لحد 90 ثانية، وصف، صورة غلاف تلقائية، وقفل التعليقات
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, Switch, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as VideoThumbnails from 'expo-video-thumbnails';
@@ -58,7 +59,7 @@ export default function ReelNew() {
   };
   const pw = Math.min(width * 0.42, 190);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <FHeader title={tr('ومضة جديدة')} sub={busy || undefined} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 14 }}>
@@ -70,7 +71,7 @@ export default function ReelNew() {
             )}
             {v ? <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}><T size={12} color="#fff">{tr('تغيير')}</T></View> : null}
           </Pressable>
-          <TextInput value={caption} onChangeText={setCaption} placeholder={tr('اكتب وصف للومضة...')} placeholderTextColor={colors.placeholder} multiline maxLength={500}
+          <TextInput value={caption} onChangeText={setCaption} placeholder={tr('اكتب وصف للومضة...')} placeholderTextColor={colors.faint} multiline maxLength={500}
             style={{ flex: 1, fontSize: 16, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlignVertical: 'top', textAlign: 'right', lineHeight: 24 }} accessibilityLabel={tr('الوصف')} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 16, padding: 14 }}>

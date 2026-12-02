@@ -9,7 +9,7 @@ import { hubPush, sendPush } from './notify.js';
 import { ensureFounder, deletePost, deleteStory, deleteReel, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
   FEATURES, FEATURE_KEYS, globalFeatures, activeBan, BADGES, BADGE_MAP, badgeOut, badgeMap,
-  UPDATE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX
+  UPDATE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX, SUPPORT_DEFAULT
 } from './platform.js';
 
 export const OWNER_ID = 'owner';
@@ -396,6 +396,22 @@ export function registerAdmin(app, h) {
       role: u ? u.role : 'visitor', avatarUrl: u && u.avatar_key ? await signMedia(c.env, origin(c), u.avatar_key, 30 * DAY) : null
     };
   }
+  admin.get('/support-settings', need('support'), async (c) => {
+    const s = c.get('staff');
+    return c.json({ ...SUPPORT_DEFAULT, ...((await getSetting(c.env, 'support', {})) || {}), myJoinNotice: s.join_notice !== 0 });
+  });
+  admin.put('/support-settings', need('support'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const s = c.get('staff');
+    if (typeof b.myJoinNotice === 'boolean') await c.env.DB.prepare('UPDATE staff SET join_notice = ? WHERE id = ?').bind(b.myJoinNotice ? 1 : 0, s.id).run();
+    if (s.kind === 'owner') {
+      const cur = { ...SUPPORT_DEFAULT, ...((await getSetting(c.env, 'support', {})) || {}) };
+      const next = { autoReply: typeof b.autoReply === 'boolean' ? b.autoReply : cur.autoReply, autoText: clip(b.autoText, 500) || cur.autoText, joinNotice: typeof b.joinNotice === 'boolean' ? b.joinNotice : cur.joinNotice };
+      await setSetting(c.env, 'support', next);
+    }
+    const fresh = await c.env.DB.prepare('SELECT join_notice FROM staff WHERE id = ?').bind(s.id).first();
+    return c.json({ ...SUPPORT_DEFAULT, ...((await getSetting(c.env, 'support', {})) || {}), myJoinNotice: !fresh || fresh.join_notice !== 0 });
+  });
   admin.get('/support', need('support'), async (c) => {
     const status = c.req.query('status') || 'open';
     const { results } = await c.env.DB.prepare(`SELECT * FROM support_threads ${status === 'all' ? '' : 'WHERE status = ?'} ORDER BY last_message_at DESC LIMIT 200`).bind(...(status === 'all' ? [] : [status])).all();
@@ -451,9 +467,18 @@ export function registerAdmin(app, h) {
       if (kind === 'file') body = clip(b.name, 120);
     } else if (!body) return err(c, 400, 'empty', 'الرسالة فارغة');
     const s = c.get('staff');
-    const t = now();
+    let t = now();
     const id = newId();
     const pv = kind === 'text' ? clip(body, 120) : kind === 'image' ? 'صورة' : kind === 'video' ? 'فيديو' : kind === 'audio' ? 'بصمة صوتية' : 'ملف';
+    // «انضم فلان إلى المحادثة» أول ما يرد مشرف جديد (المشرف يقدر يطفيها لنفسه، والمالك يطفيها للكل)
+    const scfg = { ...SUPPORT_DEFAULT, ...((await getSetting(c.env, 'support', {})) || {}) };
+    if (th.agent_id !== s.id && scfg.joinNotice && s.join_notice !== 0) {
+      const ag = await agentOut(c.env, origin(c), s);
+      const jid = newId();
+      await c.env.DB.prepare(`INSERT INTO support_messages (id, thread_id, from_staff, staff_id, kind, body, created_at) VALUES (?, ?, 1, ?, 'join', ?, ?)`).bind(jid, th.id, s.id, `انضم ${ag && ag.name ? ag.name : 'فريق الدعم'} إلى المحادثة`, t).run();
+      if (th.user_id) await hubPush(c.env, th.user_id, { type: 'support', message: await supportMsgOut(c.env, origin(c), { id: jid, thread_id: th.id, from_staff: 1, staff_id: s.id, kind: 'join', body: `انضم ${ag && ag.name ? ag.name : 'فريق الدعم'} إلى المحادثة`, created_at: t }, new Map([[s.id, s]])) });
+      t += 1;
+    }
     await c.env.DB.batch([
       c.env.DB.prepare('INSERT INTO support_messages (id, thread_id, from_staff, staff_id, kind, body, media_key, media_meta, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)').bind(id, th.id, s.id, kind, body, mediaKey, meta, t),
       c.env.DB.prepare(`UPDATE support_threads SET last_message_at = ?, last_preview = ?, staff_read_at = ?, agent_id = ?, status = 'open', closed_at = NULL WHERE id = ?`).bind(t, pv, t, s.id, th.id)
@@ -584,6 +609,7 @@ export function registerAdmin(app, h) {
     };
     await setSetting(c.env, 'founder', next);
     await ensureOwner(c.env);
+    await ensureFounder(c.env).catch(() => {});
     await c.env.DB.prepare('UPDATE staff SET name = ?, hidden = ?, alias = ?, avatar_key = ? WHERE id = ?').bind(next.name, b.hidden ? 1 : 0, clip(b.alias, 40) || null, next.avatarKey, OWNER_ID).run();
     await log(c, 'founder', null, '');
     return c.json({ ok: true, preview: await founderOut(c.env, origin(c)) });

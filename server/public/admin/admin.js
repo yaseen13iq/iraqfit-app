@@ -27,6 +27,7 @@
     return el;
   }
   const P = {
+    settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
     home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
     chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
@@ -550,7 +551,24 @@
     const prof = h('aside', { class: 'sup-prof' });
     const wrap = h('div', { class: 'card support noprof' + (current ? ' chatting' : '') }, h('div', { class: 'sup-list' }, h('div', { class: 'hd' }, chips), listItems), chat, prof);
     main.append(wrap);
-    const paintChips = () => chips.replaceChildren(...[['open', 'المفتوحة'], ['closed', 'المسكّرة'], ['all', 'الكل']].map(([k, l]) => h('button', { class: 'chip' + (status === k ? ' on' : ''), type: 'button', onclick: () => { status = k; paintChips(); loadList(); } }, l)));
+    const paintChips = () => chips.replaceChildren(...[['open', 'المفتوحة'], ['closed', 'المسكّرة'], ['all', 'الكل']].map(([k, l]) => h('button', { class: 'chip' + (status === k ? ' on' : ''), type: 'button', onclick: () => { status = k; paintChips(); loadList(); } }, l)),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'إعدادات الدعم', title: 'إعدادات الدعم', style: { marginInlineStart: 'auto' }, onclick: supportSettings }, ic('settings')));
+    // الرد التلقائي وإعلان دخول المشرف للمحادثة
+    async function supportSettings() {
+      let st;
+      try { st = await api('/support-settings'); } catch (e) { return fail(e); }
+      const owner = S.staff.kind === 'owner';
+      const text = h('textarea', { class: 'input', rows: 3, value: st.autoText, disabled: !owner });
+      const body = h('div', { class: 'stack', style: { padding: '16px', display: 'grid', gap: '16px' } },
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, 'الرد التلقائي'), h('div', { class: 'small muted' }, 'يوصل للشخص أول ما يكتب، مع إشعار')), sw(st.autoReply, (v) => { st.autoReply = v; }, 'الرد التلقائي')),
+        field('نص الرد التلقائي', text, owner ? null : 'يعدّله المالك فقط'),
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, 'إعلان «انضم فلان إلى المحادثة»'), h('div', { class: 'small muted' }, 'للكل (المالك فقط)')), sw(st.joinNotice, (v) => { st.joinNotice = v; }, 'إعلان الدخول للكل')),
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, 'إعلان دخولي أنا'), h('div', { class: 'small muted' }, 'إطفاؤه يخلّيك ترد بدون ما يظهر اسمك يدخل')), sw(st.myJoinNotice, (v) => { st.myJoinNotice = v; }, 'إعلان دخولي')),
+        h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+          try { await api('/support-settings', { method: 'PUT', body: { autoReply: st.autoReply, autoText: text.value.trim(), joinNotice: st.joinNotice, myJoinNotice: st.myJoinNotice } }); toast('انحفظت إعدادات الدعم'); d.close(); } catch (e) { fail(e); }
+        } }, 'حفظ')));
+      const d = drawer('إعدادات الدعم', body);
+    }
     paintChips();
     async function loadList() {
       try {
@@ -570,6 +588,8 @@
         : m.kind === 'video' ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => playVideo(m.mediaUrl, 'فيديو من الدعم') }, ic('play', 16), 'تشغيل الفيديو')
           : m.kind === 'audio' ? h('audio', { src: m.mediaUrl, controls: true, preload: 'none' })
             : h('a', { href: m.mediaUrl, target: '_blank', rel: 'noopener', class: 'row' }, ic('file', 16), m.body || 'ملف')) : null;
+      if (m.kind === 'join') return h('div', { class: 'small muted', style: { textAlign: 'center', margin: '6px auto', padding: '4px 12px', borderRadius: '999px', background: 'var(--accent-soft)', color: 'var(--accent)', width: 'fit-content' } }, m.body);
+      if (m.kind === 'auto') return h('div', { class: 'msg me', style: { opacity: 0.75 } }, h('div', { class: 'small', style: { fontWeight: 600, marginBottom: '2px' } }, 'رد تلقائي'), m.body, h('div', { class: 'meta' }, h('span', { class: 'num' }, clock(m.createdAt))));
       return h('div', { class: 'msg' + (m.fromStaff ? ' me' : '') }, media, m.kind === 'text' || (m.body && m.kind !== 'file') ? m.body : null,
         h('div', { class: 'meta' }, m.fromStaff ? (m.staffName || '') : null, h('span', { class: 'num' }, clock(m.createdAt))));
     }

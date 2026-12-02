@@ -1,13 +1,16 @@
 // الهيكل الرئيسي: الخطوط، حالة الدخول، فتح الإشعارات والمكالمات
 import React, { useEffect } from 'react';
-import { Platform, View, ActivityIndicator } from 'react-native';
+import { AppState, Platform, View, ActivityIndicator } from 'react-native';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import * as Notifications from 'expo-notifications';
 import { useFonts, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { SessionProvider, useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
+import { autoCleanup } from '@/lib/cleanup';
 import { api } from '@/lib/api';
 import { colors } from '@/lib/theme';
 import { ThemeProvider, useTheme } from '@/lib/appearance';
@@ -37,6 +40,13 @@ function Gate() {
       router.replace('/member');
     }
   }, [ready, me, segments]);
+
+  // تنظيف الملفات المؤقتة وكاش الوسائط (فوق 150 ميغا) عند الفتح وعند الخروج من التطبيق
+  useEffect(() => {
+    const t = setTimeout(() => { autoCleanup(); }, 4000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'background') autoCleanup(); });
+    return () => { clearTimeout(t); sub.remove(); };
+  }, []);
 
   // نبلّغ الخادم بلغة المستخدم حتى توصله الإشعارات بلغته
   const meLang = (me?.prefs as any)?.lang;
@@ -115,13 +125,17 @@ function App() {
   const [loaded] = useFonts({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.night }} />;
   return (
-    <SafeAreaProvider>
-      <View style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr' }}>
-      <SessionProvider>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <Gate />
-      </SessionProvider>
-      </View>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+        <SafeAreaProvider>
+          <View style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr', backgroundColor: colors.bg }}>
+            <SessionProvider>
+              <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+              <Gate />
+            </SessionProvider>
+          </View>
+        </SafeAreaProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
   );
 }

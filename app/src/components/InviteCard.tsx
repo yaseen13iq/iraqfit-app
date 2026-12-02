@@ -29,20 +29,20 @@ export function InviteCard({ name, code, expiresAt }: { name: string; code: stri
   return (
     <Card dark style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T w="semibold" size={14} color="#A1A1AA">{tr('كود الدعوة{0}', expiresAt ? tr(' · صالح لغاية {0}', fmtDate(expiresAt)) : tr(' · صالح 7 أيام'))}</T>
+        <T w="semibold" size={14} color={colors.heroMuted}>{tr('كود الدعوة{0}', expiresAt ? tr(' · صالح لغاية {0}', fmtDate(expiresAt)) : tr(' · صالح 7 أيام'))}</T>
       </View>
       <T w="bold" size={38} color="#fff" style={{ letterSpacing: 8, writingDirection: 'ltr', textAlign: 'center', lineHeight: 52 }} selectable>{code}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pressable onPress={share} style={{ flex: 1, height: 48, borderRadius: 14, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <Ionicons name="share-outline" size={18} color="#fff" />
-          <T w="semibold" size={15} color="#fff">{tr('مشاركة الرابط')}</T>
+        <Pressable onPress={share} style={{ flex: 1, height: 48, borderRadius: 14, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <Ionicons name="share-outline" size={18} color={colors.hero} />
+          <T w="semibold" size={15} color={colors.hero}>{tr('مشاركة الرابط')}</T>
         </Pressable>
-        <Pressable onPress={copy} style={{ flex: 1, height: 48, borderRadius: 14, backgroundColor: colors.inkLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Pressable onPress={copy} style={{ flex: 1, height: 48, borderRadius: 14, backgroundColor: colors.heroLine, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color="#fff" />
           <T w="semibold" size={15} color="#fff">{copied ? tr('انتسخ') : tr('نسخ الرسالة')}</T>
         </Pressable>
       </View>
-      <T size={12} color="#71717A">{tr('أرسله للمشترك بالإنستغرام أو الواتساب. يفتح التطبيق ويدخل مباشرة.')}</T>
+      <T size={12} color={colors.heroMuted}>{tr('أرسله للمشترك بالإنستغرام أو الواتساب. يفتح التطبيق ويدخل مباشرة.')}</T>
     </Card>
   );
 }

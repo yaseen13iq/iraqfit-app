@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/refs -- السحب والرسم يحدّثون مراجع خارج الرندر */
 // محرر القصة: صور متعددة أو فيديو (35 ثانية)، نصوص بألوان وخلفية تنسحب وتنحذف، رسم بالإصبع مع تراجع، ونشر كل وحدة كقصة
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, PanResponder, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -240,7 +241,7 @@ export default function StoryNew() {
 
       {/* تعديل النص */}
       {mode === 'text' ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', paddingTop: insets.top + 10 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', paddingTop: insets.top + 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
             <Pressable onPress={() => setEdit({ ...edit, bg: !edit.bg })} accessibilityRole="button" accessibilityLabel={tr('خلفية النص')} style={{ width: 42, height: 42, borderRadius: 12, borderWidth: 2, borderColor: '#fff', backgroundColor: edit.bg ? '#fff' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               <T w="bold" size={18} color={edit.bg ? '#000' : '#fff'}>A</T>

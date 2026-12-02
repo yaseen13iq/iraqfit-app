@@ -1,4 +1,5 @@
 // المنتدى وومضات: حساب منفصل (اسم مستخدم وكلمة سر) فوق حساب التطبيق
+import { releaseLocal } from './cleanup';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
@@ -62,6 +63,7 @@ export async function forumUpload(purpose: 'post' | 'story' | 'reel' | 'dm' | 'a
   try { res = await fetch(`${API_URL}/forum/upload/${purpose}`, { method: 'POST', headers, body: blob }); } catch { throw new ApiError(0, 'offline', tr('فشل الرفع، تأكد من الإنترنت')); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الملف'));
+  releaseLocal(uri);
   return data;
 }
 

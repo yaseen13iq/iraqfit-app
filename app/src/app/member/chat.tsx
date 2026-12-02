@@ -5,6 +5,7 @@ import { usePresence, presenceText } from '@/lib/presence';
 import { memberCall, memberCallConfirm } from '@/lib/startCall';
 import { CallChoiceSheet } from '@/components/CallChoiceSheet';
 import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ChatView, ChatHeader } from '@/components/chat';
 import { RequestCallSheet } from '@/components/RequestCallSheet';
@@ -38,7 +39,7 @@ export default function MemberChat() {
       disabledText={st === 'paused' ? tr('اشتراكك موقوف مؤقتاً. تقدر تقرأ الرسائل، والكتابة ترجع بعد التفعيل.') : tr('انتهى اشتراكك. تقدر تقرأ المحادثة، وللتجديد تواصل مع المدرب.')}
       onCallBack={canWrite && me.permissions?.canCall !== false && calls.on ? (k) => memberCallConfirm(k, me.coach?.name || tr('المدرب')) : undefined}
       header={({ openSearch, typing }) => (
-        <ChatHeader badges={me.coach?.badges} title={me.coach?.name || tr('المدرب')} subtitle={presenceText(presence, typing) || tr('المدرب')} subtitleColor={typing || online ? colors.success : colors.muted}
+        <ChatHeader onPressTitle={() => router.push('/coach-profile')} badges={me.coach?.badges} title={me.coach?.name || tr('المدرب')} subtitle={presenceText(presence, typing) || tr('المدرب')} subtitleColor={typing || online ? colors.success : colors.muted}
           avatar={<Avatar name={me.coach?.name} uri={me.coach?.avatarUrl} size={40} bg={colors.accent} color="#fff" online={online} />}
           right={
             <View style={{ flexDirection: 'row' }}>

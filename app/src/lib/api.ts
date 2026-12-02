@@ -1,4 +1,5 @@
 // الاتصال بخادم التطبيق
+import { releaseLocal } from './cleanup';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { tr } from './i18n';
@@ -78,6 +79,7 @@ export async function uploadFile(path: string, uri: string, contentType: string,
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الملف'));
+  releaseLocal(uri);
   return data;
 }
 
@@ -88,6 +90,7 @@ export async function uploadAvatar(path: string, uri: string, contentType: strin
   if (!res) throw new ApiError(0, 'offline', tr('تأكد من اتصالك بالإنترنت'));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.error || 'error', data.message || tr('فشل رفع الصورة'));
+  releaseLocal(uri);
   return data;
 }
 
@@ -149,7 +152,9 @@ export async function uploadLarge(uri: string, contentType: string, size: number
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, start.parts) }, worker));
     reader.close();
     if (cancelled()) throw stop();
-    return await api<any>(`/coach/uploads/${start.id}/complete`, { method: 'POST', body: { exerciseId: exerciseId || undefined, parts } });
+    const done = await api<any>(`/coach/uploads/${start.id}/complete`, { method: 'POST', body: { exerciseId: exerciseId || undefined, parts } });
+    releaseLocal(uri);
+    return done;
   } catch (e) {
     dead = true;
     reader.close();

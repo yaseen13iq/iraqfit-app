@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // شاشة المحادثة المشتركة بين المشترك والمدرب
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, Platform, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -23,6 +24,7 @@ import { VoicePlayer } from './chat/VoicePlayer';
 import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
 import { Sticker, isBigEmoji } from './chat/Stickers';
 import { ChatWallpaper } from './chat/Wallpaper';
+import { Glass, hasLiquidGlass } from './Glass';
 import { wallById } from '@/lib/wallpapers';
 import { useAutoDownload } from '@/lib/autoDownload';
 import { useTheme } from '@/lib/appearance';
@@ -234,18 +236,18 @@ function MessageMenu({ m, mine, actions, reactions, current, onReact, onClose }:
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,10,14,0.55)', justifyContent: 'center', padding: 18 }} onPress={onClose}>
         <Animated.View style={{ gap: 10, alignItems: mine ? 'flex-start' : 'flex-end', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: a }}>
-          <View style={{ flexDirection: 'row', gap: 2, backgroundColor: colors.card, borderRadius: 30, paddingHorizontal: 8, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, direction: 'ltr' }}>
+          <Glass fallback="card" interactive style={{ flexDirection: 'row', gap: 2, borderRadius: 30, paddingHorizontal: 8, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, direction: 'ltr' }}>
             {reactions.map((e) => (
               <Pressable key={e} onPress={() => { onClose(); onReact(e); }} accessibilityRole="button" accessibilityLabel={tr('تفاعل {0}', e)}
                 style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: current === e ? colors.accentSoft : 'transparent', transform: [{ scale: pressed ? 1.25 : 1 }] })}>
                 <T size={25}>{e}</T>
               </Pressable>
             ))}
-          </View>
+          </Glass>
           <View style={{ maxWidth: '86%', backgroundColor: mine ? colors.accent : colors.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }}>
             <T size={15} color={mine ? '#fff' : colors.text} numberOfLines={6}>{preview}</T>
           </View>
-          <View style={{ width: 250, backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden' }}>
+          <Glass fallback="card" style={{ width: 250, borderRadius: 18, overflow: 'hidden' }}>
             {actions.map((x, i) => (
               <Pressable key={x.label} onPress={() => { onClose(); setTimeout(x.run, 120); }} accessibilityRole="button"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 13, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line })}>
@@ -255,7 +257,7 @@ function MessageMenu({ m, mine, actions, reactions, current, onReact, onClose }:
                   : <Ionicons name={x.icon} size={20} color={x.danger ? colors.danger : colors.text} />}
               </Pressable>
             ))}
-          </View>
+          </Glass>
         </Animated.View>
       </Pressable>
     </Modal>
@@ -333,7 +335,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   ] : [];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior="padding">
+      <ChatWallpaper />
       {typeof header === 'function' ? header({ openSearch: () => setSearchOpen(true), typing: chat.typing }) : header}
       {searchOpen ? <ChatSearch search={chat.search} onClose={() => setSearchOpen(false)} onPick={(m) => { setSearchOpen(false); chat.jumpTo(m).catch(() => {}); }} /> : null}
       {pinned ? (
@@ -348,7 +351,6 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         </Pressable>
       ) : null}
       <View style={{ flex: 1 }}>
-      <ChatWallpaper />
       {chat.loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>
       ) : chat.error && !chat.messages.length ? (
@@ -397,7 +399,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       )}
       {showDown || chat.detached ? (
         <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel={tr('آخر المحادثة')}
-          style={({ pressed }) => ({ position: 'absolute', bottom: 14, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
+          style={({ pressed }) => ({ position: 'absolute', bottom: 14, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: hasLiquidGlass() ? 'transparent' : colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: hasLiquidGlass() ? 0 : 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
+          {hasLiquidGlass() ? <Glass interactive style={{ position: 'absolute', top: 0, left: 0, width: 44, height: 44, borderRadius: 22 }} /> : null}
           <Ionicons name="chevron-down" size={24} color={colors.text} />
         </Pressable>
       ) : null}

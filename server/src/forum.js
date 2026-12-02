@@ -2,7 +2,7 @@
 // كل شي هنا يشتغل بس إذا المالك أظهر الميزة من لوحة التحكم
 import { Hono } from 'hono';
 import { COACH_ID, DAY, now, newId, newToken, sha256, safeEqual, clip, getSetting, rateLimit, signMedia, b64url } from './lib.js';
-import { featuresFor, activeBan, badgeMap } from './platform.js';
+import { featuresFor, activeBan, badgeMap, FOUNDER_DEFAULT } from './platform.js';
 import { photoVisible } from './privacy.js';
 import { hubPush, sendPush } from './notify.js';
 
@@ -46,8 +46,11 @@ export const privOf = (f) => ({ ...PRIV_DEFAULT, ...j(f && f.privacy, {}) });
 const pair = (x, y) => (x < y ? [x, y] : [y, x]);
 const prio = (f, scope, t = now()) => !!(f && f.priority_until && f.priority_until > t && (f.priority_scope === 'all' || f.priority_scope === scope));
 
+// حساب المؤسس بالمجتمع: اسمه يجي من إعدادات المؤسس باللوحة (منفصل تماماً عن حساب الكابتن)
 export async function ensureFounder(env) {
-  await env.DB.prepare(`INSERT OR IGNORE INTO forum_users (id, kind, username, name, featured, rules_at, created_at, priority_until, priority_scope) VALUES ('founder', 'founder', 'founder', ?, 1, ?, ?, 9000000000000000, 'all')`).bind('عراق محمد', now(), now()).run();
+  const f = { ...FOUNDER_DEFAULT, ...((await getSetting(env, 'founder', {})) || {}) };
+  await env.DB.prepare(`INSERT OR IGNORE INTO forum_users (id, kind, username, name, featured, rules_at, created_at, priority_until, priority_scope) VALUES ('founder', 'founder', 'founder', ?, 1, ?, ?, 9000000000000000, 'all')`).bind(f.name, now(), now()).run();
+  await env.DB.prepare(`UPDATE forum_users SET name = ? WHERE id = 'founder' AND name != ?`).bind(f.name, f.name).run();
 }
 
 export function registerForum(app, h) {

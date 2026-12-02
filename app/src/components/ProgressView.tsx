@@ -1,6 +1,7 @@
 // التقدّم: الوزن والقياسات، الرسم البياني، السجل الأسبوعي والشهري، وصور قبل وبعد
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,7 +51,7 @@ export function CheckinSheet({ visible, onClose, onSaved, path, height, last }: 
   };
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior="padding">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 12 }}>
           <T w="bold" size={22}>{tr('تسجيل الوزن والقياسات')}</T>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('إغلاق')} hitSlop={8}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
@@ -149,10 +150,10 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
           <Card dark style={{ gap: 14, padding: 18 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <View>
-                <T size={13} color="#A1A1AA">{metric === 'weight' ? tr('الوزن الحالي') : MEASURES().find((m) => m[0] === metric)?.[1]}</T>
+                <T size={13} color={colors.heroMuted}>{metric === 'weight' ? tr('الوزن الحالي') : MEASURES().find((m) => m[0] === metric)?.[1]}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
                   <T w="bold" size={42} color="#fff" style={{ lineHeight: 54 }}>{metric === 'weight' ? n1(latest?.weight) : n1(lastOf(metric)?.[metric] as number)}</T>
-                  <T size={15} color="#A1A1AA">{metric === 'weight' ? tr('كغم') : MEASURES().find((m) => m[0] === metric)?.[2]}</T>
+                  <T size={15} color={colors.heroMuted}>{metric === 'weight' ? tr('كغم') : MEASURES().find((m) => m[0] === metric)?.[2]}</T>
                 </View>
               </View>
               {metric === 'weight' && change !== null && change !== 0 ? (
@@ -160,25 +161,25 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
                   <View style={{ backgroundColor: change < 0 ? 'rgba(74,222,128,0.18)' : 'rgba(251,191,36,0.18)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}>
                     <T w="semibold" size={13} color={change < 0 ? '#4ADE80' : '#FBBF24'}>{tr('{0} {1} كغم', change < 0 ? '↓' : '↑', n1(Math.abs(change)))}</T>
                   </View>
-                  <T size={11} color="#71717A">{tr('من البداية')}</T>
+                  <T size={11} color={colors.heroMuted}>{tr('من البداية')}</T>
                 </View>
               ) : null}
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {([['weight', tr('الوزن')], ...MEASURES().map(([k, l]) => [k, l])] as [keyof Checkin, string][]).filter(([k]) => k === 'weight' || items.some((c) => c[k] !== null)).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setMetric(k)} accessibilityRole="button" accessibilityState={{ selected: metric === k }}
-                  style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: metric === k ? '#fff' : colors.inkLine }}>
-                  <T w="semibold" size={12} color={metric === k ? colors.ink : '#D4D4D8'}>{l}</T>
+                  style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: metric === k ? '#fff' : colors.heroLine }}>
+                  <T w="semibold" size={12} color={metric === k ? colors.ink : colors.heroMuted}>{l}</T>
                 </Pressable>
               ))}
             </ScrollView>
             {series.length ? <LineChart points={series} dark unit="" /> : (
-              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color="#A1A1AA">{tr('ما في تسجيلات بهذي الفترة')}</T></View>
+              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center' }}><T size={14} color={colors.heroMuted}>{tr('ما في تسجيلات بهذي الفترة')}</T></View>
             )}
-            <View style={{ flexDirection: 'row', backgroundColor: colors.inkSoft, borderRadius: 12, padding: 3 }}>
+            <View style={{ flexDirection: 'row', backgroundColor: colors.heroSoft, borderRadius: 12, padding: 3 }}>
               {([['1m', tr('شهر')], ['3m', tr('3 أشهر')], ['all', tr('الكل')]] as const).map(([k, l]) => (
-                <Pressable key={k} onPress={() => setRange(k)} accessibilityRole="button" accessibilityState={{ selected: range === k }} style={{ flex: 1, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: range === k ? colors.inkLine : 'transparent' }}>
-                  <T w="semibold" size={13} color={range === k ? '#fff' : '#A1A1AA'}>{l}</T>
+                <Pressable key={k} onPress={() => setRange(k)} accessibilityRole="button" accessibilityState={{ selected: range === k }} style={{ flex: 1, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: range === k ? colors.heroLine : 'transparent' }}>
+                  <T w="semibold" size={13} color={range === k ? '#fff' : colors.heroMuted}>{l}</T>
                 </Pressable>
               ))}
             </View>

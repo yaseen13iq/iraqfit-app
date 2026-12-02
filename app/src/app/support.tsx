@@ -1,6 +1,7 @@
 // الدعم المباشر: محادثة مع فريق عراق فيت (للزائر قبل الدخول، وللمشترك والمدرب من الإعدادات)
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Platform, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,6 +37,28 @@ function AgentAvatar({ agent, size = 40 }: { agent: SupportThread['agent']; size
 
 function Bubble({ m, onOpen }: { m: SupportMsg; onOpen: (v: ViewerItem) => void }) {
   useTheme();
+  // «انضم فلان إلى المحادثة»: سطر بالنص
+  if (m.kind === 'join') {
+    return (
+      <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginVertical: 6 }}>
+        <Ionicons name="person-add" size={13} color={colors.accent} />
+        <T w="semibold" size={12} color={colors.accent}>{tr(m.body)}</T>
+      </View>
+    );
+  }
+  // الرد التلقائي: بطاقة هادئة من فريق الدعم
+  if (m.kind === 'auto') {
+    return (
+      <View style={{ alignSelf: 'flex-start', maxWidth: '86%', flexDirection: 'row', gap: 10, backgroundColor: colors.card, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: colors.line }}>
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={15} color={colors.accent} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T w="semibold" size={13} color={colors.accent}>{tr('رد تلقائي')}</T>
+          <T size={15} style={{ lineHeight: 23 }}>{tr(m.body)}</T>
+          <T size={11} color={colors.faint}>{fmtTime(m.createdAt)}</T>
+        </View>
+      </View>
+    );
+  }
   const mine = !m.fromStaff;
   const bg = mine ? colors.accent : colors.card;
   const fg = mine ? colors.white : colors.text;
@@ -142,8 +165,14 @@ export default function SupportScreen() {
     Haptics.selectionAsync().catch(() => {});
     try {
       const m = await supportSend({ body });
-      lastAt.current = Math.max(lastAt.current, m.createdAt);
-      setMsgs((c) => c.map((x) => (x.id === temp.id ? m : x)));
+      const auto = m.auto;
+      delete m.auto;
+      lastAt.current = Math.max(lastAt.current, m.createdAt, auto ? auto.createdAt : 0);
+      setMsgs((c) => {
+        const next = c.map((x) => (x.id === temp.id ? m : x));
+        return auto && !next.some((x) => x.id === auto.id) ? [...next, auto] : next;
+      });
+      if (auto) setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}), 500);
     } catch (e: any) {
       setMsgs((c) => c.map((x) => (x.id === temp.id ? { ...x, pending: false, failed: true } : x)));
       notice(tr('ما انرسلت'), e.message);
@@ -184,7 +213,7 @@ export default function SupportScreen() {
   const subtitle = agent ? (agent.founder ? tr(agent.title || 'المؤسس والمالك') : tr(agent.title || 'فريق الدعم')) : tr('فريق عراق فيت يرد عليك بأسرع وقت');
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <View style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel={tr('رجوع')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={chev.back} size={26} color={colors.accent} />
@@ -211,7 +240,7 @@ export default function SupportScreen() {
             <T size={15} color={colors.muted} style={{ textAlign: 'center', lineHeight: 24 }}>{tr('اكتب مشكلتك وفريق عراق فيت يرد عليك مباشرة. تقدر ترسل صور وفيديو وملفات.')}</T>
           </View>
           {isVisitor ? (
-            <TextInput value={name} onChangeText={setName} placeholder={tr('اسمك')} placeholderTextColor={colors.placeholder} style={inputStyle} returnKeyType="go" onSubmitEditing={start} accessibilityLabel={tr('اسمك')} maxLength={40} />
+            <TextInput value={name} onChangeText={setName} placeholder={tr('اسمك')} placeholderTextColor={colors.faint} style={inputStyle} returnKeyType="go" onSubmitEditing={start} accessibilityLabel={tr('اسمك')} maxLength={40} />
           ) : null}
           <Button title={tr('ابدأ المحادثة')} kind="accent" loading={busy} onPress={start} />
         </View>
@@ -244,7 +273,7 @@ export default function SupportScreen() {
               <Pressable onPress={attachMedia} onLongPress={attachFile} accessibilityRole="button" accessibilityLabel={tr('إرفاق صورة أو فيديو')} accessibilityHint={tr('اضغط مطولاً لإرفاق ملف PDF')} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="attach" size={27} color={colors.muted} />
               </Pressable>
-              <TextInput value={text} onChangeText={setText} placeholder={tr('اكتب رسالتك...')} placeholderTextColor={colors.placeholder} multiline
+              <TextInput value={text} onChangeText={setText} placeholder={tr('اكتب رسالتك...')} placeholderTextColor={colors.faint} multiline
                 style={{ flex: 1, minHeight: 42, maxHeight: 130, backgroundColor: colors.field, borderRadius: 21, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, fontSize: 16, color: colors.text, fontFamily: 'IBMPlexSansArabic_400Regular', textAlign: 'right', writingDirection: 'rtl' }}
                 accessibilityLabel={tr('اكتب رسالتك...')} />
               <Pressable onPress={send} disabled={!text.trim()} accessibilityRole="button" accessibilityLabel={tr('إرسال')} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() ? colors.accent : colors.track, alignItems: 'center', justifyContent: 'center' }}>

@@ -1,6 +1,7 @@
 // ملف المشترك عند المدرب
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -234,24 +235,24 @@ export default function MemberProfile() {
             <T w="semibold" size={17} color="#fff">{sub ? tr('متابعة {0}', tr(sub.planLabel)) : tr('بدون اشتراك')}</T>
             {sub ? (sub.state === 'active' ? <Tag label={tr('فعّال · {0} يوم', arNum(sub.daysLeft))} tone={sub.daysLeft <= 7 ? 'warn' : 'success'} /> : sub.state === 'paused' ? <Tag label={tr('موقوف')} tone="warn" /> : sub.state === 'expired' ? <Tag label={tr('منتهي')} tone="danger" /> : <Tag label={tr('قادم')} tone="accent" />) : null}
           </View>
-          {sub ? <T size={13} color="#A1A1AA">{tr('من {0} إلى {1}', fmtDate(sub.startsAt, true), fmtDate(sub.endsAt, true))}</T> : null}
+          {sub ? <T size={13} color={colors.heroMuted}>{tr('من {0} إلى {1}', fmtDate(sub.startsAt, true), fmtDate(sub.endsAt, true))}</T> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable onPress={() => setSubOpen(true)} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
               <T w="semibold" size={14} color="#fff">{tr('تجديد أو تمديد')}</T>
             </Pressable>
             {sub && (sub.state === 'active' || sub.state === 'paused') ? (
-              <Pressable onPress={() => subAction({ action: sub.state === 'paused' ? 'resume' : 'pause' }).catch(() => {})} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: colors.inkLine, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => subAction({ action: sub.state === 'paused' ? 'resume' : 'pause' }).catch(() => {})} style={{ flex: 1, height: 46, borderRadius: 14, backgroundColor: colors.heroLine, alignItems: 'center', justifyContent: 'center' }}>
                 <T w="semibold" size={14} color="#fff">{sub.state === 'paused' ? tr('استئناف') : tr('إيقاف مؤقت')}</T>
               </Pressable>
             ) : null}
           </View>
           {m.history?.length > 1 ? (
-            <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.inkLine, paddingTop: 10 }}>
-              <T size={12} color="#71717A">{tr('الاشتراكات السابقة')}</T>
+            <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.heroLine, paddingTop: 10 }}>
+              <T size={12} color={colors.heroMuted}>{tr('الاشتراكات السابقة')}</T>
               {m.history.slice(0, 6).map((h: any) => (
                 <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T size={13} color="#D4D4D8">{tr(h.planLabel)}</T>
-                  <T size={12} color="#A1A1AA">{fmtDate(h.startsAt)} ← {fmtDate(h.endsAt, true)}</T>
+                  <T size={13} color={colors.heroMuted}>{tr(h.planLabel)}</T>
+                  <T size={12} color={colors.heroMuted}>{fmtDate(h.startsAt)} ← {fmtDate(h.endsAt, true)}</T>
                 </View>
               ))}
             </View>
@@ -320,7 +321,7 @@ export default function MemberProfile() {
       <SubscriptionSheet visible={subOpen} onClose={() => setSubOpen(false)} active={sub?.state === 'active'} onSubmit={subAction} />
 
       <Modal visible={!!edit} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setEdit(null)}>
-        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 18, paddingTop: Platform.OS === 'ios' ? 18 : insets.top + 10 }}>
             <T w="bold" size={22}>{tr('تعديل البيانات')}</T>
             <Pressable onPress={() => setEdit(null)} accessibilityLabel={tr('إغلاق')}><Ionicons name="close" size={26} color={colors.text} /></Pressable>

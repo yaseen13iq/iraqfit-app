@@ -66,17 +66,17 @@ export default function Account() {
             {sub.state === 'active' ? <Tag label={tr('فعّال')} tone="success" /> : sub.state === 'paused' ? <Tag label={tr('موقوف')} tone="warn" /> : sub.state === 'expired' ? <Tag label={tr('منتهي')} tone="danger" /> : <Tag label={tr('قادم')} tone="accent" />}
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, backgroundColor: colors.inkSoft, borderRadius: 14, padding: 12 }}>
-              <T size={12} color="#A1A1AA">{tr('من')}</T>
+            <View style={{ flex: 1, backgroundColor: colors.heroSoft, borderRadius: 14, padding: 12 }}>
+              <T size={12} color={colors.heroMuted}>{tr('من')}</T>
               <T w="semibold" size={14} color="#fff">{fmtDate(sub.startsAt, true)}</T>
             </View>
-            <View style={{ flex: 1, backgroundColor: colors.inkSoft, borderRadius: 14, padding: 12 }}>
-              <T size={12} color="#A1A1AA">{tr('إلى')}</T>
+            <View style={{ flex: 1, backgroundColor: colors.heroSoft, borderRadius: 14, padding: 12 }}>
+              <T size={12} color={colors.heroMuted}>{tr('إلى')}</T>
               <T w="semibold" size={14} color="#fff">{fmtDate(sub.endsAt, true)}</T>
             </View>
           </View>
-          {sub.state === 'active' ? <T size={13} color="#A1A1AA">{tr('باقي {0} يوم', arNum(sub.daysLeft))}</T> : null}
-          <T size={12} color="#71717A">{tr('التجديد والدفع يتم مباشرة مع المدرب.')}</T>
+          {sub.state === 'active' ? <T size={13} color={colors.heroMuted}>{tr('باقي {0} يوم', arNum(sub.daysLeft))}</T> : null}
+          <T size={12} color={colors.heroMuted}>{tr('التجديد والدفع يتم مباشرة مع المدرب.')}</T>
         </Card>
       ) : null}
 

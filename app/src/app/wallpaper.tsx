@@ -24,7 +24,8 @@ async function keepPhoto(uri: string): Promise<string> {
     const dest = new File(dir, `wall-${Date.now()}.jpg`);
     new File(uri).copy(dest);
     for (const f of dir.list()) if (f instanceof File && f.uri !== dest.uri) { try { f.delete(); } catch {} }
-    return dest.uri;
+    try { new File(uri).delete(); } catch {}
+    return `doc:wallpapers/${dest.name}`;
   } catch { return uri; }
 }
 

@@ -4,7 +4,11 @@ import { Animated, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { T, Avatar } from '@/components/ui';
+import { Press } from '@/components/Press';
+import { Glass, hasLiquidGlass } from '@/components/Glass';
 import { VideoStream } from '@/components/VideoStream';
 import { api, type Call } from '@/lib/api';
 import { realtime } from '@/lib/realtime';
@@ -23,11 +27,11 @@ function Ctl({ icon, label, on = true, danger, onPress, big, hangup }: { icon: a
   const size = big ? 72 : 58;
   return (
     <View style={{ alignItems: 'center', gap: 6, width: 76 }}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}
-        style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1,
-          backgroundColor: danger ? colors.danger : on ? 'rgba(255,255,255,0.16)' : '#fff' })}>
-        <Ionicons name={icon} size={big ? 32 : 26} color={danger || on ? '#fff' : colors.ink} style={hangup ? { transform: [{ rotate: '135deg' }] } : undefined} />
-      </Pressable>
+      <Press onPress={onPress} haptic={danger ? 'medium' : 'light'} scale={0.9} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}
+        style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+          backgroundColor: danger ? '#FF3B30' : on ? 'rgba(255,255,255,0.18)' : '#fff', borderWidth: danger || !on ? 0 : 0.5, borderColor: 'rgba(255,255,255,0.25)' }}>
+        <Ionicons name={icon} size={big ? 32 : 26} color={danger || on ? '#fff' : '#111114'} style={hangup ? { transform: [{ rotate: '135deg' }] } : undefined} />
+      </Press>
       <T size={12} color="#D4D4D8" numberOfLines={1}>{label}</T>
     </View>
   );
@@ -58,6 +62,19 @@ export default function CallScreen() {
   const [chrome, setChrome] = useState(true);
   const [fade] = useState(() => new Animated.Value(1));
   const hideT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [q, setQ] = useState<{ level: 1 | 2 | 3 | 4; rtt: number | null; loss: number; height: number | null; fps: number | null } | null>(null);
+  // صوت الكتم وإلغاء الكتم (مشغّل يبقي جلسة الصوت فعّالة حتى ما يقطع صوت المكالمة)
+  const tones = useRef<{ on: AudioPlayer; off: AudioPlayer } | null>(null);
+  const tone = useCallback((muted: boolean) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    try {
+      if (!tones.current) tones.current = { on: createAudioPlayer(require('../../../assets/sounds/mute_on.wav'), { keepAudioSessionActive: true }), off: createAudioPlayer(require('../../../assets/sounds/mute_off.wav'), { keepAudioSessionActive: true }) };
+      const p = muted ? tones.current.on : tones.current.off;
+      p.volume = 0.8;
+      p.seekTo(0).then(() => p.play()).catch(() => p.play());
+    } catch {}
+  }, []);
+  useEffect(() => () => { setTimeout(() => { try { tones.current?.on.release(); tones.current?.off.release(); } catch {} }, 1500); }, []);
 
   const close = useCallback((delay = 1200) => {
     if (closing.current) return;
@@ -158,6 +175,13 @@ export default function CallScreen() {
     hideT.current = setTimeout(() => setChrome(false), 4000);
     return () => { if (hideT.current) clearTimeout(hideT.current); };
   }, [canHide, chrome]);
+  useEffect(() => {
+    if (!connected || !sess) return;
+    const t = setInterval(() => { sess.quality().then((x) => { if (x) setQ(x); }); }, 2000);
+    return () => clearInterval(t);
+  }, [connected, sess]);
+  const QL = [tr('ضعيف'), tr('متوسط'), tr('جيد'), tr('ممتاز')];
+  const QC = ['#FF453A', '#FFD60A', '#30D158', '#30D158'];
   const elapsed = call?.answeredAt && status === 'answered' ? (now - call.answeredAt) / 1000 : 0;
   const statusText = error ? error
     : rtc?.status === 'failed' && rtc.error ? rtc.error
@@ -186,6 +210,16 @@ export default function CallScreen() {
           <Ionicons name="lock-closed" size={12} color="#A1A1AA" />
           <T size={13} color="#D4D4D8">{tr('{0} · عراق فيت', video ? tr('مكالمة فيديو') : tr('مكالمة صوتية'))}</T>
         </View>
+        {connected && q ? (
+          <View accessibilityLabel={tr('جودة الاتصال: {0}', QL[q.level - 1])} style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12, direction: 'ltr' }}>
+              {[1, 2, 3, 4].map((b) => <View key={b} style={{ width: 3, height: 3 + b * 2.2, borderRadius: 1, backgroundColor: b <= q.level ? QC[q.level - 1] : 'rgba(255,255,255,0.25)' }} />)}
+            </View>
+            <T size={12} w="semibold" color="#F4F4F5">{QL[q.level - 1]}</T>
+            {video && q.height ? <T size={12} color="#A1A1AA" style={{ writingDirection: 'ltr' }}>{`${q.height}p${q.fps ? ' · ' + q.fps + 'fps' : ''}`}</T> : null}
+            {q.rtt != null ? <T size={12} color="#A1A1AA" style={{ writingDirection: 'ltr' }}>{`${q.rtt}ms`}</T> : null}
+          </View>
+        ) : null}
 
         {!showRemoteVideo ? (
           <View style={{ marginTop: 56, alignItems: 'center', gap: 14 }}>
@@ -227,12 +261,12 @@ export default function CallScreen() {
             </View>
           ) : ['ringing', 'answered'].includes(status) && s ? (
             <>
-              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 28, paddingVertical: 14 }}>
-                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? tr('المايك') : tr('مكتوم')} on={!!rtc?.mic} onPress={() => s.toggleMic()} />
+              <Glass fallback="blur" tint="rgba(20,20,24,0.35)" style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, backgroundColor: hasLiquidGlass() ? undefined : 'rgba(0,0,0,0.35)', borderRadius: 30, paddingVertical: 14 }}>
+                <Ctl icon={rtc?.mic ? 'mic' : 'mic-off'} label={rtc?.mic ? tr('المايك') : tr('مكتوم')} on={!!rtc?.mic} onPress={() => { tone(!!rtc?.mic); s.toggleMic(); }} />
                 {video ? <Ctl icon={rtc?.cam ? 'videocam' : 'videocam-off'} label={rtc?.cam ? tr('الكاميرا') : tr('مطفأة')} on={!!rtc?.cam} onPress={() => s.toggleCam()} /> : null}
                 {video ? <Ctl icon="camera-reverse" label={tr('قلب')} onPress={() => s.flipCamera()} /> : null}
                 <Ctl icon={rtc?.speaker ? 'volume-high' : 'volume-low'} label={rtc?.speaker ? tr('سماعة خارجية') : tr('السماعة')} on={!rtc?.speaker} onPress={() => s.toggleSpeaker()} />
-              </View>
+              </Glass>
               <View style={{ alignItems: 'center' }}>
                 <Ctl icon="call" hangup label={status === 'ringing' ? tr('إلغاء') : tr('إنهاء')} danger big onPress={() => hangup('end')} />
               </View>

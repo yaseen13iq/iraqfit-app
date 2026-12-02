@@ -1,4 +1,5 @@
 // عناصر الواجهة المشتركة
+import { Press } from './Press';
 import React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextProps, View, ViewStyle, StyleProp, TextStyle } from 'react-native';
 import { Image } from 'expo-image';
@@ -14,7 +15,7 @@ export function T({ w = 'regular', size = 16, color = colors.text, style, ...p }
 
 export function Card({ style, children, dark }: { style?: StyleProp<ViewStyle>; children: React.ReactNode; dark?: boolean }) {
   useTheme();
-  return <View style={[{ backgroundColor: dark ? colors.ink : colors.card, borderRadius: radius.lg, padding: 16 }, style]}>{children}</View>;
+  return <View style={[{ backgroundColor: dark ? colors.hero : colors.card, borderRadius: radius.lg, padding: 16 }, style]}>{children}</View>;
 }
 
 export function Avatar({ name, size = 44, bg = colors.avatarBg, color = colors.text, online, uri }: { name?: string; size?: number; bg?: string; color?: string; online?: boolean; uri?: string | null }) {
@@ -35,10 +36,10 @@ export function Button({ title, onPress, kind = 'primary', loading, disabled, st
   const bg = { primary: colors.strong, accent: colors.accent, light: colors.card, ghost: 'transparent', danger: colors.dangerSoft }[kind];
   const fg = { primary: colors.onStrong, accent: colors.white, light: colors.text, ghost: colors.accent, danger: colors.danger }[kind];
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled || loading}
-      style={({ pressed }) => [{ height: 54, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.85 : 1, paddingHorizontal: 18 }, style]}>
+    <Press accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || loading) }} onPress={onPress} disabled={disabled || loading} haptic={kind === 'ghost' ? 'select' : 'light'}
+      style={[{ height: 54, borderRadius: radius.md, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, opacity: disabled ? 0.45 : 1, paddingHorizontal: 18 }, style]}>
       {loading ? <ActivityIndicator color={fg} /> : <>{icon}<T w="semibold" size={16} color={fg}>{title}</T></>}
-    </Pressable>
+    </Press>
   );
 }
 

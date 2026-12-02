@@ -1,12 +1,10 @@
 // التوثيق والشارات: شاراتي، وطلب شارة جديدة بشروط (رقم الهاتف، البريد، أصالة الحساب، الالتزام)
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { T, Card, Button, inputStyle } from '@/components/ui';
-import { Modal } from '@/components/Modal';
+import { T, Card } from '@/components/ui';
 import { BadgeIcon, BADGE_INFO } from '@/components/BadgeIcon';
 import { api, type Badge } from '@/lib/api';
 import { colors, chev, fmtDate } from '@/lib/theme';
@@ -22,35 +20,18 @@ type Req = { id: string; type: string; status: string; reason?: string; createdA
 export default function VerifyScreen() {
   useTheme();
   const insets = useSafeAreaInsets();
-  const { refresh, me } = useSession();
+  const { me } = useSession();
   const feature = useFeatures();
   const [data, setData] = useState<{ badges: (Badge & { expired?: boolean })[]; requests: Req[]; types: TypeInfo[] } | null>(null);
-  const [form, setForm] = useState<TypeInfo | null>(null);
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [note, setNote] = useState('');
-  const [agree, setAgree] = useState(false);
-  const [busy, setBusy] = useState(false);
   const load = useCallback(() => { api('/badges').then(setData).catch((e) => notice(tr('ما قدرنا نحمّل'), e.message)); }, []);
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const open = (t: TypeInfo) => {
     if (me?.role === 'coach') return notice(tr(t.label), tr('هاي الشارة تمنحها إدارة عراق فيت بس، وما تنطلب.'));
     if (!allow(feature('badgeRequests'))) return;
     if (t.pending) return notice(tr('طلبك قيد المراجعة'), tr('راح يوصلك إشعار لما تتم مراجعته.'));
     if (t.retryAt) return notice(tr('انتظر شوية'), tr('انرفض طلبك مؤخراً، تقدر تعيد الطلب بتاريخ {0}', fmtDate(t.retryAt, true)));
-    setForm(t); setAgree(false);
-  };
-  const submit = async () => {
-    if (!form) return;
-    if (!agree) return notice(tr('الشروط'), tr('لازم توافق على شروط الالتزام'));
-    setBusy(true);
-    try {
-      await api('/badges/requests', { method: 'POST', body: { type: form.type, phone, email, note, agree } });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setForm(null); load(); refresh();
-      notice(tr('انرسل طلبك ✓'), tr('فريق عراق فيت راح يراجعه ويوصلك إشعار بالنتيجة.'));
-    } catch (e: any) { notice(tr('ما انرسل'), e.message); } finally { setBusy(false); }
+    router.push({ pathname: '/verify-request', params: { type: t.type, label: t.label, desc: t.desc } });
   };
 
   const mine = (data?.badges || []).filter((b) => b.status !== 'revoked');
@@ -123,29 +104,6 @@ export default function VerifyScreen() {
         )}
       </ScrollView>
 
-      <Modal visible={!!form} transparent animationType="slide" onRequestClose={() => setForm(null)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={() => setForm(null)} />
-        {form ? (
-          <View style={{ backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, paddingBottom: insets.bottom + 18, gap: 12 }}>
-            <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <BadgeIcon type={form.type} size={34} />
-              <View style={{ flex: 1 }}>
-                <T w="bold" size={19}>{tr('طلب {0}', tr(form.label))}</T>
-                <T size={13} color={colors.muted}>{tr(form.desc)}</T>
-              </View>
-            </View>
-            <TextInput value={phone} onChangeText={setPhone} placeholder={tr('رقم الهاتف')} placeholderTextColor={colors.placeholder} keyboardType="phone-pad" style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('رقم الهاتف')} />
-            <TextInput value={email} onChangeText={setEmail} placeholder={tr('البريد الإلكتروني')} placeholderTextColor={colors.placeholder} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('البريد الإلكتروني')} />
-            <TextInput value={note} onChangeText={setNote} placeholder={tr('ليش تستاهل هاي الشارة؟ (اختياري)')} placeholderTextColor={colors.placeholder} multiline style={[inputStyle, { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 }]} maxLength={600} accessibilityLabel={tr('ملاحظة')} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <T size={14} style={{ flex: 1, lineHeight: 22 }}>{tr('أأكد إن حسابي حقيقي وألتزم بآداب المنصة')}</T>
-              <Switch value={agree} onValueChange={setAgree} trackColor={{ true: colors.accent, false: colors.track }} thumbColor="#fff" accessibilityLabel={tr('الموافقة على الشروط')} />
-            </View>
-            <Button title={tr('إرسال الطلب')} kind="accent" loading={busy} disabled={!agree || phone.length < 8 || !email.includes('@')} onPress={submit} />
-          </View>
-        ) : null}
-      </Modal>
     </View>
   );
 }

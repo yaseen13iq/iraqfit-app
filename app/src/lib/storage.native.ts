@@ -29,16 +29,24 @@ function walk(dir: Directory, fn: (f: File) => void, depth = 0) {
   }
 }
 
+// كاش التطبيق ومجلد tmp بالآيفون
+function roots(): Directory[] {
+  const out = [Paths.cache];
+  const c = Paths.cache.uri;
+  if (/\/Library\/Caches\/?$/.test(c)) { const t = new Directory(c.replace(/\/Library\/Caches\/?$/, '/tmp/')); if (t.exists) out.push(t); }
+  return out;
+}
+
 export async function cacheUsage(): Promise<Usage> {
   const u: Usage = { images: 0, videos: 0, voice: 0, files: 0, other: 0 };
-  walk(Paths.cache, (f) => { try { u[catOf(f.uri)] += f.size || 0; } catch {} });
+  for (const r of roots()) walk(r, (f) => { try { u[catOf(f.uri)] += f.size || 0; } catch {} });
   return u;
 }
 
 export async function clearCache(cats?: Cat[]): Promise<void> {
   const all = !cats || cats.length === 5;
   if (all || cats!.includes('images')) { try { await Image.clearDiskCache(); Image.clearMemoryCache(); } catch {} }
-  walk(Paths.cache, (f) => {
+  for (const r of roots()) walk(r, (f) => {
     if (all || cats!.includes(catOf(f.uri))) { try { f.delete(); } catch {} }
   });
 }

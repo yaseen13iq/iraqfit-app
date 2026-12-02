@@ -13,9 +13,9 @@ export function LineChart({ points, height = 170, dark, unit = '', goal }: { poi
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   const padX = 14, padTop = 22, padBottom = 20;
-  const line = dark ? '#B7B2FF' : colors.accent;
-  const grid = dark ? 'rgba(255,255,255,0.08)' : colors.line;
-  const label = dark ? '#A1A1AA' : colors.muted;
+  const line = dark ? '#FFFFFF' : colors.accent;
+  const grid = dark ? 'rgba(255,255,255,0.14)' : colors.line;
+  const label = dark ? colors.heroMuted : colors.muted;
   if (points.length === 0) return <View style={{ height }} onLayout={onLayout} />;
   const vals = points.map((p) => p.v).concat(goal ? [goal] : []);
   let min = Math.min(...vals), max = Math.max(...vals);
@@ -50,7 +50,7 @@ export function LineChart({ points, height = 170, dark, unit = '', goal }: { poi
           {area ? <Path d={area} fill="url(#fill)" /> : null}
           <Path d={d} stroke={line} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
           {points.length <= 30 ? points.map((p, i) => <Circle key={i} cx={x(p.t)} cy={y(p.v)} r={i === points.length - 1 ? 0 : 2.5} fill={line} />) : null}
-          <Circle cx={x(last.t)} cy={y(last.v)} r={6} fill={dark ? colors.ink : '#fff'} stroke={line} strokeWidth={3} />
+          <Circle cx={x(last.t)} cy={y(last.v)} r={6} fill={dark ? colors.hero : '#fff'} stroke={line} strokeWidth={3} />
           <SvgText x={Math.min(w - 24, Math.max(24, x(last.t)))} y={Math.max(12, y(last.v) - 12)} fontSize={12} fontWeight="700" fill={dark ? '#fff' : colors.text} textAnchor="middle" fontFamily={fonts.bold}>{fmt(last.v)}</SvgText>
         </Svg>
       ) : null}
