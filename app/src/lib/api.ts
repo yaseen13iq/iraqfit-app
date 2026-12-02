@@ -14,18 +14,20 @@ const TOKEN_KEY = 'iqf_session';
 
 let token: string | null = null;
 
+// الرمز يُحفظ في Keychain/Keystore. إذا النظام رفض (نادر، مثل نسخة بدون توقيع) نكمل بالذاكرة حتى ما يعلق التطبيق على شاشة التحميل
+const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
 const store = {
-  async get() {
+  async get(): Promise<string | null> {
     if (Platform.OS === 'web') { try { return globalThis.localStorage?.getItem(TOKEN_KEY) ?? null; } catch { return null; } }
-    return SecureStore.getItemAsync(TOKEN_KEY);
+    try { return await withTimeout(SecureStore.getItemAsync(TOKEN_KEY), 4000, null); } catch { return null; }
   },
   async set(v: string) {
     if (Platform.OS === 'web') { try { globalThis.localStorage?.setItem(TOKEN_KEY, v); } catch {} return; }
-    await SecureStore.setItemAsync(TOKEN_KEY, v);
+    try { await SecureStore.setItemAsync(TOKEN_KEY, v); } catch {}
   },
   async del() {
     if (Platform.OS === 'web') { try { globalThis.localStorage?.removeItem(TOKEN_KEY); } catch {} return; }
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    try { await SecureStore.deleteItemAsync(TOKEN_KEY); } catch {}
   }
 };
 
@@ -51,11 +53,14 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   if (token) headers.authorization = `Bearer ${token}`;
   if (opts.body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
+  // مهلة 20 ثانية: مع النت الضعيف ما يعلق الطلب للأبد (الشاشة تبين المحفوظ وتعيد المحاولة)
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    res = await fetch(API_URL + path, { method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
+    res = await fetch(API_URL + path, { method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined, signal: ctl.signal });
   } catch {
     throw new ApiError(0, 'offline', tr('تأكد من اتصالك بالإنترنت'));
-  }
+  } finally { clearTimeout(timer); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();

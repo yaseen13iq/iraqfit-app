@@ -69,7 +69,8 @@ export default function Welcome() {
     const pasted = v.length - code.length > 1;
     const c = pasted ? extractCode(v) : cleanCode(v);
     setCode(c); setError(null);
-    if (pasted && c.length === 6) { haptic.select(); submit(c); }
+    // أول ما يكتمل الكود (كتابة أو لصق) ندخل مباشرة، بدون ما يحتاج يدور زر «متابعة» تحت الكيبورد
+    if (c.length === 6 && c !== code) { haptic.select(); submit(c); }
   };
   const paste = async (text?: string) => {
     const t = text ?? (await Clipboard.getStringAsync().catch(() => ''));
@@ -166,7 +167,7 @@ export default function Welcome() {
           {error ? <Animated.View entering={FadeIn}><T size={14} color={colors.danger}>{error}</T></Animated.View> : null}
         </Animated.View>
 
-        <Animated.View entering={FadeInUp.delay(550).duration(500)} style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 26, paddingBottom: insets.bottom + 20, gap: 14 }}>
+        <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 26, paddingBottom: insets.bottom + 20, gap: 14 }}>
           <Button title={tr('متابعة')} onPress={() => submit()} loading={busy} disabled={code.length !== 6} style={{ height: 58 }} />
           <Press haptic="select" onPress={() => router.push('/coach-login')} style={{ alignItems: 'center', paddingVertical: 6 }} accessibilityRole="link">
             <T w="semibold" size={15}>{tr('لديّ حساب، الدخول بكلمة المرور')}</T>
@@ -177,7 +178,7 @@ export default function Welcome() {
             {' '}{tr('و')}{' '}
             <T size={12} color={colors.muted} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')}>{tr('سياسة الخصوصية')}</T>
           </T>
-        </Animated.View>
+        </View>
       </KeyboardAwareScrollView>
     </View>
   );

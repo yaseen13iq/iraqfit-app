@@ -15,7 +15,8 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/02_welcome_keyboard
 - inputText: ${CODE}
 - takeScreenshot: shots/03_code_typed
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - runFlow:
     when:
       visible: "isn't responding"
@@ -24,6 +25,7 @@ appId: com.iraqfit.app
 - tapOn:
     text: "متابعة"
     index: 0
+    optional: true
 - waitForAnimationToEnd:
     timeout: 8000
 - runFlow:

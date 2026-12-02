@@ -69,7 +69,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => { realtime.stop(); clearToken(); cacheClear(); setMe(null); });
     (async () => {
-      const t = await loadToken();
+      const t = await loadToken().catch(() => null);
       const cachedMe = t ? cacheGet<Me>('me') : undefined;
       const cachedCfg = cacheGet<AppConfig>('config');
       if (t && cachedMe && cachedCfg && !cachedMe.ban) {
@@ -100,7 +100,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
-      await cfg;
+      // ما نوقف التطبيق على الإعدادات أكثر من 5 ثواني (النت الضعيف)
+      await Promise.race([cfg, new Promise((r) => setTimeout(r, 5000))]);
       setReady(true);
     })();
   }, []);
