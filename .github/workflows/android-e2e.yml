@@ -24,6 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/share/swift /usr/local/julia* || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -70,6 +76,10 @@ jobs:
           ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/app-release.apk"
           ls -la "$GITHUB_WORKSPACE/app-release.apk"
+          # نفرّغ مخلفات البناء حتى يكفي القرص للمحاكي
+          ./gradlew --stop >/dev/null 2>&1 || true
+          rm -rf app/build app/.cxx build ../node_modules/*/android/build ../node_modules/*/android/.cxx
+          df -h / | tail -1
 
       - name: Maestro
         run: |
@@ -84,7 +94,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           ram-size: 4096M
-          disk-size: 6000M
+          disk-size: 3000M
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: false
           script: ./e2e/run-android.sh
