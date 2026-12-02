@@ -1,6 +1,6 @@
 // صندوق رسائل المدرب: الأولوية لمن يحتاج رد
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
@@ -79,6 +79,7 @@ export default function Inbox() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <FlatList
+        contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'automatic' : undefined}
         data={items}
         keyExtractor={(i) => i.id}
         renderItem={({ item }) => <InboxRow item={item} actions={actions} openId={openId} setOpenId={setOpenId} />}
@@ -86,7 +87,7 @@ export default function Inbox() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
-          <View style={{ paddingTop: insets.top + 14, gap: 12, paddingBottom: 6 }}>
+          <View style={{ paddingTop: Platform.OS === 'ios' ? 6 : insets.top + 14, gap: 12, paddingBottom: 6 }}>
             <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View>
                 <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
