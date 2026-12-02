@@ -31,7 +31,7 @@ export default function CoachTabs() {
     return () => { off(); if (t) clearTimeout(t); };
   }, [load]);
   return (
-    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" badgeBackgroundColor={colors.danger}
+    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" badgeBackgroundColor={colors.danger} labelVisibilityMode="labeled" indicatorColor={colors.accentSoft}
       labelStyle={{ fontFamily: 'IBMPlexSansArabic_500Medium', fontSize: 10 }}>
       <NativeTabs.Trigger name="index" disableTransparentOnScrollEdge>
         <NativeTabs.Trigger.Label>{tr('الرسائل')}</NativeTabs.Trigger.Label>

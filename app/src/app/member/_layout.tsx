@@ -40,7 +40,7 @@ export default function MemberTabs() {
   const unread = onChat ? 0 : (me?.unread || 0) + extra;
 
   return (
-    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" badgeBackgroundColor={colors.danger}
+    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" badgeBackgroundColor={colors.danger} labelVisibilityMode="labeled" indicatorColor={colors.accentSoft}
       labelStyle={{ fontFamily: 'IBMPlexSansArabic_500Medium', fontSize: 10 }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{tr('الرئيسية')}</NativeTabs.Trigger.Label>

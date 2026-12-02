@@ -12,7 +12,7 @@ import { Ionicons } from '@/components/Icon';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { NameBadge } from '@/components/BadgeIcon';
-import { T, Avatar, inputStyle } from './ui';
+import { Empty, T, Avatar, inputStyle } from './ui';
 import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import type { Message, Badge } from '@/lib/api';
@@ -386,7 +386,6 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           onTouchStart={poke}
           onScrollToIndexFailed={(info) => setTimeout(() => { try { listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.5 }); } catch {} }, 250)}
           ListHeaderComponent={chat.typing ? <TypingDots bg={walled ? colors.card : colors.bubble} /> : undefined}
-          ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }], padding: 30, alignItems: 'center' }}><T size={15} color={colors.muted} style={{ textAlign: 'center' }}>{mode === 'member' ? tr('ابدأ المحادثة مع المدرب. أرسل رسالة نصية أو صوتية أو صورة.') : tr('لا توجد رسائل بعد.')}</T></View>}
           renderItem={({ item, index }) => {
             const older = data[index + 1];
             const newDay = !older || new Date(older.createdAt + 3 * 3600000).toDateString() !== new Date(item.createdAt + 3 * 3600000).toDateString();
@@ -408,6 +407,12 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           }}
         />
       )}
+      {/* المحادثة الفارغة: خارج القائمة المقلوبة حتى ما ينقلب النص (كان يطلع معكوس على أندرويد) */}
+      {!chat.loading && !chat.messages.length && !(chat.error) ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center' }}>
+          <Empty title={mode === 'member' ? tr('ابدأ المحادثة مع المدرب') : tr('لا توجد رسائل بعد.')} body={mode === 'member' ? tr('أرسل رسالة نصية أو صوتية أو صورة، وسيصلك الرد هنا.') : undefined} icon="chatbubble-ellipses-outline" />
+        </View>
+      ) : null}
       {showDown || chat.detached ? (
         <Pressable onPress={toBottom} accessibilityRole="button" accessibilityLabel={tr('آخر المحادثة')}
           style={({ pressed }) => ({ position: 'absolute', bottom: 14, ...dir.end(14), width: 44, height: 44, borderRadius: 22, backgroundColor: hasLiquidGlass() ? 'transparent' : colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: hasLiquidGlass() ? 0 : 0.5, borderColor: colors.handle, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4, opacity: pressed ? 0.8 : 1 })}>
