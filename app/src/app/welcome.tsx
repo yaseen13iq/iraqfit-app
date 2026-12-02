@@ -141,7 +141,7 @@ export default function Welcome() {
             ) : null}
           </View>
           <Animated.View style={shakeStyle}>
-            <Press haptic={false} scale={0.99} onPress={() => input.current?.focus()} style={{ height: 66, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : focused ? colors.accent : colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
+            <Press haptic={false} scale={0.99} accessible={false} onPress={() => input.current?.focus()} style={{ height: 66, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : focused ? colors.accent : colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
               <Ionicons name="key-outline" size={20} color={focused ? colors.accent : colors.faint} />
               <TextInput
                 ref={input}
