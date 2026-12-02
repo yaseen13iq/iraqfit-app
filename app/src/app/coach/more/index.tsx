@@ -2,7 +2,6 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
 import { T, Card, Avatar } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -11,6 +10,7 @@ import { pickAvatar } from '@/lib/avatar';
 import { colors, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { TabTitle, useTabTop, scrollInsets } from '@/components/TabStack';
 
 function Tool({ icon, color, bg, title, sub, onPress }: { icon: any; color: string; bg: string; title: string; sub: string; onPress: () => void }) {
   useTheme();
@@ -31,16 +31,13 @@ function Tool({ icon, color, bg, title, sub, onPress }: { icon: any; color: stri
 
 export default function More() {
   useTheme();
-  const insets = useSafeAreaInsets();
+  const top = useTabTop();
   const { me, refresh } = useSession();
   const [stats, setStats] = useState<any>(null);
   useFocusEffect(useCallback(() => { api('/coach/stats').then(setStats).catch(() => {}); }, []));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}>
-      <View>
-        <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
-        <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المزيد')}</T>
-      </View>
+    <ScrollView {...scrollInsets} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}>
+      <TabTitle kicker={tr('وضع المدرب')} title={tr('المزيد')} />
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير صورتك')}>
           <Avatar name={me?.name} uri={me?.avatarUrl} size={60} bg={colors.accent} color="#fff" />

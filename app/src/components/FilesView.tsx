@@ -12,10 +12,11 @@ import { colors, radius, fmtDate, fmtSize, arNum, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
 
 export function FilesView({ path, top = 0, header }: { path: string; top?: number; header?: React.ReactNode }) {
   useTheme();
-  const [data, setData] = useState<{ pinnedId: string | null; items: Message[] } | null>(null);
+  const [data, setData] = useState<{ pinnedId: string | null; items: Message[] } | null>(() => cacheGet<any>('files:' + path) || null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'all' | 'file' | 'image' | 'video'>('all');
   const [viewer, setViewer] = useState<string | null>(null);
@@ -23,7 +24,7 @@ export function FilesView({ path, top = 0, header }: { path: string; top?: numbe
   const { width } = useWindowDimensions();
 
   const load = useCallback(async () => {
-    try { setData(await api(path)); setError(null); } catch (e: any) { setError(e.message); }
+    try { const d = await api<any>(path); cacheSet('files:' + path, d); setData(d); setError(null); } catch (e: any) { setError(e.message); }
   }, [path]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 

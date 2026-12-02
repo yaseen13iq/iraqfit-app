@@ -13,7 +13,6 @@ import { api } from '@/lib/api';
 import { chev, fmtDate } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { haptic } from '@/lib/haptics';
 
 type Founder = { name: string; title: string; tagline?: string; bio?: string; foundedAt?: string; achievements?: { title: string; date: string }[]; avatarUrl: string | null; stats?: { members: number; messages: number } };
 

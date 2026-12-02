@@ -16,6 +16,8 @@ import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
 import { tr, months } from '@/lib/i18n';
 import { SkeletonCards } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { scrollInsets } from '@/components/TabStack';
 
 const DAY = 86400000;
 const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
@@ -90,12 +92,12 @@ function periodKey(t: number, mode: 'week' | 'month') {
 }
 
 
-export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: string; top?: number; header?: React.ReactNode; coach?: boolean }) {
+export function ProgressView({ memberId, top = 0, header, coach, nativeInsets }: { memberId?: string; top?: number; header?: React.ReactNode; coach?: boolean; nativeInsets?: boolean }) {
   useTheme();
   const { width } = useWindowDimensions();
   const base = coach ? `/coach/members/${memberId}` : '';
-  const [data, setData] = useState<Data | null>(null);
-  const [photos, setPhotos] = useState<Message[]>([]);
+  const [data, setData] = useState<Data | null>(() => cacheGet<Data>('checkins:' + base) || null);
+  const [photos, setPhotos] = useState<Message[]>(() => cacheGet<Message[]>('photos:' + base) || []);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const [range, setRange] = useState<'1m' | '3m' | 'all'>('3m');
@@ -107,6 +109,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
   const load = useCallback(async () => {
     try {
       const [d, f] = await Promise.all([api<Data>(`${base}/checkins`), api<any>(coach ? `${base}/files?kind=image` : '/files?kind=image')]);
+      cacheSet('checkins:' + base, d); cacheSet('photos:' + base, f.items);
       setData(d); setPhotos(f.items); setError(null);
     } catch (e: any) { setError(e.message); }
   }, [base, coach]);
@@ -143,7 +146,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
+    <ScrollView {...(nativeInsets ? scrollInsets : {})} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       {header}
       {!data ? (error ? <Empty title={tr('تعذّر تحميل التقدّم')} body={error} /> : <SkeletonCards />) : (

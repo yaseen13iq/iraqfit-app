@@ -10,6 +10,8 @@ import { colors, arNum, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { scrollInsets } from '@/components/TabStack';
 
 
 export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
@@ -34,16 +36,16 @@ export function ExerciseTile({ ex, width }: { ex: Exercise; width: number }) {
   );
 }
 
-export function LibraryView({ coach, top = 0, header }: { coach?: boolean; top?: number; header?: React.ReactNode }) {
+export function LibraryView({ coach, top = 0, header, nativeInsets }: { coach?: boolean; top?: number; header?: React.ReactNode; nativeInsets?: boolean }) {
   useTheme();
   const { width } = useWindowDimensions();
-  const [data, setData] = useState<{ muscles: string[]; types: string[]; items: Exercise[] } | null>(null);
+  const [data, setData] = useState<{ muscles: string[]; types: string[]; items: Exercise[] } | null>(() => cacheGet<any>('/exercises') || null);
   const [error, setError] = useState<string | null>(null);
   const [muscle, setMuscle] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const load = useCallback(async () => { try { setData(await api('/exercises')); setError(null); } catch (e: any) { setError(e.message); } }, []);
+  const load = useCallback(async () => { try { const d = await api<any>('/exercises'); cacheSet('/exercises', d); setData(d); setError(null); } catch (e: any) { setError(e.message); } }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const list = useMemo(() => {
@@ -62,7 +64,7 @@ export function LibraryView({ coach, top = 0, header }: { coach?: boolean; top?:
   const tileW = Math.floor((Math.min(width, 600) - 36 - 12) / 2);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled"
+    <ScrollView {...(nativeInsets ? scrollInsets : {})} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <View style={{ paddingHorizontal: 18 }}>{header}</View>
       <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>

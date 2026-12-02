@@ -19,6 +19,7 @@ import { colors, radius, arNum, fmtDate, fmtDay, fmtRelative, chev } from '@/lib
 import { useTheme } from '@/lib/appearance';
 import { tr, weekdaysLetter } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { cacheGet, cacheSet } from '@/lib/cache';
 
 type Today = {
   today: string; weekday: number; plan: DayPlan | null; hasPlan: boolean; done: boolean;
@@ -43,7 +44,7 @@ export default function MemberHome() {
   const { me, refresh } = useSession();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
-  const [today, setToday] = useState<Today | null>(null);
+  const [today, setToday] = useState<Today | null>(() => cacheGet<Today>('/today') || null);
   const [busy, setBusy] = useState(false);
   const feature = useFeatures();
   // سؤال الجنس مرة وحدة (اختياري) بعد ما تفتح الرئيسية
@@ -58,7 +59,7 @@ export default function MemberHome() {
     return () => clearTimeout(t);
   }, [needGender]);
   const now = useNow();
-  const loadToday = useCallback(() => api<Today>('/today').then(setToday).catch(() => {}), []);
+  const loadToday = useCallback(() => api<Today>('/today').then((t) => { cacheSet('/today', t); setToday(t); }).catch(() => {}), []);
   useFocusEffect(useCallback(() => { refresh(); loadToday(); }, [refresh, loadToday]));
   if (!me) return null;
   const sub = me.subscription;

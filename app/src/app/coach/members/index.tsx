@@ -2,7 +2,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
 import { T, Card, Avatar, Chip, Empty, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
@@ -11,6 +10,8 @@ import { colors, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { TabTitle, useTabTop, scrollInsets } from '@/components/TabStack';
 
 type F = 'all' | 'active' | 'expiring' | 'expired' | 'paused';
 
@@ -26,13 +27,13 @@ function subLine(i: InboxItem) {
 
 export default function Members() {
   useTheme();
-  const insets = useSafeAreaInsets();
-  const [items, setItems] = useState<InboxItem[] | null>(null);
+  const top = useTabTop();
+  const [items, setItems] = useState<InboxItem[] | null>(() => cacheGet<any>('/coach/inbox')?.items || null);
   const [f, setF] = useState<F>('all');
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => { try { setItems((await api<any>('/coach/inbox')).items); setError(null); } catch (e: any) { setError(e.message); } }, []);
+  const load = useCallback(async () => { try { const d = await api<any>('/coach/inbox'); cacheSet('/coach/inbox', d); setItems(d.items); setError(null); } catch (e: any) { setError(e.message); } }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const counts = useMemo(() => {
@@ -60,22 +61,13 @@ export default function Members() {
   }, [items, f, q]);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled"
+    <ScrollView {...scrollInsets} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-      <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <View>
-          <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
-          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المشتركون')}</T>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
-          <Pressable onPress={() => router.push('/c/import')} style={{ height: 40, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="cloud-upload-outline" size={18} color={colors.text} />
-            <T w="semibold" size={14}>{tr('نقل جماعي')}</T>
-          </Pressable>
-          <Pressable onPress={() => router.push('/c/add')} accessibilityLabel={tr('إضافة مشترك')} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.strong, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={24} color={colors.onStrong} />
-          </Pressable>
-        </View>
+      <View style={{ paddingHorizontal: 18 }}>
+        <TabTitle kicker={tr('وضع المدرب')} title={tr('المشتركون')} action={[
+          { label: tr('نقل جماعي'), icon: 'cloud-upload-outline', onPress: () => router.push('/c/import') },
+          { label: tr('إضافة مشترك'), icon: 'add', iconOnly: true, strong: true, onPress: () => router.push('/c/add') }
+        ]} />
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 18 }}>

@@ -15,6 +15,7 @@ import { confirm, notice } from '@/lib/confirm';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
 const FILTERS = (): [Filter, string][] => ([['all', tr('الكل')], ['needsReply', tr('يحتاج رد')], ['new', tr('جدد')], ['expiring', tr('قريب ينتهي')], ['expired', tr('منتهي')]]);
@@ -26,7 +27,7 @@ export default function Inbox() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [peek, setPeek] = useState<InboxItem | null>(null);
   const [muting, setMuting] = useState<InboxItem | null>(null);
-  const [data, setData] = useState<{ counts: Record<string, number>; items: InboxItem[] } | null>(null);
+  const [data, setData] = useState<{ counts: Record<string, number>; items: InboxItem[] } | null>(() => cacheGet('/coach/inbox') || null);
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +35,7 @@ export default function Inbox() {
   const load = useCallback(async () => {
     try {
       const d = await api<any>('/coach/inbox');
+      cacheSet('/coach/inbox', d);
       setData(d); setError(null);
     } catch (e: any) { setError(e.message); }
   }, []);

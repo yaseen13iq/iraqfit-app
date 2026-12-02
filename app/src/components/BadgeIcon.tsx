@@ -11,7 +11,6 @@ import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import type { Badge } from '@/lib/api';
 import { tr } from '@/lib/i18n';
-import { haptic } from '@/lib/haptics';
 
 export const BADGE_INFO: Record<string, { label: string; color: string; desc: string }> = {
   founder: { label: 'المؤسس والمالك', color: '#0B0C0E', desc: 'المؤسس والمالك الرسمي لمنصة عراق فيت' },

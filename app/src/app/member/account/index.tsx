@@ -4,9 +4,8 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
 import { pickAvatar } from '@/lib/avatar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import { T, Card, Avatar, Tag, Button, LargeTitle } from '@/components/ui';
+import { T, Card, Avatar, Tag, Button } from '@/components/ui';
 import { SettingsRow } from '@/components/SettingsRow';
 import { OrvexCredit } from '@/components/OrvexCredit';
 import { NameBadge } from '@/components/BadgeIcon';
@@ -19,13 +18,14 @@ import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtDate, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { LANGS, getLang, tr } from '@/lib/i18n';
+import { TabTitle, useTabTop, scrollInsets } from '@/components/TabStack';
 
 const SITE = 'https://app.iraqfit.com';
 
 export default function Account() {
   useTheme();
   const { me, logout, refresh } = useSession();
-  const insets = useSafeAreaInsets();
+  const top = useTabTop();
   const [busy, setBusy] = useState(false);
   const [gender, setGender] = useState(false);
   const feature = useFeatures();
@@ -45,8 +45,8 @@ export default function Account() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}>
-      <LargeTitle title={tr('حسابي')} />
+    <ScrollView {...scrollInsets} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}>
+      <TabTitle title={tr('حسابي')} />
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
         <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير الصورة الشخصية')}>
           <Avatar name={me.name} uri={me.avatarUrl} size={80} />

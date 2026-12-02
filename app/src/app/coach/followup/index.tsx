@@ -2,7 +2,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
 import { T, Card, Avatar, Empty } from '@/components/ui';
 import { fmtWhen } from '@/components/WhenPicker';
@@ -14,6 +13,8 @@ import { colors, arNum, fmtRelative, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, trKey, type TKey } from '@/lib/i18n';
 import { SkeletonCards } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { TabTitle, useTabTop, scrollInsets } from '@/components/TabStack';
 
 type Item = { memberId: string | null; name: string | null; avatarUrl: string | null; detail: string; at: number; appointmentId?: string; reminderId?: string; kind?: 'audio' | 'video'; overdue?: boolean; daysLeft?: number; tk?: TKey };
 type Data = { counts: Record<string, number>; sections: Record<string, Item[]> };
@@ -33,12 +34,12 @@ const sections = (): { key: string; title: string; icon: any; color: string; bg:
 
 export default function Followup() {
   useTheme();
-  const insets = useSafeAreaInsets();
-  const [data, setData] = useState<Data | null>(null);
+  const top = useTabTop();
+  const [data, setData] = useState<Data | null>(() => cacheGet<Data>('/coach/followup') || null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const load = useCallback(async () => { try { setData(await api('/coach/followup')); setError(null); } catch (e: any) { setError(e.message); } }, []);
+  const load = useCallback(async () => { try { const d = await api<Data>('/coach/followup'); cacheSet('/coach/followup', d); setData(d); setError(null); } catch (e: any) { setError(e.message); } }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | null = null;
@@ -50,18 +51,9 @@ export default function Followup() {
   const total = data ? data.counts.total : 0;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
+    <ScrollView {...scrollInsets} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <View>
-          <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
-          <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المتابعة')}</T>
-        </View>
-        <Pressable onPress={() => router.push('/c/reminders')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.strong, borderRadius: 999, height: 40, paddingHorizontal: 14, marginBottom: 4 }}>
-          <Ionicons name="add" size={18} color={colors.onStrong} />
-          <T w="semibold" size={14} color={colors.onStrong}>{tr('تذكير')}</T>
-        </Pressable>
-      </View>
+      <TabTitle kicker={tr('وضع المدرب')} title={tr('المتابعة')} action={{ label: tr('تذكير'), icon: 'add', strong: true, onPress: () => router.push('/c/reminders') }} />
 
       {!data ? (error ? <Empty title={tr('تعذّر تحميل المتابعة')} body={error} /> : <SkeletonCards />) : total === 0 ? (
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 36 }}>

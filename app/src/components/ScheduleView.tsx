@@ -16,6 +16,8 @@ import { useTheme } from '@/lib/appearance';
 import { tr, weekdays, weekdaysShort, months } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { SkeletonCards } from '@/components/Skeleton';
+import { cacheGet, cacheSet } from '@/lib/cache';
+import { scrollInsets } from '@/components/TabStack';
 
 
 
@@ -31,11 +33,11 @@ type Sched = {
 const addMonth = (m: string, d: number) => { const [y, mo] = m.split('-').map(Number); const t = new Date(Date.UTC(y, mo - 1 + d, 1)); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}`; };
 const dayOf = (t: number) => new Date(t + 3 * 3600000).toISOString().slice(0, 10);
 
-export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boolean; memberId?: string; top?: number; header?: React.ReactNode }) {
+export function ScheduleView({ coach, memberId, top = 0, header, nativeInsets }: { coach?: boolean; memberId?: string; top?: number; header?: React.ReactNode; nativeInsets?: boolean }) {
   useTheme();
   const base = coach ? `/coach/members/${memberId}` : '';
   const [month, setMonth] = useState<string | null>(null);
-  const [s, setS] = useState<Sched | null>(null);
+  const [s, setS] = useState<Sched | null>(() => cacheGet<Sched>('sched:' + base) || null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -47,7 +49,9 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
     try {
       const d = await api<Sched>(`${base}/schedule${m ? '?month=' + m : ''}`);
       const appts = coach ? (await api<{ items: Appointment[] }>(`${base}/appointments`)).items : (await api<{ items: Appointment[] }>('/appointments')).items;
-      setS({ ...d, appointments: appts });
+      const v = { ...d, appointments: appts };
+      if (!m) cacheSet('sched:' + base, v);
+      setS(v);
       setError(null);
     } catch (e: any) { setError(e.message); }
   }, [base, coach]);
@@ -99,7 +103,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
   const upcoming = (s?.appointments || []).filter((a) => ['requested', 'scheduled'].includes(a.status) && a.at > now - 3600000).sort((a, b) => a.at - b.at);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
+    <ScrollView {...(nativeInsets ? scrollInsets : {})} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(month); setRefreshing(false); }} />}>
       {header}
       {!s ? (error ? <Empty title={tr('تعذّر تحميل الجدول')} body={error} /> : <SkeletonCards />) : (
