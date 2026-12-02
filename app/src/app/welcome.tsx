@@ -133,10 +133,7 @@ export default function Welcome() {
         <Animated.View entering={en(FadeInUp.duration(500))} style={{ paddingHorizontal: 24, paddingTop: 20, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T w="semibold" size={13} color={colors.label} style={{ flex: 1 }}>{tr('كود الدعوة')}</T>
-            {Platform.OS === 'ios' && Clipboard.isPasteButtonAvailable ? (
-              <Clipboard.ClipboardPasteButton onPress={(d) => { if (d.type === 'text') paste(d.text); }} acceptedContentTypes={['plain-text']} displayMode="iconAndLabel" cornerStyle="capsule"
-                backgroundColor={colors.accentSoft} foregroundColor={colors.accent} style={{ height: 32, width: 92 }} />
-            ) : Platform.OS !== 'web' ? (
+            {Platform.OS !== 'web' ? (
               <Press onPress={() => paste()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 12, height: 32 }}>
                 <Ionicons name="clipboard-outline" size={15} color={colors.accent} />
                 <T w="semibold" size={13} color={colors.accent}>{tr('لصق')}</T>
@@ -148,6 +145,7 @@ export default function Welcome() {
               <Ionicons name="key-outline" size={20} color={focused ? colors.accent : colors.faint} />
               <TextInput
                 ref={input}
+                testID="invite-code"
                 value={code}
                 onChangeText={onChange}
                 onFocus={() => setFocused(true)}
