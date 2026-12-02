@@ -657,9 +657,10 @@ export function registerForum(app, h) {
       return rel.following.has(s.author_id) || rel.friends.has(s.author_id) || (fu && (fu.featured || prio(fu, 'stories', t)));
     });
     const seen = new Set();
+    const likedS = new Set();
     if (visible.length) {
       const { results: v } = await c.env.DB.prepare(`SELECT story_id, liked FROM story_views WHERE viewer_id = ? AND story_id IN (${visible.map(() => '?').join(',')})`).bind(me.id, ...visible.map((s) => s.id)).all();
-      for (const x of v) seen.add(x.story_id);
+      for (const x of v) { seen.add(x.story_id); if (x.liked) likedS.add(x.story_id); }
     }
     const groups = new Map();
     for (const s of visible) { const k = s.as_alias ? 'alias:' + s.as_alias : s.author_id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
@@ -667,7 +668,7 @@ export function registerForum(app, h) {
     const items = [];
     for (const [k, g] of groups) {
       const mine = g[0].author_id === me.id && !g[0].as_alias;
-      items.push({ author: g[0].as_alias ? aliasAuthor(g[0].as_alias) : au.get(g[0].author_id), mine, allSeen: g.every((s) => seen.has(s.id)), latest: g[g.length - 1].created_at, priority: prio(fus.get(g[0].author_id), 'stories', t), stories: await Promise.all(g.map((s) => storyOut(c, s, mine))), key: k });
+      items.push({ author: g[0].as_alias ? aliasAuthor(g[0].as_alias) : au.get(g[0].author_id), mine, allSeen: g.every((s) => seen.has(s.id)), latest: g[g.length - 1].created_at, priority: prio(fus.get(g[0].author_id), 'stories', t), stories: await Promise.all(g.map(async (s) => ({ ...(await storyOut(c, s, mine)), seen: mine || seen.has(s.id), liked: likedS.has(s.id) }))), key: k });
     }
     items.sort((a, b) => (b.mine - a.mine) || (b.priority - a.priority) || (a.allSeen - b.allSeen) || (b.latest - a.latest));
     return c.json({ items });

@@ -20,7 +20,8 @@ export const ICONS: Record<string, string> = {
   progress: 'M3 17l6-6 4 4 8-8M15 7h6v6',
   followup: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
   library: 'M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM14 5.5l4-1.2 3.3 13.7-4 1.2zM10 8h0',
-  more: 'M5 12h.01M12 12h.01M19 12h.01M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z'
+  more: 'M5 12h.01M12 12h.01M19 12h.01M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z',
+  community: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M14.5 15.3c.5-.2 1-.3 1.5-.3 2.8 0 5.2 1.8 6 5'
 };
 const FILLABLE = new Set(['home', 'chat', 'files', 'account']);
 

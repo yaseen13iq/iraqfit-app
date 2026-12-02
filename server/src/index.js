@@ -36,7 +36,7 @@ const DEFAULT_SETTINGS = {
 };
 
 app.use('*', async (c, next) => { ORIGIN = origin(c); await ensureSchema(c.env); await next(); });
-const corsMw = cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename', 'x-support-token', 'x-app-platform', 'x-app-version'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 });
+const corsMw = cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename', 'x-support-token', 'x-app-platform', 'x-app-version', 'x-forum-token'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 });
 // لوحة التحكم من نفس الموقع فقط، فما تحتاج CORS
 app.use('*', (c, next) => (c.req.path.startsWith('/admin') ? next() : corsMw(c, next)));
 

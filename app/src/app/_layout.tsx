@@ -65,6 +65,11 @@ function Gate() {
         else router.push('/member/chat');
       } else if (data.type === 'support') router.push('/support');
       else if (data.type === 'badges') router.push('/verify');
+      else if (data.type === 'forum') {
+        if (data.screen === 'dm' && data.user) router.push({ pathname: '/forum/dm/[id]', params: { id: data.user } });
+        else if (data.screen === 'requests') router.push('/forum/requests');
+        else router.push('/forum/notifs');
+      }
       else if (data.type === 'appeal') refresh();
       else if (me.role === 'member' && data.type === 'schedule') router.push('/member/schedule');
       else if (me.role === 'member' && data.type === 'progress') router.push('/member/progress');
@@ -88,6 +93,12 @@ function Gate() {
       <Stack.Screen name="c/add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="banned" options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="founder" options={{ animation: 'fade' }} />
+      <Stack.Screen name="forum/stories" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+      <Stack.Screen name="forum/story-new" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: '#000' } }} />
+      <Stack.Screen name="forum/reels" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+      <Stack.Screen name="forum/compose" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="forum/reel-new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="forum/rules" options={{ animation: 'fade', gestureEnabled: false }} />
     </Stack>
     <UpdateGate update={config?.update} />
     </>
