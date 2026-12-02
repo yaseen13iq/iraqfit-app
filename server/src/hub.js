@@ -11,7 +11,7 @@ export class UserHub extends DurableObject {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ userId, role });
-    this.seen(userId);
+    this.seen(userId, 1);
     server.send(JSON.stringify({ type: 'hello', at: Date.now() }));
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -51,16 +51,17 @@ export class UserHub extends DurableObject {
     }
   }
 
-  // آخر ظهور
-  async seen(userId) {
+  // آخر ظهور، و«متصل الآن» حتى تعرضه لوحة التحكم بدون ما تسأل كل غرفة
+  async seen(userId, online) {
     if (!userId || !this.env.DB) return;
-    try { await this.env.DB.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').bind(Date.now(), userId).run(); } catch {}
+    try { await this.env.DB.prepare('UPDATE users SET last_seen_at = ?, online = ? WHERE id = ?').bind(Date.now(), online ? 1 : 0, userId).run(); } catch {}
   }
 
   async webSocketClose(ws, code, reason) {
     const me = ws.deserializeAttachment() || {};
     try { ws.close(code, reason); } catch {}
-    await this.seen(me.userId);
+    const left = this.ctx.getWebSockets().filter((s) => s !== ws && s.readyState === 1).length;
+    await this.seen(me.userId, left > 0);
   }
 
   async webSocketError(ws) {

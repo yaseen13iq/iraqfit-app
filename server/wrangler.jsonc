@@ -5,6 +5,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // لوحة التحكم: ملفات ثابتة على /admin/ (والـ API على /admin/api)
+  "assets": { "directory": "./public" },
   "d1_databases": [
     {
       "binding": "DB",

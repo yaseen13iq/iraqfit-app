@@ -1,0 +1,924 @@
+/* لوحة تحكم عراق فيت — بدون مكتبات خارجية */
+'use strict';
+(() => {
+  const API = '/admin/api';
+  // replaceChildren يكتب null كنص، فنفلترها
+  const _rc = Element.prototype.replaceChildren;
+  Element.prototype.replaceChildren = function (...k) { return _rc.apply(this, k.flat(3).filter((x) => x !== null && x !== undefined && x !== false)); };
+  const $app = document.getElementById('app');
+  const S = { staff: null, meta: null, view: 'home', param: null, cleanups: [], live: null };
+
+  // ---------- أدوات ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElementNS(tag === 'svg' || tag === 'path' || tag === 'circle' || tag === 'polyline' || tag === 'line' || tag === 'rect' || tag === 'polygon' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml', tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === 'class') el.setAttribute('class', v);
+      else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'value' && 'value' in el) el.value = v;
+      else if (k === 'checked') el.checked = !!v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat(3)) {
+      if (k === null || k === undefined || k === false) continue;
+      el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    }
+    return el;
+  }
+  const P = {
+    home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+    chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+    badge: 'M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.2-3-1.2-3 2.8-1.6.9-3.1 3.2.3zM8.5 12l2.4 2.4 4.6-4.8',
+    scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3.5 3.5 0 0 0 6 0zM18 7l-3 7a3.5 3.5 0 0 0 6 0z',
+    toggle: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    update: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+    disk: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
+    crown: 'M3 18h18M4 7l4 4 4-6 4 6 4-4-2 9H6z',
+    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+    list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+    logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+    sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+    moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+    search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
+    send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+    clip: 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48',
+    x: 'M18 6 6 18M6 6l12 12',
+    play: 'M6 4l14 8-14 8z',
+    pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
+    trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',
+    check: 'M20 6 9 17l-5-5',
+    plus: 'M12 5v14M5 12h14',
+    menu: 'M3 6h18M3 12h18M3 18h18',
+    back: 'M9 18l6-6-6-6',
+    image: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
+    video: 'M23 7l-7 5 7 5zM14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z',
+    mic: 'M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4',
+    file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+    lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+    refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
+    full: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
+    vol: 'M11 5 6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07',
+    edit: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z'
+  };
+  const ic = (n, size) => { const s = h('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: P[n] || P.x })); if (size) { s.style.width = size + 'px'; s.style.height = size + 'px'; } return s; };
+
+  // شارة التوثيق: وردة ملونة بداخلها علامة صح (والمؤسس تاج)
+  function rosette(r1, r2, n) {
+    let d = '';
+    for (let i = 0; i < n * 2; i++) {
+      const r = i % 2 ? r2 : r1; const a = (Math.PI * i) / n - Math.PI / 2;
+      d += (i ? 'L' : 'M') + (12 + r * Math.cos(a)).toFixed(2) + ',' + (12 + r * Math.sin(a)).toFixed(2);
+    }
+    return d + 'Z';
+  }
+  const ROS = rosette(11, 9, 12);
+  function badgeIcon(b, size = 17) {
+    const t = (S.meta && S.meta.badges || []).find((x) => x.type === b.type) || b;
+    const svg = h('svg', { class: 'badge-ic', viewBox: '0 0 24 24', role: 'img', 'aria-label': t.label || '' },
+      h('path', { d: ROS, fill: t.color || '#1D9BF0' }),
+      b.type === 'founder'
+        ? h('path', { d: 'M6.5 15.5h11M7 9.5l2.6 2.4L12 8l2.4 3.9L17 9.5l-1 4.8H8z', fill: 'none', stroke: '#fff', 'stroke-width': '1.6', 'stroke-linejoin': 'round' })
+        : h('path', { d: 'M7.8 12.3l2.7 2.7 5.7-6', fill: 'none', stroke: '#fff', 'stroke-width': '2.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    svg.style.width = size + 'px'; svg.style.height = size + 'px';
+    const tt = h('title'); tt.textContent = t.label || ''; svg.prepend(tt);
+    return svg;
+  }
+
+  const nf = new Intl.NumberFormat('en-US');
+  const num = (n) => h('span', { class: 'num' }, nf.format(n || 0));
+  function size(b) {
+    if (!b) return '0 B';
+    const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; let v = b;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return (v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)) + ' ' + u[i];
+  }
+  const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+  function bgd(t) { return new Date(t + 3 * 3600000); }
+  function date(t, time) {
+    if (!t) return '—';
+    const d = bgd(t);
+    let s = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    if (time) { let hh = d.getUTCHours(); const pm = hh >= 12; hh = hh % 12 || 12; s += ` · ${hh}:${String(d.getUTCMinutes()).padStart(2, '0')} ${pm ? 'م' : 'ص'}`; }
+    return s;
+  }
+  function clock(t) { const d = bgd(t); let hh = d.getUTCHours(); const pm = hh >= 12; hh = hh % 12 || 12; return `${hh}:${String(d.getUTCMinutes()).padStart(2, '0')} ${pm ? 'م' : 'ص'}`; }
+  function ago(t) {
+    if (!t) return '—';
+    const s = Math.round((Date.now() - t) / 1000);
+    if (s < 60) return 'الآن';
+    if (s < 3600) return `قبل ${Math.floor(s / 60)} د`;
+    if (s < 86400) return `قبل ${Math.floor(s / 3600)} س`;
+    if (s < 30 * 86400) return `قبل ${Math.floor(s / 86400)} يوم`;
+    return date(t);
+  }
+  let regionNames = null;
+  try { regionNames = new Intl.DisplayNames(['ar'], { type: 'region' }); } catch {}
+  const flag = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((ch) => 127397 + ch.charCodeAt(0))) : '🌐');
+  const country = (cc) => (cc && cc !== 'unknown' ? `${flag(cc)} ${(regionNames && regionNames.of(cc)) || cc}` : 'غير معروف');
+  const initials = (n) => (String(n || '؟').trim()[0] || '؟');
+  function avatar(u, cls) {
+    return h('div', { class: 'av' + (cls ? ' ' + cls : '') }, u.avatarUrl ? h('img', { src: u.avatarUrl, alt: '', loading: 'lazy' }) : initials(u.name), u.online ? h('i', { class: 'on' }) : null);
+  }
+  function nameWithBadge(u) {
+    const b = (u.badges || [])[0];
+    return h('span', { class: 't' }, h('span', { class: 'nm' }, u.name || '—'), b ? badgeIcon(b) : null);
+  }
+  const SUB = { active: ['فعّال', 'ok'], expired: ['منتهي', 'bad'], paused: ['موقوف', 'warn'], upcoming: ['قادم', 'info'], none: ['بدون اشتراك', ''], coach: ['الكابتن', 'accent'] };
+  const subTag = (s) => { const [l, c] = SUB[s.state] || [s.state, '']; return h('span', { class: 'tag ' + c }, l, s.state === 'active' ? [' · ', h('span', { class: 'num' }, String(s.daysLeft)), ' يوم'] : null); };
+  const PLAT = { ios: 'آيفون', android: 'أندرويد', web: 'المتصفح', unknown: 'غير معروف' };
+  const LANG = { ar: 'العربية', en: 'English', ckb: 'سوراني', kmr: 'بادیني' };
+  const GEN = { m: 'ذكر', f: 'أنثى', unknown: 'غير محدد', x: 'غير محدد' };
+
+  async function api(path, opts = {}) {
+    const init = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+    if (opts.file) { init.body = opts.file; init.headers['content-type'] = opts.file.type || 'application/octet-stream'; }
+    else if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers['content-type'] = 'application/json'; }
+    const res = await fetch(API + path, init);
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && !path.startsWith('/login')) { S.staff = null; renderLogin(); throw new Error(data.message || 'سجّل الدخول'); }
+    if (!res.ok) { const e = new Error(data.message || 'صار خطأ'); e.data = data; e.status = res.status; throw e; }
+    return data;
+  }
+  function toast(msg, bad) {
+    const t = h('div', { class: 'toast' + (bad ? ' bad' : ''), role: 'status' }, msg);
+    document.body.append(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+  const fail = (e) => toast(e.message || 'صار خطأ', true);
+
+  // نافذة تأكيد: ترجع true/false ، و typeWord يطلب كتابة كلمة معيّنة
+  function confirmBox({ title, text, ok = 'تأكيد', danger, typeWord, input, inputLabel, inputValue }) {
+    return new Promise((resolve) => {
+      const inp = input || typeWord ? h(input === 'area' ? 'textarea' : 'input', { class: 'input', value: inputValue || '', placeholder: typeWord ? `اكتب «${typeWord}»` : '', 'aria-label': inputLabel || title }) : null;
+      const okBtn = h('button', { class: 'btn ' + (danger ? 'danger' : ''), type: 'button' }, ok);
+      const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
+      const close = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+      const wrap = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('div', { class: 'scrim', onclick: () => close(false) }),
+        h('div', { class: 'box', style: { position: 'relative', zIndex: 51 } },
+          h('h4', null, title), text ? h('p', null, text) : null,
+          inp ? h('div', { class: 'field', style: { marginBottom: '16px' } }, inputLabel ? h('span', null, inputLabel) : null, inp) : null,
+          h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: () => close(false) }, 'إلغاء'), okBtn)));
+      okBtn.onclick = () => {
+        if (typeWord && inp.value.trim() !== typeWord) { inp.focus(); toast(`اكتب «${typeWord}» بالضبط`, true); return; }
+        close(input ? inp.value : true);
+      };
+      document.addEventListener('keydown', onKey, true);
+      document.body.append(wrap);
+      (inp || okBtn).focus();
+    });
+  }
+  function drawer(title, body, onClose) {
+    let closed = false;
+    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.modal')) close(); };
+    const close = () => {
+      if (closed) return; closed = true;
+      wrap.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', close);
+      onClose && onClose();
+    };
+    const closeBtn = h('button', { class: 'icon-btn', type: 'button', onclick: close, 'aria-label': 'إغلاق' }, ic('x'));
+    const wrap = h('div', null, h('div', { class: 'scrim', onclick: close }),
+      h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('div', { class: 'dh' }, closeBtn, h('b', { style: { fontSize: '17px' } }, title)),
+        body));
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('hashchange', close);
+    document.body.append(wrap);
+    closeBtn.focus();
+    return { close, wrap };
+  }
+  function sw(checked, onchange, label) {
+    return h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked, onchange: (e) => onchange(e.target.checked), 'aria-label': label || '' }), h('i'));
+  }
+  const field = (label, el, hint) => h('label', { class: 'field' }, h('span', null, label), el, hint ? h('small', null, hint) : null);
+  const can = (p) => S.staff && (S.staff.kind === 'owner' || S.staff.perms[p]);
+
+  // مشغل فيديو بتحكم كامل: تشغيل، تقديم وتأخير، سرعة، ملء الشاشة
+  function playVideo(url, title) {
+    const v = h('video', { src: url, playsinline: true, preload: 'metadata' });
+    const playB = h('button', { type: 'button', 'aria-label': 'تشغيل' }, ic('play', 18));
+    const bar = h('input', { type: 'range', min: '0', max: '1000', value: '0', 'aria-label': 'التقدم' });
+    const tm = h('span', { class: 'tm' }, '0:00 / 0:00');
+    const fmtT = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const speeds = [0.5, 1, 1.5, 2].map((sp) => h('button', { type: 'button', class: sp === 1 ? 'on' : '', onclick: (e) => { v.playbackRate = sp; [...e.target.parentNode.querySelectorAll('.sp')].forEach((x) => x.classList.toggle('on', x === e.target)); } }, sp + 'x'));
+    speeds.forEach((b) => b.classList.add('sp'));
+    v.addEventListener('timeupdate', () => { if (v.duration) { bar.value = String(Math.round((v.currentTime / v.duration) * 1000)); tm.textContent = `${fmtT(v.currentTime)} / ${fmtT(v.duration)}`; } });
+    v.addEventListener('loadedmetadata', () => { tm.textContent = `0:00 / ${fmtT(v.duration)}`; });
+    v.addEventListener('play', () => { playB.replaceChildren(ic('pause', 18)); });
+    v.addEventListener('pause', () => { playB.replaceChildren(ic('play', 18)); });
+    playB.onclick = () => (v.paused ? v.play() : v.pause());
+    v.onclick = () => (v.paused ? v.play() : v.pause());
+    bar.oninput = () => { if (v.duration) v.currentTime = (Number(bar.value) / 1000) * v.duration; };
+    const back = h('button', { type: 'button', 'aria-label': 'رجوع 10 ثواني', onclick: () => { v.currentTime = Math.max(0, v.currentTime - 10); } }, '-10');
+    const fwd = h('button', { type: 'button', 'aria-label': 'تقديم 10 ثواني', onclick: () => { v.currentTime = Math.min(v.duration || 0, v.currentTime + 10); } }, '+10');
+    const full = h('button', { type: 'button', 'aria-label': 'ملء الشاشة', onclick: () => (v.requestFullscreen ? v.requestFullscreen() : v.webkitEnterFullscreen && v.webkitEnterFullscreen()) }, ic('full', 18));
+    const close = () => { v.pause(); wrap.remove(); };
+    const wrap = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'فيديو' },
+      h('div', { class: 'scrim', onclick: close }),
+      h('div', { class: 'box wide', style: { position: 'relative', zIndex: 51 } },
+        h('div', { class: 'player-title' }, h('b', null, title || 'فيديو'), h('button', { class: 'icon-btn', type: 'button', onclick: close, 'aria-label': 'إغلاق', style: { background: '#1c1c22', borderColor: '#2a2a33', color: '#fff' } }, ic('x'))),
+        h('div', { class: 'player' }, v),
+        h('div', { class: 'player-bar' }, playB, back, fwd, bar, tm, ...speeds, full)));
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+      if (e.key === ' ') { e.preventDefault(); playB.click(); }
+      if (e.key === 'ArrowRight') v.currentTime += 5;
+      if (e.key === 'ArrowLeft') v.currentTime -= 5;
+    });
+    document.body.append(wrap);
+    playB.focus();
+    v.play().catch(() => {});
+  }
+
+  function pickFile(accept) {
+    return new Promise((resolve) => {
+      const i = h('input', { type: 'file', accept: accept || '*/*', style: { display: 'none' } });
+      i.onchange = () => { resolve(i.files[0] || null); i.remove(); };
+      document.body.append(i);
+      i.click();
+    });
+  }
+
+  // ---------- الثيم ----------
+  function applyTheme() {
+    const pref = localStorage.getItem('iqf_admin_theme') || 'auto';
+    const dark = pref === 'dark' || (pref === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  applyTheme();
+
+  // ---------- الدخول ----------
+  function renderLogin() {
+    clearTimers();
+    const user = h('input', { class: 'input ltr', autocomplete: 'username', value: 'owner', dir: 'ltr', required: true });
+    const pass = h('input', { class: 'input ltr', type: 'password', autocomplete: 'current-password', dir: 'ltr', required: true });
+    const errEl = h('div', { class: 'login-err', role: 'alert' });
+    const btn = h('button', { class: 'btn', type: 'submit' }, 'دخول');
+    const form = h('form', { class: 'login-card', onsubmit: async (e) => {
+      e.preventDefault();
+      btn.disabled = true; errEl.textContent = '';
+      try {
+        const r = await api('/login', { method: 'POST', body: { username: user.value.trim(), password: pass.value } });
+        S.staff = r.staff; pass.value = '';
+        await boot();
+      } catch (x) { errEl.textContent = x.message; } finally { btn.disabled = false; }
+    } },
+      h('img', { src: 'icon.png', alt: '' }),
+      h('h1', null, 'لوحة تحكم عراق فيت'),
+      h('p', null, 'للمالك وفريق الإشراف فقط'),
+      field('اسم المستخدم', user), field('كلمة السر', pass), btn, errEl);
+    $app.replaceChildren(h('div', { class: 'login' }, form));
+    pass.focus();
+  }
+
+  // ---------- الهيكل ----------
+  const NAV = [
+    ['home', 'الرئيسية', 'home', 'overview'],
+    ['users', 'المستخدمين', 'users', 'users'],
+    ['support', 'الدعم المباشر', 'chat', 'support'],
+    ['badges', 'التوثيق والشارات', 'badge', 'badges'],
+    ['appeals', 'الطعون', 'scale', 'appeals'],
+    ['features', 'إظهار وإخفاء الميزات', 'toggle', 'features'],
+    ['update', 'شاشة التحديث', 'update', 'update'],
+    ['storage', 'التخزين', 'disk', 'storage'],
+    'sep',
+    ['founder', 'حساب المؤسس', 'crown', 'owner'],
+    ['staff', 'فريق الإشراف', 'shield', 'owner'],
+    ['log', 'سجل العمليات', 'list', 'log']
+  ];
+  function clearTimers() { S.cleanups.forEach((f) => { try { f(); } catch {} }); S.cleanups = []; }
+  function every(ms, fn) { const id = setInterval(() => { if (!document.hidden) fn(); }, ms); S.cleanups.push(() => clearInterval(id)); }
+
+  async function boot() {
+    try {
+      const me = await api('/me');
+      S.staff = me.staff; S.meta = me;
+    } catch { return renderLogin(); }
+    window.addEventListener('hashchange', route);
+    route();
+    // عدادات القائمة الجانبية (الدعم، الطلبات، الطعون) تتحدث لحالها
+    if (can('overview')) { refreshCounts(); setInterval(() => { if (!document.hidden && S.staff) refreshCounts(); }, 8000); }
+  }
+  async function refreshCounts() {
+    try { S.live = await api('/live'); paintCounts(); } catch {}
+  }
+  function paintCounts() {
+    if (!S.live) return;
+    const map = { support: S.live.supportUnread, badges: S.live.badgeRequests, appeals: S.live.appeals };
+    for (const [k, n] of Object.entries(map)) {
+      const el = document.querySelector(`[data-count="${k}"]`);
+      if (el) { el.textContent = n > 99 ? '99+' : String(n || ''); el.hidden = !n; }
+    }
+    document.title = (S.live.supportUnread ? `(${S.live.supportUnread}) ` : '') + 'لوحة تحكم عراق فيت';
+  }
+
+  function route() {
+    const [v, p] = (location.hash.slice(1) || 'home').split('/');
+    const item = NAV.find((n) => n !== 'sep' && n[0] === v && can(n[3]));
+    S.view = item ? v : (NAV.find((n) => n !== 'sep' && can(n[3])) || ['home'])[0];
+    S.param = p ? decodeURIComponent(p) : null;
+    render();
+  }
+  function go(v, p) { location.hash = p ? `${v}/${encodeURIComponent(p)}` : v; }
+
+  function render() {
+    clearTimers();
+    const side = h('nav', { class: 'side', 'aria-label': 'الأقسام' },
+      h('div', { class: 'brand' }, h('img', { src: 'icon.png', alt: '' }), h('div', null, h('b', null, 'عراق فيت'), h('span', null, 'لوحة التحكم'))),
+      NAV.filter((n) => n === 'sep' || can(n[3])).map((n) => n === 'sep' ? h('div', { class: 'nav-sep' }) :
+        h('a', { class: 'nav' + (S.view === n[0] ? ' on' : ''), href: '#' + n[0], 'aria-current': S.view === n[0] ? 'page' : null, onclick: () => side.classList.remove('open') }, ic(n[2]), n[1],
+          ['support', 'badges', 'appeals'].includes(n[0]) ? h('span', { class: 'count num', 'data-count': n[0], hidden: true }) : null)),
+      h('div', { class: 'side-foot' },
+        h('div', { class: 'av sm' }, initials(S.staff.name)),
+        h('div', { class: 'who' }, h('b', null, S.staff.name), h('span', null, S.staff.kind === 'owner' ? 'المالك' : 'مشرف')),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'الوضع الليلي', title: 'الوضع الليلي', onclick: () => {
+          const cur = document.documentElement.dataset.theme; localStorage.setItem('iqf_admin_theme', cur === 'dark' ? 'light' : 'dark'); applyTheme(); render();
+        } }, ic(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'تسجيل الخروج', title: 'تسجيل الخروج', onclick: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); S.staff = null; renderLogin(); } }, ic('logout'))));
+    const main = h('main', { class: 'main' });
+    $app.replaceChildren(h('div', { class: 'shell' }, side, main));
+    const title = (NAV.find((n) => n !== 'sep' && n[0] === S.view) || [])[1];
+    const top = h('div', { class: 'top' },
+      h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'القائمة', onclick: () => side.classList.toggle('open') }, ic('menu')),
+      h('div', { class: 'grow' }, h('h2', null, title)));
+    main.append(top);
+    const views = { home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
+    (views[S.view] || viewHome)(main, top);
+    paintCounts();
+  }
+
+  // ---------- الرئيسية ----------
+  function bars(series, color) {
+    const max = Math.max(1, ...series.map((x) => x.n));
+    return h('div', null,
+      h('div', { class: 'bars' }, series.map((x) => h('i', { class: 'b', style: { height: `${(x.n / max) * 100}%`, background: color || '' }, 'data-tip': `${x.d.slice(5)} · ${x.n}` }))),
+      h('div', { class: 'bars-x' }, h('span', null, series[0] ? series[0].d.slice(5) : ''), h('span', null, series.length ? series[series.length - 1].d.slice(5) : '')));
+  }
+  function hbars(rows, label) {
+    const total = rows.reduce((a, r) => a + r.n, 0) || 1;
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    if (!rows.length) return h('div', { class: 'empty small' }, 'ماكو بيانات بعد');
+    return h('div', null, rows.slice(0, 8).map((r) => h('div', { class: 'hbar' }, h('span', { title: label(r.k) }, label(r.k)), h('div', { class: 'tr' }, h('i', { style: { width: `${(r.n / max) * 100}%` } })), h('span', { class: 'n num' }, `${Math.round((r.n / total) * 100)}%`))));
+  }
+  const PALETTE = ['#4F46E5', '#0EA5E9', '#14B8A6', '#F97316', '#A855F7', '#EC4899', '#84CC16', '#64748B'];
+  function split(rows, label) {
+    const total = rows.reduce((a, r) => a + r.n, 0);
+    if (!total) return h('div', { class: 'empty small' }, 'ماكو بيانات بعد');
+    return h('div', null,
+      h('div', { class: 'split' }, rows.map((r, i) => h('i', { style: { width: `${(r.n / total) * 100}%`, background: PALETTE[i % PALETTE.length] } }))),
+      h('div', { class: 'legend' }, rows.map((r, i) => h('span', { style: { '--c': PALETTE[i % PALETTE.length] } }, `${label(r.k)} `, h('b', { class: 'num' }, nf.format(r.n))))));
+  }
+
+  function viewHome(main, top) {
+    const livePill = h('span', { class: 'live-pill' }, h('i', { class: 'dot' }), 'مباشر');
+    top.append(livePill);
+    const kpis = h('div', { class: 'kpis' });
+    const onlineCard = h('div', { class: 'card' }, h('h3', null, 'المتصلين الآن'), h('div', { class: 'empty small' }, '...'));
+    const statsBox = h('div', { class: 'grid' }, h('div', { class: 'card empty' }, 'دا نحمّل الإحصائيات...'));
+    main.append(kpis, h('div', { class: 'grid g2', style: { marginBottom: '16px' } }, onlineCard, h('div', { class: 'card', id: 'subs-card' }, h('h3', null, 'الاشتراكات'), h('div', { class: 'empty small' }, '...'))), statsBox);
+
+    const kpi = (lbl, val, foot, onclick, cls) => h('div', { class: 'card kpi' + (onclick ? ' clickable' : ''), onclick, role: onclick ? 'link' : null, tabindex: onclick ? '0' : null }, h('span', { class: 'lbl' }, lbl), h('span', { class: 'val num ' + (cls || '') }, nf.format(val || 0)), foot ? h('span', { class: 'foot' }, foot) : null);
+    async function live() {
+      try {
+        const L = await api('/live');
+        S.live = L; paintCounts();
+        kpis.replaceChildren(
+          kpi(h('span', { style: { color: 'var(--ok)', display: 'inline-flex' } }, h('i', { class: 'dot' })), L.onlineNow, 'مشترك فاتح التطبيق', () => go('users', 'online'), 'ok'),
+          kpi('رسائل اليوم', L.messagesToday, 'بين الكابتن والمشتركين'),
+          kpi('مكالمات اليوم', L.callsToday),
+          kpi('الدعم المفتوح', L.supportOpen, L.supportUnread ? `${L.supportUnread} بانتظار الرد` : 'كلها مردود عليها', can('support') ? () => go('support') : null),
+          kpi('طلبات التوثيق', L.badgeRequests, 'بانتظار المراجعة', can('badges') ? () => go('badges') : null),
+          kpi('الطعون', L.appeals, 'بانتظار المراجعة', can('appeals') ? () => go('appeals') : null));
+        kpis.firstChild.querySelector('.lbl').append(' متصل الآن');
+        onlineCard.replaceChildren(h('h3', null, 'المتصلين الآن', h('span', { class: 'grow' }), h('span', { class: 'tag ' + (L.coach.online ? 'ok' : '') }, L.coach.online ? 'الكابتن متصل' : L.coach.lastSeenAt ? `الكابتن ${ago(L.coach.lastSeenAt)}` : 'الكابتن غير متصل')),
+          L.onlineList.length ? h('div', { class: 'list' }, L.onlineList.map((u) => h('div', { class: 'li click', onclick: () => openUser(u.id) }, avatar({ ...u, online: true }, 'sm'), h('div', { class: 'grow' }, h('div', { class: 't' }, u.name)), h('span', { class: 'small muted' }, country(u.country)))))
+            : h('div', { class: 'empty small' }, 'ماكو أحد متصل هسه'));
+      } catch (e) { if (e.status !== 401) kpis.replaceChildren(h('div', { class: 'card empty' }, e.message)); }
+    }
+    live();
+    every(5000, live);
+
+    api('/stats').then((st) => {
+      const s = st.subscriptions;
+      document.getElementById('subs-card')?.replaceChildren(h('h3', null, 'الاشتراكات', h('span', { class: 'grow' }), h('span', { class: 'muted small' }, 'المجموع ', num(st.members))),
+        split([{ k: 'active', n: s.active }, { k: 'expired', n: s.expired }, { k: 'paused', n: s.paused }, { k: 'none', n: s.none + (s.upcoming || 0) }].filter((x) => x.n), (k) => ({ active: 'فعّال', expired: 'منتهي', paused: 'موقوف', none: 'بدون' })[k]),
+        h('div', { class: 'row', style: { marginTop: '12px' } }, h('span', { class: 'tag warn' }, 'يخلص خلال 7 أيام: ', h('span', { class: 'num' }, String(s.expiring))), h('span', { class: 'tag' }, 'الرسائل الكلية: ', num(st.totals.messages)), h('span', { class: 'tag' }, 'المكالمات: ', num(st.totals.calls))));
+      statsBox.replaceChildren(
+        h('div', { class: 'grid g2' },
+          h('div', { class: 'card' }, h('h3', null, 'الرسائل', h('span', { class: 'grow' }), h('span', { class: 'muted small' }, 'آخر 30 يوم')), bars(st.messages30)),
+          h('div', { class: 'card' }, h('h3', null, 'المشتركين الجدد', h('span', { class: 'grow' }), h('span', { class: 'muted small' }, 'آخر 30 يوم')), bars(st.joins30, '#14B8A6'))),
+        h('div', { class: 'grid g3' },
+          h('div', { class: 'card' }, h('h3', null, 'من وين المشتركين؟'), hbars(st.countries, country)),
+          h('div', { class: 'card' }, h('h3', null, 'ذكر وأنثى'), split(st.gender, (k) => GEN[k] || k), h('p', { class: 'small muted', style: { marginBottom: 0 } }, 'المشترك يختار جنسه من ملفه (اختياري).'),
+            h('div', { class: 'sep' }), h('h3', null, 'الأجهزة'), split(st.platforms, (k) => PLAT[k] || k)),
+          h('div', { class: 'card' }, h('h3', null, 'لغة التطبيق'), hbars(st.languages, (k) => LANG[k] || k), h('div', { class: 'sep' }), h('h3', null, 'إصدار التطبيق'), hbars(st.versions, (k) => (k === 'unknown' ? 'قديم' : 'v' + k)))),
+        h('p', { class: 'small muted' }, `آخر تحديث للإحصائيات: ${clock(st.at)} · تتحدث كل 5 دقايق`));
+    }).catch((e) => statsBox.replaceChildren(h('div', { class: 'card empty' }, e.message)));
+  }
+
+  // ---------- المستخدمين ----------
+  function viewUsers(main) {
+    const FILTERS = [['all', 'الكل'], ['online', 'متصل الآن'], ['active', 'اشتراك فعّال'], ['expiring', 'يخلص قريباً'], ['expired', 'منتهي'], ['banned', 'محظور']];
+    let filter = S.param && FILTERS.some((f) => f[0] === S.param) ? S.param : 'all';
+    let q = '';
+    const search = h('input', { class: 'input', type: 'search', placeholder: 'ابحث بالاسم أو الانستغرام أو الرقم', 'aria-label': 'بحث' });
+    const chips = h('div', { class: 'chips' });
+    const list = h('div', { class: 'list' }, h('div', { class: 'empty' }, '...'));
+    const count = h('span', { class: 'muted small' });
+    main.append(h('div', { class: 'card' }, h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { style: { flex: '1 1 260px' } }, search), count), chips, h('div', { class: 'sep' }), list));
+    const paintChips = () => chips.replaceChildren(...FILTERS.map(([k, l]) => h('button', { class: 'chip' + (filter === k ? ' on' : ''), type: 'button', onclick: () => { filter = k; paintChips(); load(); } }, l)));
+    paintChips();
+    let t;
+    search.oninput = () => { clearTimeout(t); t = setTimeout(() => { q = search.value.trim(); load(); }, 250); };
+    async function load() {
+      try {
+        const r = await api(`/users?filter=${filter}&q=${encodeURIComponent(q)}`);
+        count.textContent = `${r.items.length} مستخدم`;
+        if (!r.items.length) return list.replaceChildren(h('div', { class: 'empty' }, 'ماكو نتائج'));
+        list.replaceChildren(...r.items.map((u) => h('div', { class: 'li click', role: 'button', tabindex: '0', onclick: () => openUser(u.id, load), onkeydown: (e) => { if (e.key === 'Enter') openUser(u.id, load); } },
+          avatar(u),
+          h('div', { class: 'grow' }, nameWithBadge(u), h('div', { class: 's' }, [u.instagram ? '@' + u.instagram : null, country(u.country), PLAT[u.platform] || null, u.online ? 'متصل الآن' : `آخر ظهور ${ago(u.lastSeenAt)}`].filter(Boolean).join(' · '))),
+          u.ban ? h('span', { class: 'tag bad' }, 'محظور') : null,
+          subTag(u.sub))));
+      } catch (e) { list.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+    }
+    load();
+    every(15000, load);
+  }
+
+  async function openUser(id, onChange) {
+    const body = h('div', { class: 'db' }, h('div', { class: 'empty' }, '...'));
+    const d = drawer('ملف المستخدم', body, onChange);
+    async function load() {
+      let u;
+      try { u = await api('/users/' + encodeURIComponent(id)); } catch (e) { return body.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+      const sections = [];
+      sections.push(h('div', { class: 'card' },
+        h('div', { class: 'row', style: { gap: '14px', alignItems: 'center' } }, avatar(u, 'lg'),
+          h('div', { class: 'grow', style: { minWidth: 0 } }, h('div', { style: { fontSize: '20px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' } }, u.name, (u.badgesAll.find((b) => b.status === 'active' && !b.expired)) ? badgeIcon(u.badgesAll.find((b) => b.status === 'active' && !b.expired), 20) : null),
+            h('div', { class: 'row', style: { marginTop: '4px' } }, subTag(u.sub), u.online ? h('span', { class: 'tag ok' }, 'متصل الآن') : h('span', { class: 'tag' }, `آخر ظهور ${ago(u.lastSeenAt)}`), u.ban ? h('span', { class: 'tag bad' }, 'محظور') : null))),
+        h('div', { class: 'sep' }),
+        h('dl', { class: 'kv' },
+          h('dt', null, 'انضم'), h('dd', null, date(u.createdAt)),
+          h('dt', null, 'البلد'), h('dd', null, country(u.country)),
+          h('dt', null, 'الجنس'), h('dd', null, GEN[u.gender || 'unknown']),
+          h('dt', null, 'الجهاز'), h('dd', null, `${PLAT[u.platform] || 'غير معروف'}${u.appVersion ? ' · v' + u.appVersion : ''}`),
+          u.instagram ? [h('dt', null, 'انستغرام'), h('dd', { class: 'ltr' }, '@' + u.instagram)] : null,
+          u.phone ? [h('dt', null, 'الهاتف'), h('dd', { class: 'ltr' }, u.phone)] : null,
+          u.city ? [h('dt', null, 'المدينة'), h('dd', null, u.city)] : null,
+          u.goal ? [h('dt', null, 'الهدف'), h('dd', null, u.goal)] : null,
+          h('dt', null, 'الرسائل'), h('dd', null, num(u.counts.messages)),
+          h('dt', null, 'تسجيلات الوزن'), h('dd', null, num(u.counts.checkins)),
+          h('dt', null, 'المكالمات'), h('dd', null, num(u.counts.calls)))));
+
+      // الشارات
+      if (can('badges')) {
+        const allowed = (S.meta.badges || []).filter((b) => S.staff.badgeTypes.includes(b.type)).sort((a, b) => (a.type === 'founder') - (b.type === 'founder'));
+        const typeSel = h('select', { class: 'input' }, allowed.map((b) => h('option', { value: b.type }, b.label)));
+        const daysSel = h('select', { class: 'input' }, [['0', 'بدون انتهاء'], ['30', 'شهر'], ['90', '3 أشهر'], ['180', '6 أشهر'], ['365', 'سنة']].map(([v, l]) => h('option', { value: v }, l)));
+        let showChat = true, showForum = true;
+        sections.push(h('div', { class: 'card' }, h('h3', null, ic('badge'), 'الشارات'),
+          u.badgesAll.length ? h('div', { class: 'list' }, u.badgesAll.map((b) => badgeRow(b, load))) : h('p', { class: 'muted small' }, 'ماكو شارات'),
+          allowed.length ? [h('div', { class: 'sep' }), h('div', { class: 'grid g2' }, field('منح شارة', typeSel), field('المدة', daysSel)),
+            h('div', { class: 'row', style: { margin: '12px 0' } }, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { showChat = e.target.checked; } }), 'تبين بالمحادثات وللكابتن'), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { showForum = e.target.checked; } }), 'تبين بالمنتدى والفيديوهات')),
+            h('button', { class: 'btn', type: 'button', onclick: async () => {
+              try { await api(`/users/${u.id}/badges`, { method: 'POST', body: { type: typeSel.value, days: Number(daysSel.value), showChat, showForum } }); toast('انمنحت الشارة'); load(); } catch (e) { fail(e); }
+            } }, ic('plus'), 'منح')] : null));
+      }
+
+      // الحظر
+      if (can('users_edit')) {
+        if (u.ban) {
+          sections.push(h('div', { class: 'card', style: { borderColor: 'var(--bad)' } }, h('h3', { style: { color: 'var(--bad)' } }, ic('lock'), u.ban.scope === 'forum' ? 'محظور من المنتدى' : 'الحساب محظور'),
+            h('dl', { class: 'kv' }, h('dt', null, 'السبب'), h('dd', null, u.ban.reason || '—'), h('dt', null, 'لحد'), h('dd', null, u.ban.until ? date(u.ban.until, true) : 'للأبد'), h('dt', null, 'من'), h('dd', null, date(u.ban.at, true))),
+            h('div', { class: 'row end', style: { marginTop: '12px' } }, h('button', { class: 'btn ok', type: 'button', onclick: async () => { try { await api(`/users/${u.id}/ban`, { method: 'DELETE' }); toast('انرفع الحظر'); load(); } catch (e) { fail(e); } } }, 'رفع الحظر'))));
+        } else {
+          const scope = h('select', { class: 'input' }, h('option', { value: 'app' }, 'كل التطبيق'), h('option', { value: 'forum' }, 'المنتدى بس'));
+          const days = h('select', { class: 'input' }, [['1', 'يوم'], ['3', '3 أيام'], ['7', 'أسبوع'], ['30', 'شهر'], ['0', 'للأبد']].map(([v, l]) => h('option', { value: v }, l)));
+          const reason = h('input', { class: 'input', placeholder: 'مثلاً: إساءة لمشترك' });
+          sections.push(h('div', { class: 'card' }, h('h3', null, ic('lock'), 'حظر الحساب'),
+            h('div', { class: 'grid g2' }, field('من وين', scope), field('المدة', days)), h('div', { style: { marginTop: '12px' } }, field('السبب (يبين له)', reason)),
+            h('div', { class: 'row end', style: { marginTop: '12px' } }, h('button', { class: 'btn soft-danger', type: 'button', onclick: async () => {
+              if (!(await confirmBox({ title: `حظر ${u.name}؟`, text: 'يطلع له سبب الحظر ويقدر يقدّم طعن.', ok: 'حظر', danger: true }))) return;
+              try { await api(`/users/${u.id}/ban`, { method: 'POST', body: { scope: scope.value, days: Number(days.value), reason: reason.value } }); toast('انحظر الحساب'); load(); } catch (e) { fail(e); }
+            } }, 'حظر'))));
+        }
+        // إخفاء ميزات عنه
+        const feat = h('select', { class: 'input' }, (S.meta.features || []).map((f) => h('option', { value: f.key }, f.label)));
+        const fdays = h('select', { class: 'input' }, [['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر'], ['0', 'لحد ما أرجعها']].map(([v, l]) => h('option', { value: v }, l)));
+        const freason = h('input', { class: 'input', placeholder: 'السبب (يبين له لما يحاول يستخدمها)' });
+        sections.push(h('div', { class: 'card' }, h('h3', null, ic('toggle'), 'إخفاء ميزة عنه'),
+          u.blocks.length ? h('div', { class: 'list' }, u.blocks.map((b) => h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 't' }, (S.meta.features.find((f) => f.key === b.feature) || {}).label || b.feature), h('div', { class: 's' }, `${b.until ? 'لحد ' + date(b.until, true) : 'لحد ما ترجعها'}${b.reason ? ' · ' + b.reason : ''}`)),
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { try { await api('/blocks/' + b.id, { method: 'DELETE' }); toast('رجعت الميزة'); load(); } catch (e) { fail(e); } } }, 'إرجاع')))) : h('p', { class: 'muted small' }, 'كل الميزات ظاهرة له'),
+          h('div', { class: 'sep' }), h('div', { class: 'grid g2' }, field('الميزة', feat), field('المدة', fdays)), h('div', { style: { marginTop: '12px' } }, freason),
+          h('div', { class: 'row end', style: { marginTop: '12px' } }, h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
+            try { await api(`/users/${u.id}/blocks`, { method: 'POST', body: { feature: feat.value, days: Number(fdays.value), reason: freason.value } }); toast('انخفت الميزة عنه'); load(); } catch (e) { fail(e); }
+          } }, 'إخفاء'))));
+      }
+      if (u.appeals.length) sections.push(h('div', { class: 'card' }, h('h3', null, ic('scale'), 'الطعون'), h('div', { class: 'list' }, u.appeals.map((a) => h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', null, a.text), h('div', { class: 's' }, date(a.created_at, true))), h('span', { class: 'tag ' + ({ pending: 'warn', accepted: 'ok', rejected: 'bad' }[a.status]) }, { pending: 'قيد المراجعة', accepted: 'مقبول', rejected: 'مرفوض' }[a.status]))))));
+      if (u.support.length && can('support')) sections.push(h('div', { class: 'card' }, h('h3', null, ic('chat'), 'محادثات الدعم'), h('div', { class: 'list' }, u.support.map((t) => h('div', { class: 'li click', onclick: () => { d.close(); go('support', t.id); } }, h('div', { class: 'grow' }, h('div', { class: 't' }, t.last_preview || '—'), h('div', { class: 's' }, ago(t.last_message_at))), h('span', { class: 'tag ' + (t.status === 'open' ? 'ok' : '') }, t.status === 'open' ? 'مفتوحة' : 'مسكّرة'))))));
+      body.replaceChildren(...sections);
+    }
+    load();
+  }
+
+  function badgeRow(b, reload, extra) {
+    const st = b.expired ? ['منتهية', 'bad'] : { active: ['فعّالة', 'ok'], suspended: ['معلّقة', 'warn'], revoked: ['ملغية', ''] }[b.status] || [b.status, ''];
+    const act = async (body, msg) => { try { await api('/badges/' + b.id, { method: 'PATCH', body }); toast(msg); reload(); } catch (e) { fail(e); } };
+    const canEdit = S.staff.badgeTypes.includes(b.type);
+    return h('div', { class: 'li' }, badgeIcon(b, 22),
+      h('div', { class: 'grow' }, h('div', { class: 't' }, extra || null, b.label), h('div', { class: 's' }, `منذ ${date(b.grantedAt)} · ${b.expiresAt ? 'تنتهي ' + date(b.expiresAt) : 'بدون انتهاء'}${b.showChat ? '' : ' · مخفية بالمحادثات'}`)),
+      h('span', { class: 'tag ' + st[1] }, st[0]),
+      canEdit && b.status !== 'revoked' ? h('div', { class: 'row' },
+        b.status === 'active' ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => act({ status: 'suspended' }, 'انعلّقت الشارة') }, 'تعليق') : h('button', { class: 'btn ghost sm', type: 'button', onclick: () => act({ status: 'active' }, 'رجعت الشارة') }, 'تفعيل'),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => act({ showChat: !b.showChat }, b.showChat ? 'انخفت من المحادثات' : 'تبين بالمحادثات') }, b.showChat ? 'إخفاء بالمحادثات' : 'إظهار بالمحادثات'),
+        h('button', { class: 'btn soft-danger sm', type: 'button', onclick: async () => { if (await confirmBox({ title: 'إلغاء الشارة؟', ok: 'إلغاء الشارة', danger: true })) act({ status: 'revoked' }, 'انلغت الشارة'); } }, 'إلغاء')) : null);
+  }
+
+  // ---------- الدعم المباشر ----------
+  function viewSupport(main) {
+    let status = 'open', current = S.param, lastAt = 0;
+    const listItems = h('div', { class: 'items' });
+    const chips = h('div', { class: 'chips' });
+    const chat = h('section', { class: 'sup-chat' }, h('div', { class: 'empty', style: { margin: 'auto' } }, 'اختار محادثة'));
+    const prof = h('aside', { class: 'sup-prof' });
+    const wrap = h('div', { class: 'card support noprof' + (current ? ' chatting' : '') }, h('div', { class: 'sup-list' }, h('div', { class: 'hd' }, chips), listItems), chat, prof);
+    main.append(wrap);
+    const paintChips = () => chips.replaceChildren(...[['open', 'المفتوحة'], ['closed', 'المسكّرة'], ['all', 'الكل']].map(([k, l]) => h('button', { class: 'chip' + (status === k ? ' on' : ''), type: 'button', onclick: () => { status = k; paintChips(); loadList(); } }, l)));
+    paintChips();
+    async function loadList() {
+      try {
+        const r = await api('/support?status=' + status);
+        if (!r.items.length) return listItems.replaceChildren(h('div', { class: 'empty small' }, 'ماكو محادثات'));
+        listItems.replaceChildren(...r.items.map((t) => h('div', { class: 'li click' + (t.id === current ? ' on' : ''), style: t.id === current ? { background: 'var(--accent-soft)' } : null, onclick: () => open(t.id) },
+          avatar(t, 'sm'),
+          h('div', { class: 'grow' }, h('div', { class: 't' }, h('span', { class: 'nm' }, t.name), t.visitor ? h('span', { class: 'tag info' }, 'زائر') : t.role === 'coach' ? h('span', { class: 'tag accent' }, 'الكابتن') : null),
+            h('div', { class: 's' }, t.preview || 'محادثة جديدة')),
+          h('div', { style: { textAlign: 'end' } }, h('div', { class: 'small muted' }, ago(t.lastMessageAt)), t.unread ? h('span', { class: 'tag bad', style: { marginTop: '4px' } }, 'جديد') : null))));
+      } catch (e) { listItems.replaceChildren(h('div', { class: 'empty small' }, e.message)); }
+    }
+    function open(id) { current = id; lastAt = 0; history.replaceState(null, '', '#support/' + id); wrap.classList.add('chatting'); loadChat(true); loadList(); }
+    let msgsEl = null;
+    function msgEl(m) {
+      const media = m.mediaUrl ? (m.kind === 'image' ? h('img', { src: m.mediaUrl, alt: 'صورة', loading: 'lazy', style: { cursor: 'zoom-in' }, onclick: () => window.open(m.mediaUrl, '_blank', 'noopener') })
+        : m.kind === 'video' ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => playVideo(m.mediaUrl, 'فيديو من الدعم') }, ic('play', 16), 'تشغيل الفيديو')
+          : m.kind === 'audio' ? h('audio', { src: m.mediaUrl, controls: true, preload: 'none' })
+            : h('a', { href: m.mediaUrl, target: '_blank', rel: 'noopener', class: 'row' }, ic('file', 16), m.body || 'ملف')) : null;
+      return h('div', { class: 'msg' + (m.fromStaff ? ' me' : '') }, media, m.kind === 'text' || (m.body && m.kind !== 'file') ? m.body : null,
+        h('div', { class: 'meta' }, m.fromStaff ? (m.staffName || '') : null, h('span', { class: 'num' }, clock(m.createdAt))));
+    }
+    async function loadChat(full) {
+      if (!current) return;
+      try {
+        const r = await api(`/support/${encodeURIComponent(current)}${full ? '' : '?after=' + lastAt}`);
+        const th = r.thread;
+        if (full) {
+          msgsEl = h('div', { class: 'msgs', 'aria-live': 'polite' });
+          const ta = h('textarea', { class: 'input', placeholder: 'اكتب ردك...', rows: '1', 'aria-label': 'الرد' });
+          const sendBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'إرسال' }, ic('send', 18));
+          const attach = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'إرفاق ملف', title: 'إرفاق صورة أو ملف' }, ic('clip'));
+          const send = async () => {
+            const body = ta.value.trim(); if (!body) return;
+            sendBtn.disabled = true;
+            try { const m = await api(`/support/${current}/messages`, { method: 'POST', body: { body } }); ta.value = ''; ta.style.height = ''; msgsEl.append(msgEl(m)); lastAt = Math.max(lastAt, m.createdAt); msgsEl.scrollTop = msgsEl.scrollHeight; loadList(); } catch (e) { fail(e); } finally { sendBtn.disabled = false; ta.focus(); }
+          };
+          sendBtn.onclick = send;
+          ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+          ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
+          attach.onclick = async () => {
+            const f = await pickFile('image/*,video/mp4,video/quicktime,application/pdf,audio/*');
+            if (!f) return;
+            if (f.size > 25 * 1024 * 1024) return toast('الملف أكبر من 25 ميغا', true);
+            try {
+              toast('دا يترفع...');
+              const up = await api(`/support/${current}/media`, { method: 'POST', file: f });
+              const m = await api(`/support/${current}/messages`, { method: 'POST', body: { mediaKey: up.key, name: f.name } });
+              msgsEl.append(msgEl(m)); lastAt = Math.max(lastAt, m.createdAt); msgsEl.scrollTop = msgsEl.scrollHeight;
+            } catch (e) { fail(e); }
+          };
+          const stBtn = h('button', { class: 'btn ' + (th.status === 'open' ? 'ghost' : 'ok') + ' sm', type: 'button', onclick: async () => {
+            try { await api(`/support/${current}/status`, { method: 'POST', body: { status: th.status === 'open' ? 'closed' : 'open' } }); toast(th.status === 'open' ? 'تسكّرت المحادثة' : 'انفتحت المحادثة'); loadChat(true); loadList(); } catch (e) { fail(e); }
+          } }, th.status === 'open' ? 'تسكير المحادثة' : 'إعادة فتح');
+          chat.replaceChildren(
+            h('div', { class: 'hd' }, h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'رجوع', onclick: () => { wrap.classList.remove('chatting'); current = null; history.replaceState(null, '', '#support'); } }, ic('back')),
+              avatar(th, 'sm'), h('div', { class: 'grow' }, h('div', { class: 't' }, th.name, th.visitor ? h('span', { class: 'tag info' }, 'زائر') : null), h('div', { class: 's small muted' }, [country(th.country), th.device].filter(Boolean).join(' · '))), stBtn),
+            msgsEl,
+            th.status === 'open' ? h('div', { class: 'composer' }, attach, ta, sendBtn) : h('div', { class: 'composer', style: { justifyContent: 'center', color: 'var(--muted)' } }, 'المحادثة مسكّرة. أي رد منك يرجع يفتحها.'));
+          if (r.profile) {
+            const u = r.profile;
+            wrap.classList.remove('noprof');
+            prof.replaceChildren(h('div', { style: { textAlign: 'center' } }, h('div', { style: { display: 'grid', placeItems: 'center', marginBottom: '8px' } }, avatar(u, 'lg')), h('div', { style: { fontWeight: 700, fontSize: '17px', display: 'flex', justifyContent: 'center', gap: '6px', alignItems: 'center' } }, u.name, u.badges[0] ? badgeIcon(u.badges[0]) : null), h('div', { style: { margin: '6px 0 14px' } }, subTag(u.sub))),
+              h('dl', { class: 'kv' }, h('dt', null, 'انضم'), h('dd', null, date(u.createdAt)), h('dt', null, 'البلد'), h('dd', null, country(u.country)), h('dt', null, 'الجهاز'), h('dd', null, PLAT[u.platform] || '—'), u.instagram ? [h('dt', null, 'انستغرام'), h('dd', { class: 'ltr' }, '@' + u.instagram)] : null, u.phone ? [h('dt', null, 'الهاتف'), h('dd', { class: 'ltr' }, u.phone)] : null),
+              can('users') ? h('button', { class: 'btn ghost', type: 'button', style: { width: '100%', marginTop: '16px' }, onclick: () => openUser(u.id) }, 'فتح الملف الكامل') : null);
+          } else {
+            wrap.classList.add('noprof');
+            prof.replaceChildren();
+          }
+          if (!th.visitor && th.status === 'open') ta.focus();
+        }
+        for (const m of r.messages) { msgsEl.append(msgEl(m)); lastAt = Math.max(lastAt, m.createdAt); }
+        if (r.messages.length) msgsEl.scrollTop = msgsEl.scrollHeight;
+        if (full && !r.messages.length) msgsEl.append(h('div', { class: 'empty small' }, 'ماكو رسائل بعد'));
+      } catch (e) { chat.replaceChildren(h('div', { class: 'empty', style: { margin: 'auto' } }, e.message)); }
+    }
+    loadList();
+    if (current) loadChat(true);
+    every(4000, () => { loadList(); if (current) loadChat(false); });
+  }
+
+  // ---------- التوثيق والشارات ----------
+  function viewBadges(main) {
+    let tab = 'pending';
+    const chips = h('div', { class: 'chips' });
+    const box = h('div', { class: 'grid' });
+    main.append(h('div', { class: 'row', style: { marginBottom: '14px' } }, chips), box);
+    const paint = () => chips.replaceChildren(...[['pending', 'طلبات جديدة'], ['granted', 'الشارات الممنوحة'], ['approved', 'المقبولة'], ['rejected', 'المرفوضة'], ['types', 'أنواع الشارات']].map(([k, l]) => h('button', { class: 'chip' + (tab === k ? ' on' : ''), type: 'button', onclick: () => { tab = k; paint(); load(); } }, l)));
+    paint();
+    async function load() {
+      box.replaceChildren(h('div', { class: 'card empty' }, '...'));
+      try {
+        if (tab === 'types') {
+          return box.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'list' }, (S.meta.badges || []).map((b) => h('div', { class: 'li' }, badgeIcon(b, 28), h('div', { class: 'grow' }, h('div', { class: 't' }, b.label, h('span', { class: 'muted small ltr' }, b.en)), h('div', { class: 's', style: { whiteSpace: 'normal' } }, b.desc)),
+            h('span', { class: 'tag ' + (b.ownerOnly ? 'accent' : b.manual ? '' : 'info') }, b.ownerOnly ? 'المالك يمنحها بس' : b.manual ? 'تنمنح يدوياً' : 'تنطلب من التطبيق'))))),
+          h('p', { class: 'small muted' }, 'تمنح أي شارة يدوياً من ملف المستخدم (قسم المستخدمين). المرفوض ما يقدر يعيد الطلب لمدة 30 يوم، وكل شارة إلها مدة صلاحية ويوصل إشعار لصاحبها لما تخلص.'));
+        }
+        if (tab === 'granted') {
+          const r = await api('/badges');
+          if (!r.items.length) return box.replaceChildren(h('div', { class: 'card empty' }, 'ماكو شارات ممنوحة بعد'));
+          return box.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'list' }, r.items.map((b) => badgeRow(b, load, h('button', { type: 'button', class: 'link', onclick: () => openUser(b.userId, load) }, b.name, ' · '))))));
+        }
+        const r = await api('/badge-requests?status=' + (tab === 'pending' ? 'pending' : tab));
+        if (!r.items.length) return box.replaceChildren(h('div', { class: 'card empty' }, tab === 'pending' ? 'ماكو طلبات جديدة 👌' : 'ماكو طلبات'));
+        box.replaceChildren(...r.items.map((q) => {
+          const days = h('select', { class: 'input', style: { width: 'auto' } }, [['365', 'سنة'], ['180', '6 أشهر'], ['90', '3 أشهر'], ['0', 'بدون انتهاء']].map(([v, l]) => h('option', { value: v }, l)));
+          const ck = q.checks || {};
+          const okTag = (ok, l) => h('span', { class: 'tag ' + (ok ? 'ok' : 'warn') }, ok ? '✓ ' : '! ', l);
+          return h('div', { class: 'card' },
+            h('div', { class: 'row', style: { gap: '12px' } }, avatar(q), h('div', { class: 'grow' }, h('div', { style: { fontWeight: 700 } }, h('button', { type: 'button', class: 'link', onclick: () => openUser(q.userId) }, q.name)), h('div', { class: 'small muted' }, `طلب ${date(q.createdAt, true)}`)),
+              h('span', { class: 'tag accent', style: { gap: '6px' } }, badgeIcon({ type: q.type }, 15), q.label)),
+            h('div', { class: 'sep' }),
+            h('dl', { class: 'kv' }, h('dt', null, 'رقم الهاتف'), h('dd', { class: 'ltr' }, q.phone || '—'), h('dt', null, 'البريد الإلكتروني'), h('dd', { class: 'ltr' }, q.email || '—'), q.note ? [h('dt', null, 'ملاحظته'), h('dd', null, q.note)] : null),
+            h('div', { class: 'row', style: { marginTop: '12px' } }, okTag(ck.accountDays >= 30, `عمر الحساب ${ck.accountDays || 0} يوم`), okTag(ck.activeSub, ck.activeSub ? 'اشتراك فعّال' : 'بدون اشتراك فعّال'), okTag(ck.messages >= 10, `${ck.messages || 0} رسالة`), okTag(ck.checkins >= 2, `${ck.checkins || 0} تسجيل وزن`)),
+            q.status === 'pending' ? h('div', { class: 'row end', style: { marginTop: '14px' } },
+              h('button', { class: 'btn soft-danger', type: 'button', onclick: async () => {
+                const reason = await confirmBox({ title: 'رفض الطلب', text: 'ما يقدر يعيد الطلب قبل 30 يوم.', ok: 'رفض', danger: true, input: 'area', inputLabel: 'السبب (اختياري، يبين له)' });
+                if (reason === false) return;
+                try { await api('/badge-requests/' + q.id, { method: 'POST', body: { decision: 'reject', reason } }); toast('انرفض الطلب'); load(); refreshCounts(); } catch (e) { fail(e); }
+              } }, 'رفض'),
+              h('span', { class: 'small muted' }, 'المدة'), days,
+              h('button', { class: 'btn ok', type: 'button', onclick: async () => {
+                try { await api('/badge-requests/' + q.id, { method: 'POST', body: { decision: 'approve', days: Number(days.value) } }); toast('انقبل الطلب وانمنحت الشارة'); load(); refreshCounts(); } catch (e) { fail(e); }
+              } }, ic('check', 18), 'قبول'))
+              : h('div', { class: 'row', style: { marginTop: '12px' } }, h('span', { class: 'tag ' + (q.status === 'approved' ? 'ok' : 'bad') }, q.status === 'approved' ? 'مقبول' : 'مرفوض'), h('span', { class: 'small muted' }, `${q.decidedBy ? 'بواسطة ' + q.decidedBy + ' · ' : ''}${date(q.decidedAt, true)}${q.reason ? ' · ' + q.reason : ''}`)));
+        }));
+      } catch (e) { box.replaceChildren(h('div', { class: 'card empty' }, e.message)); }
+    }
+    load();
+  }
+
+  // ---------- الطعون ----------
+  function viewAppeals(main) {
+    let st = 'pending';
+    const chips = h('div', { class: 'chips' });
+    const box = h('div', { class: 'grid' });
+    main.append(h('div', { class: 'row', style: { marginBottom: '14px' } }, chips), box);
+    const paint = () => chips.replaceChildren(...[['pending', 'بانتظار المراجعة'], ['accepted', 'المقبولة'], ['rejected', 'المرفوضة'], ['all', 'الكل']].map(([k, l]) => h('button', { class: 'chip' + (st === k ? ' on' : ''), type: 'button', onclick: () => { st = k; paint(); load(); } }, l)));
+    paint();
+    async function load() {
+      try {
+        const r = await api('/appeals?status=' + st);
+        if (!r.items.length) return box.replaceChildren(h('div', { class: 'card empty' }, 'ماكو طعون'));
+        box.replaceChildren(...r.items.map((a) => {
+          const reply = h('textarea', { class: 'input', placeholder: 'ردّك (يبين له)', rows: '2' });
+          return h('div', { class: 'card' },
+            h('div', { class: 'row' }, h('b', null, h('button', { type: 'button', class: 'link', onclick: () => openUser(a.userId, load) }, a.name)), h('span', { class: 'sp' }), h('span', { class: 'small muted' }, date(a.createdAt, true))),
+            a.ban ? h('p', { class: 'small', style: { color: 'var(--bad)', margin: '6px 0' } }, `محظور ${a.ban.until ? 'لحد ' + date(a.ban.until) : 'للأبد'} · السبب: ${a.ban.reason || '—'}`) : h('p', { class: 'small muted', style: { margin: '6px 0' } }, 'الحظر مرفوع'),
+            h('div', { class: 'card', style: { background: 'var(--panel2)', boxShadow: 'none', whiteSpace: 'pre-wrap' } }, a.text),
+            a.status === 'pending' ? [h('div', { style: { marginTop: '12px' } }, reply), h('div', { class: 'row end', style: { marginTop: '10px' } },
+              h('button', { class: 'btn soft-danger', type: 'button', onclick: async () => { try { await api('/appeals/' + a.id, { method: 'POST', body: { decision: 'reject', reply: reply.value } }); toast('انرفض الطعن'); load(); refreshCounts(); } catch (e) { fail(e); } } }, 'رفض الطعن'),
+              h('button', { class: 'btn ok', type: 'button', onclick: async () => { try { await api('/appeals/' + a.id, { method: 'POST', body: { decision: 'accept', reply: reply.value } }); toast('انقبل الطعن وانرفع الحظر'); load(); refreshCounts(); } catch (e) { fail(e); } } }, 'قبول ورفع الحظر'))]
+              : h('div', { class: 'row', style: { marginTop: '10px' } }, h('span', { class: 'tag ' + (a.status === 'accepted' ? 'ok' : 'bad') }, a.status === 'accepted' ? 'مقبول' : 'مرفوض'), a.reply ? h('span', { class: 'small muted' }, a.reply) : null));
+        }));
+      } catch (e) { box.replaceChildren(h('div', { class: 'card empty' }, e.message)); }
+    }
+    load();
+  }
+
+  // ---------- الميزات ----------
+  async function viewFeatures(main) {
+    const box = h('div', { class: 'card' }, h('div', { class: 'empty' }, '...'));
+    main.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'أي ميزة تخفيها تختفي من التطبيق فوراً. ميزات المشتركين ما تنخفي عن الكابتن، والمنتدى والقصص والفيديوهات السريعة تنخفي عن الكل لحد ما تظهرها.'), box);
+    let items;
+    try { items = (await api('/features')).items; } catch (e) { return box.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+    const state = {};
+    const rows = Object.entries(items).map(([k, f]) => {
+      state[k] = { hidden: f.hidden, reason: f.reason, days: 0 };
+      const reason = h('input', { class: 'input', placeholder: 'السبب (اختياري)', value: f.reason || '', oninput: (e) => { state[k].reason = e.target.value; } });
+      const days = h('select', { class: 'input', style: { width: '150px' }, onchange: (e) => { state[k].days = Number(e.target.value); } }, [['0', 'لحد ما أرجعها'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر'], ['60', 'شهرين']].map(([v, l]) => h('option', { value: v }, l)));
+      const extra = h('div', { class: 'row', style: { marginTop: '10px', width: '100%' }, hidden: !f.hidden }, h('div', { style: { flex: '1 1 200px' } }, reason), days);
+      const label = h('span', { class: 'tag ' + (f.hidden ? 'bad' : 'ok') }, f.hidden ? 'مخفية' : 'ظاهرة');
+      return h('div', { class: 'li', style: { flexWrap: 'wrap' } },
+        h('div', { class: 'grow' }, h('div', { class: 't' }, f.label), h('div', { class: 's' }, (f.scope === 'all' ? 'للكل' : 'للمشتركين') + (f.hidden && f.until ? ` · لحد ${date(f.until, true)}` : ''))),
+        label, sw(!f.hidden, (on) => { state[k].hidden = !on; extra.hidden = on; label.textContent = on ? 'ظاهرة' : 'مخفية'; label.className = 'tag ' + (on ? 'ok' : 'bad'); }, f.label), extra);
+    });
+    box.replaceChildren(h('div', { class: 'list' }, rows), h('div', { class: 'row end', style: { marginTop: '16px' } }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+      try { await api('/features', { method: 'PUT', body: state }); toast('انحفظت الميزات'); render(); } catch (e) { fail(e); }
+    } }, 'حفظ')));
+  }
+
+  // ---------- شاشة التحديث ----------
+  async function viewUpdate(main) {
+    let u;
+    try { u = await api('/update'); } catch (e) { return main.append(h('div', { class: 'card empty' }, e.message)); }
+    const st = { ...u };
+    const inp = (k, attrs) => h('input', { class: 'input', value: st[k] || '', oninput: (e) => { st[k] = e.target.value; paint(); }, ...attrs });
+    const notes = h('textarea', { class: 'input', rows: '6', placeholder: '• ميزة جديدة...\n• تحسينات بالسرعة', oninput: (e) => { st.notes = e.target.value; paint(); } });
+    notes.value = st.notes || '';
+    const aud = (k) => h('select', { class: 'input', onchange: (e) => { st[k] = e.target.value; paint(); } }, [['none', 'لا أحد'], ['all', 'الكل'], ['members', 'المشتركين بس'], ['coach', 'الكابتن بس']].map(([v, l]) => h('option', { value: v, selected: st[k] === v ? true : null }, l)));
+    const img = h('div', { class: 'row' });
+    const preview = h('div');
+    function paintImg() {
+      img.replaceChildren(h('div', { class: 'thumb', style: { width: '64px', height: '64px', borderRadius: '16px' } }, st.imageUrl ? h('img', { src: st.imageUrl, alt: '' }) : h('img', { src: 'icon.png', alt: '' })),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+          const f = await pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
+          try { const r = await api('/update/image', { method: 'POST', file: f }); st.imageKey = r.key; st.imageUrl = r.url; paintImg(); paint(); } catch (e) { fail(e); }
+        } }, ic('image', 16), 'رفع شعار أو صورة'),
+        st.imageKey ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { st.imageKey = null; st.imageUrl = null; paintImg(); paint(); } }, 'استخدام الشعار الحالي') : null);
+    }
+    function paint() {
+      preview.replaceChildren(h('div', { class: 'phone' }, h('div', { class: 'upd' },
+        h('img', { src: st.imageUrl || 'icon.png', alt: '' }), st.version ? h('span', { class: 'v ltr' }, 'v' + st.version) : null,
+        h('h5', null, st.title || 'تحديث جديد'), h('div', { class: 'notes' }, st.notes || 'اكتب شنو الجديد...'),
+        h('div', { class: 'go' }, 'تحديث الآن'), st.forceFor === 'none' ? h('div', { class: 'later' }, 'لاحقاً') : h('div', { class: 'later' }, 'التحديث إجباري'))));
+    }
+    paintImg(); paint();
+    const active = (st.showTo !== 'none' || st.forceFor !== 'none') && st.version;
+    main.append(h('div', { class: 'grid g2' },
+      h('div', { class: 'card' },
+        h('h3', null, 'بيانات التحديث', h('span', { class: 'grow' }), h('span', { class: 'tag ' + (active ? 'ok' : '') }, active ? 'شغّالة' : 'متوقفة')),
+        h('div', { class: 'grid' },
+          h('div', { class: 'grid g2' }, field('رقم الإصدار الجديد', inp('version', { placeholder: '1.3.0', dir: 'ltr', class: 'input ltr' }), 'تطلع الشاشة لأي أحد نسخته أقدم من هذا الرقم'), field('العنوان', inp('title', { placeholder: 'تحديث جديد' }))),
+          field('شنو الجديد', notes),
+          field('الشعار بالشاشة', img),
+          h('div', { class: 'grid g2' }, field('تظهر كاختيارية لـ', aud('showTo')), field('إجبارية لـ', aud('forceFor'), 'الإجبارية ما تنسكّر إلا بالتحديث')),
+          field('رابط التحديث للآيفون', inp('iosUrl', { placeholder: 'https://apps.apple.com/...', dir: 'ltr', class: 'input ltr' }), 'رابط App Store، أو رابط المتجر الخارجي اللي تنزل منه النسخة'),
+          field('رابط التحديث للأندرويد', inp('androidUrl', { placeholder: 'https://play.google.com/...', dir: 'ltr', class: 'input ltr' })),
+          h('div', { class: 'row end' },
+            h('button', { class: 'btn ghost', type: 'button', onclick: async () => { try { await api('/update', { method: 'PUT', body: { ...st, showTo: 'none', forceFor: 'none' } }); toast('توقفت شاشة التحديث'); render(); } catch (e) { fail(e); } } }, 'إيقاف الشاشة'),
+            h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/update', { method: 'PUT', body: st }); toast('انحفظت ونزلت للتطبيق'); render(); } catch (e) { fail(e); } } }, 'حفظ ونشر')))),
+      h('div', { class: 'card' }, h('h3', null, 'المعاينة'), preview)));
+  }
+
+  // ---------- التخزين ----------
+  const CATS = {
+    library: ['مكتبة التمارين', '#4F46E5'], videos: ['فيديوهات المحادثات', '#A855F7'], images: ['صور المحادثات', '#0EA5E9'], voice: ['البصمات', '#F97316'], files: ['ملفات المحادثات', '#10B981'],
+    avatars: ['الصور الشخصية', '#EC4899'], support: ['الدعم المباشر', '#14B8A6'], replies: ['الردود والرسائل الجماعية', '#84CC16'], app: ['صور التطبيق', '#64748B'],
+    posts: ['المنشورات', '#EAB308'], stories: ['القصص', '#F43F5E'], reels: ['الفيديوهات السريعة', '#8B5CF6'], other: ['أخرى', '#94A3B8']
+  };
+  async function viewStorage(main) {
+    const sum = h('div', { class: 'card' }, h('div', { class: 'empty' }, '...'));
+    const files = h('div', { class: 'card' });
+    main.append(h('div', { class: 'grid' }, sum, files));
+    let s;
+    try { s = await api('/storage'); } catch (e) { return sum.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+    const pct = Math.min(100, (s.used / s.quota) * 100);
+    const entries = Object.entries(s.cats).sort((a, b) => b[1].size - a[1].size);
+    const R = 80, C = 2 * Math.PI * R;
+    let off = 0;
+    const segs = entries.map(([k, v]) => { const len = (v.size / s.quota) * C; const seg = h('circle', { cx: '100', cy: '100', r: String(R), fill: 'none', stroke: (CATS[k] || CATS.other)[1], 'stroke-width': '22', 'stroke-dasharray': `${Math.max(len, 0.5)} ${C}`, 'stroke-dashoffset': String(-off), transform: 'rotate(-90 100 100)' }); off += len; return seg; });
+    sum.replaceChildren(h('h3', null, 'المساحة المجانية بالسيرفر', h('span', { class: 'grow' }), h('span', { class: 'tag ' + (pct > 85 ? 'bad' : pct > 60 ? 'warn' : 'ok') }, `باقي ${size(Math.max(0, s.quota - s.used))}`)),
+      h('div', { class: 'donut-wrap' },
+        h('svg', { viewBox: '0 0 200 200', role: 'img', 'aria-label': `مستخدم ${size(s.used)} من ${size(s.quota)}` }, h('circle', { cx: '100', cy: '100', r: String(R), fill: 'none', stroke: 'var(--panel2)', 'stroke-width': '22' }), ...segs),
+        h('div', { style: { flex: '1 1 280px' } },
+          h('div', { style: { fontSize: '30px', fontWeight: 700 } }, h('span', { class: 'num' }, size(s.used)), h('span', { class: 'muted', style: { fontSize: '16px', fontWeight: 500 } }, ` من ${size(s.quota)}`)),
+          h('div', { class: 'quota' }, h('i', { style: { width: pct + '%' } })),
+          h('p', { class: 'small muted', style: { margin: '0 0 12px' } }, `${nf.format(s.count)} ملف · ${pct.toFixed(1)}% مستخدم`),
+          h('div', { class: 'list' }, entries.map(([k, v]) => h('div', { class: 'li', style: { padding: '8px 0' } }, h('i', { style: { width: '10px', height: '10px', borderRadius: '3px', background: (CATS[k] || CATS.other)[1] } }), h('div', { class: 'grow' }, (CATS[k] || CATS.other)[0]), h('span', { class: 'small muted num' }, `${nf.format(v.count)} ملف`), h('b', { class: 'num', style: { minWidth: '76px', textAlign: 'end' } }, size(v.size))))))));
+    let cat = 'all', sort = 'size';
+    const chips = h('div', { class: 'chips' });
+    const list = h('div', { class: 'list' });
+    const sortSel = h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => { sort = e.target.value; loadFiles(); } }, h('option', { value: 'size' }, 'الأكبر أولاً'), h('option', { value: 'date' }, 'الأحدث أولاً'));
+    files.replaceChildren(h('h3', null, 'كل الملفات', h('span', { class: 'grow' }), sortSel), chips, h('div', { class: 'sep' }), list);
+    const paintChips = () => chips.replaceChildren(...[['all', 'الكل'], ...entries.map(([k]) => [k, (CATS[k] || CATS.other)[0]])].map(([k, l]) => h('button', { class: 'chip' + (cat === k ? ' on' : ''), type: 'button', onclick: () => { cat = k; paintChips(); loadFiles(); } }, l)));
+    paintChips();
+    async function loadFiles() {
+      list.replaceChildren(h('div', { class: 'empty' }, '...'));
+      try {
+        const r = await api(`/storage/files?cat=${cat}&sort=${sort}`);
+        if (!r.items.length) return list.replaceChildren(h('div', { class: 'empty' }, 'ماكو ملفات'));
+        list.replaceChildren(...r.items.map((f) => {
+          const isV = f.type.startsWith('video/'), isI = f.type.startsWith('image/'), isA = f.type.startsWith('audio/');
+          return h('div', { class: 'li' },
+            h('div', { class: 'thumb', style: isV ? { cursor: 'pointer' } : null, onclick: isV ? () => playVideo(f.url, f.label || f.owner || 'فيديو') : null }, isI ? h('img', { src: f.url, alt: '', loading: 'lazy' }) : ic(isV ? 'play' : isA ? 'mic' : 'file', 18)),
+            h('div', { class: 'grow' }, h('div', { class: 't' }, h('span', { class: 'nm' }, f.label || f.owner || (CATS[f.cat] || CATS.other)[0])), h('div', { class: 's' }, `${(CATS[f.cat] || CATS.other)[0]}${f.owner && f.label ? ' · ' + f.owner : ''} · ${date(f.uploadedAt, true)}`)),
+            h('b', { class: 'num small' }, size(f.size)),
+            isV ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'تشغيل', onclick: () => playVideo(f.url, f.label || f.owner || 'فيديو') }, ic('play', 18)) : h('a', { class: 'icon-btn', href: f.url, target: '_blank', rel: 'noopener', 'aria-label': 'فتح' }, ic('full', 18)),
+            can('storage_delete') ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'حذف', style: { color: 'var(--bad)' }, onclick: async () => {
+              const lib = f.key.startsWith('x/');
+              const ok = await confirmBox({ title: lib ? 'حذف ملف من مكتبة التمارين' : 'حذف الملف؟', text: lib ? 'هذا الملف مهم ويستخدمه الكابتن بالتمارين. حتى تأكد، اكتب كلمة «مسح».' : 'الملف ينحذف من السيرفر نهائياً.', ok: 'حذف نهائي', danger: true, typeWord: lib ? 'مسح' : null });
+              if (!ok) return;
+              try { await api('/storage/delete', { method: 'POST', body: { key: f.key, confirm: lib ? 'مسح' : undefined } }); toast('انحذف الملف'); viewStorageReload(); } catch (e) { fail(e); }
+            } }, ic('trash', 18)) : null);
+        }));
+      } catch (e) { list.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+    }
+    loadFiles();
+  }
+  function viewStorageReload() { render(); }
+
+  // ---------- حساب المؤسس ----------
+  async function viewFounder(main) {
+    let f;
+    try { f = await api('/founder'); } catch (e) { return main.append(h('div', { class: 'card empty' }, e.message)); }
+    const st = { ...f, achievements: [...(f.achievements || [])] };
+    const inp = (k, attrs) => h('input', { class: 'input', value: st[k] || '', oninput: (e) => { st[k] = e.target.value; paint(); }, ...attrs });
+    const bio = h('textarea', { class: 'input', rows: '5', oninput: (e) => { st.bio = e.target.value; paint(); } }); bio.value = st.bio || '';
+    const ach = h('div', { class: 'grid' });
+    const preview = h('div');
+    const av = h('div', { class: 'row' });
+    function paintAch() {
+      ach.replaceChildren(...st.achievements.map((a, i) => h('div', { class: 'row' }, h('input', { class: 'input', style: { flex: '1 1 200px' }, value: a.title, placeholder: 'الإنجاز', oninput: (e) => { a.title = e.target.value; paint(); } }), h('input', { class: 'input ltr', style: { width: '140px' }, value: a.date, placeholder: '2026-12', oninput: (e) => { a.date = e.target.value; paint(); } }), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'حذف', onclick: () => { st.achievements.splice(i, 1); paintAch(); paint(); } }, ic('trash', 16)))),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { st.achievements.push({ title: '', date: '' }); paintAch(); } }, ic('plus', 16), 'إضافة إنجاز'));
+    }
+    function paintAv() {
+      av.replaceChildren(h('div', { class: 'av lg' }, st.avatarUrl ? h('img', { src: st.avatarUrl, alt: '' }) : initials(st.name)),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { const file = await pickFile('image/png,image/jpeg,image/webp'); if (!file) return; try { const r = await api('/founder/avatar', { method: 'POST', file }); st.avatarKey = r.key; st.avatarUrl = r.url; paintAv(); paint(); } catch (e) { fail(e); } } }, ic('image', 16), 'تغيير الصورة'));
+    }
+    const showSw = (k, label) => h('div', { class: 'li' }, h('div', { class: 'grow' }, label), sw(st.show[k] !== false, (v) => { st.show[k] = v; paint(); }, label));
+    function paint() {
+      preview.replaceChildren(h('div', { class: 'founder-card' },
+        h('div', { class: 'ring' }, h('div', null, st.avatarUrl ? h('img', { src: st.avatarUrl, alt: '' }) : h('span', null, initials(st.name)))),
+        h('h5', null, st.name, badgeIcon({ type: 'founder' }, 20)), h('div', { class: 'ft' }, st.title || 'المؤسس والمالك'), h('div', { class: 'ft ltr', style: { letterSpacing: '2px', fontSize: '10px' } }, 'IRAQFIT FOUNDER'),
+        st.tagline ? h('p', { style: { color: '#D5D9E0', margin: '14px 0 0' } }, st.tagline) : null,
+        st.show.bio !== false && st.bio ? h('p', { style: { color: '#B9BFC8', fontSize: '13px', whiteSpace: 'pre-wrap', textAlign: 'start' } }, st.bio) : null,
+        st.show.founded !== false ? h('p', { class: 'small', style: { color: '#8E95A3' } }, `تأسست عراق فيت ${date(Date.parse(st.foundedAt + 'T12:00:00Z'))}`) : null,
+        st.show.achievements !== false && st.achievements.filter((a) => a.title).length ? h('div', { style: { textAlign: 'start', marginTop: '10px' } }, st.achievements.filter((a) => a.title).map((a) => h('div', { style: { padding: '8px 0', borderTop: '1px solid #26262F', fontSize: '13px', color: '#E7E9EE', display: 'flex', gap: '8px' } }, h('span', { style: { flex: 1 } }, a.title), h('span', { class: 'ltr', style: { color: '#8E95A3' } }, a.date)))) : null));
+    }
+    paintAch(); paintAv(); paint();
+    const hidden = h('input', { type: 'checkbox', checked: !!st.hidden, onchange: (e) => { st.hidden = e.target.checked; } });
+    main.append(h('div', { class: 'grid g2' },
+      h('div', { class: 'grid' },
+        h('div', { class: 'card' }, h('h3', null, ic('crown'), 'صفحة المؤسس'), h('p', { class: 'hint' }, 'تطلع لما أحد يضغط على اسمك بالتطبيق. شارة «المؤسس والمالك» ما يقدر أي مشرف يمنحها أو يشيلها.'),
+          h('div', { class: 'grid' }, field('الصورة', av), h('div', { class: 'grid g2' }, field('الاسم', inp('name')), field('اللقب', inp('title', { placeholder: 'المؤسس والمالك' }))), field('جملة تعريفية', inp('tagline')), field('عن المؤسس', bio),
+            field('تاريخ تأسيس عراق فيت', inp('foundedAt', { type: 'date', class: 'input ltr' })), field('سجل التأسيس والإنجازات', ach))),
+        h('div', { class: 'card' }, h('h3', null, 'شنو يطلع بالصفحة'), h('div', { class: 'list' }, showSw('bio', 'عن المؤسس'), showSw('founded', 'تاريخ التأسيس'), showSw('achievements', 'الإنجازات'), showSw('stats', 'أرقام المنصة (عدد المشتركين والرسائل)'))),
+        h('div', { class: 'card' }, h('h3', null, ic('shield'), 'هويتك بالدعم المباشر'), h('p', { class: 'hint' }, 'إذا خفيت هويتك، المستخدم يشوف الاسم اللي تكتبه بدل اسمك وشارتك.'),
+          h('label', { class: 'check', style: { marginBottom: '12px' } }, hidden, 'إخفاء اسمي وشارتي بالردود'), field('الاسم البديل', inp('alias', { placeholder: 'فريق الدعم' }))),
+        h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/founder', { method: 'PUT', body: st }); toast('انحفظت صفحة المؤسس'); } catch (e) { fail(e); } } }, 'حفظ'))),
+      h('div', null, h('div', { class: 'card', style: { position: 'sticky', top: '20px' } }, h('h3', null, 'المعاينة'), preview))));
+  }
+
+  // ---------- فريق الإشراف ----------
+  async function viewStaff(main) {
+    const box = h('div', { class: 'card' });
+    main.append(h('div', { class: 'row', style: { marginBottom: '14px' } }, h('span', { class: 'muted' }, 'المشرفين يدخلون بنفس الرابط باسم مستخدم وكلمة سر، وتحدد لكل واحد شنو يقدر يسوي.'), h('span', { class: 'sp' }), h('button', { class: 'btn', type: 'button', onclick: () => editStaff(null, load) }, ic('plus', 18), 'مشرف جديد')), box);
+    async function load() {
+      try {
+        const r = await api('/staff');
+        box.replaceChildren(h('div', { class: 'list' }, r.items.map((s) => h('div', { class: 'li' }, h('div', { class: 'av sm' }, initials(s.name)),
+          h('div', { class: 'grow' }, h('div', { class: 't' }, s.name, s.kind === 'owner' ? badgeIcon({ type: 'founder' }) : null), h('div', { class: 's ltr', style: { textAlign: 'start' } }, '@' + s.username)),
+          s.kind === 'owner' ? h('span', { class: 'tag accent' }, 'المالك · كل الصلاحيات') : [h('span', { class: 'tag ' + (s.disabled ? 'bad' : 'ok') }, s.disabled ? 'موقوف' : `${Object.keys(s.perms).filter((k) => k !== 'badgeTypes' && s.perms[k]).length} صلاحية`), h('span', { class: 'small muted' }, s.lastSeenAt ? ago(s.lastSeenAt) : 'ما دخل بعد'), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => editStaff(s, load) }, 'تعديل')]))));
+      } catch (e) { box.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+    }
+    load();
+  }
+  function editStaff(s, done) {
+    const st = s ? { name: s.name, username: s.username, perms: { ...s.perms }, badgeTypes: [...(s.badgeTypes || [])], hidden: s.hidden, alias: s.alias, disabled: s.disabled } : { name: '', username: '', perms: { overview: true, support: true }, badgeTypes: [], hidden: false, alias: '' };
+    const pw = h('input', { class: 'input ltr', type: 'password', autocomplete: 'new-password', placeholder: s ? 'اتركها فارغة إذا ما تريد تغيرها' : '8 أحرف على الأقل' });
+    const body = h('div', { class: 'db' },
+      h('div', { class: 'card grid' }, field('الاسم (يبين بالدعم)', h('input', { class: 'input', value: st.name, oninput: (e) => { st.name = e.target.value; } })),
+        field('اسم المستخدم', h('input', { class: 'input ltr', value: st.username, disabled: !!s, oninput: (e) => { st.username = e.target.value; } }), 'حروف إنجليزية وأرقام بس'),
+        field('كلمة السر', pw)),
+      h('div', { class: 'card' }, h('h3', null, 'الصلاحيات'), h('div', { class: 'perm-grid' }, (S.meta.perms || []).map(([k, l]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!st.perms[k], onchange: (e) => { st.perms[k] = e.target.checked; } }), l)))),
+      h('div', { class: 'card' }, h('h3', null, 'الشارات اللي يقدر يمنحها'), h('div', { class: 'perm-grid' }, (S.meta.badges || []).filter((b) => b.type !== 'founder').map((b) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.badgeTypes.includes(b.type), onchange: (e) => { st.badgeTypes = e.target.checked ? [...st.badgeTypes, b.type] : st.badgeTypes.filter((x) => x !== b.type); } }), badgeIcon(b), b.label)))),
+      h('div', { class: 'card' }, h('label', { class: 'check', style: { marginBottom: '10px' } }, h('input', { type: 'checkbox', checked: !!st.hidden, onchange: (e) => { st.hidden = e.target.checked; } }), 'يخفي اسمه بردود الدعم'), field('الاسم البديل', h('input', { class: 'input', value: st.alias || '', placeholder: 'فريق الدعم', oninput: (e) => { st.alias = e.target.value; } })),
+        s ? h('label', { class: 'check', style: { marginTop: '10px' } }, h('input', { type: 'checkbox', checked: !!st.disabled, onchange: (e) => { st.disabled = e.target.checked; } }), 'إيقاف حسابه') : null),
+      h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try {
+          const payload = { name: st.name, perms: { ...st.perms, badgeTypes: st.badgeTypes }, hidden: st.hidden, alias: st.alias, password: pw.value || undefined };
+          if (s) await api('/staff/' + s.id, { method: 'PATCH', body: { ...payload, disabled: st.disabled } });
+          else await api('/staff', { method: 'POST', body: { ...payload, username: st.username } });
+          toast('انحفظ'); d.close(); done();
+        } catch (e) { fail(e); }
+      } }, 'حفظ')));
+    const d = drawer(s ? 'تعديل مشرف' : 'مشرف جديد', body);
+  }
+
+  // ---------- السجل ----------
+  const ACTIONS = { login: 'دخول', ban: 'حظر', unban: 'رفع حظر', block_feature: 'إخفاء ميزة عن شخص', unblock_feature: 'إرجاع ميزة', features: 'تعديل الميزات', appeal_accept: 'قبول طعن', appeal_reject: 'رفض طعن', update_screen: 'شاشة التحديث', support_open: 'فتح محادثة دعم', support_closed: 'تسكير محادثة دعم', badge_grant: 'منح شارة', badge_active: 'تفعيل شارة', badge_suspended: 'تعليق شارة', badge_revoked: 'إلغاء شارة', badge_approve: 'قبول توثيق', badge_reject: 'رفض توثيق', founder: 'صفحة المؤسس', staff_add: 'إضافة مشرف', staff_edit: 'تعديل مشرف', file_delete: 'حذف ملف' };
+  async function viewLog(main) {
+    const box = h('div', { class: 'card scroll-x' }, h('div', { class: 'empty' }, '...'));
+    main.append(box);
+    try {
+      const r = await api('/log');
+      if (!r.items.length) return box.replaceChildren(h('div', { class: 'empty' }, 'السجل فارغ'));
+      box.replaceChildren(h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', null, 'الوقت'), h('th', null, 'منو'), h('th', null, 'العملية'), h('th', null, 'التفاصيل'))),
+        h('tbody', null, r.items.map((l) => h('tr', null, h('td', { class: 'small muted', style: { whiteSpace: 'nowrap' } }, date(l.at, true)), h('td', null, l.staff), h('td', null, ACTIONS[l.action] || l.action), h('td', { class: 'small muted ltr', style: { textAlign: 'start', maxWidth: '360px', overflow: 'hidden', textOverflow: 'ellipsis' } }, [l.target, l.detail].filter(Boolean).join(' · ')))))));
+    } catch (e) { box.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+  }
+
+  boot();
+})();

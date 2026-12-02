@@ -1,6 +1,6 @@
 // خادم تطبيق «عراق فيت» — Cloudflare Worker
 // الربط: D1 باسم DB ، و R2 باسم MEDIA ، و Durable Object باسم HUB
-// الأسرار: COACH_PASSWORD (دخول المدرب)، واختيارياً EXPO_ACCESS_TOKEN و TURN_KEY_ID و TURN_KEY_API_TOKEN (لمكالمات أوضح على كل الشبكات)
+// الأسرار: COACH_PASSWORD (دخول المدرب)، OWNER_PASSWORD (دخول المالك للوحة التحكم /admin)، واختيارياً EXPO_ACCESS_TOKEN و TURN_KEY_ID و TURN_KEY_API_TOKEN (لمكالمات أوضح على كل الشبكات)
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import {
@@ -12,6 +12,8 @@ import { ensureSchema } from './schema.js';
 import { registerChatPlus } from './chatplus.js';
 import { hubPush, isOnline, sendPush, notifyMessage } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
+import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf } from './platform.js';
+import { registerAdmin, runBadgeExpiry } from './admin.js';
 export { UserHub } from './hub.js';
 
 const app = new Hono();
@@ -33,7 +35,9 @@ const DEFAULT_SETTINGS = {
 };
 
 app.use('*', async (c, next) => { ORIGIN = origin(c); await ensureSchema(c.env); await next(); });
-app.use('*', cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 }));
+const corsMw = cors({ origin: '*', allowHeaders: ['authorization', 'content-type', 'x-filename', 'x-support-token', 'x-app-platform', 'x-app-version'], allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'], maxAge: 86400 });
+// لوحة التحكم من نفس الموقع فقط، فما تحتاج CORS
+app.use('*', (c, next) => (c.req.path.startsWith('/admin') ? next() : corsMw(c, next)));
 
 const err = (c, status, code, message) => c.json({ error: code, message }, status);
 const origin = (c) => new URL(c.req.url).origin;
@@ -60,14 +64,39 @@ async function userFromToken(env, token) {
   ).bind(await sha256(token), now()).first();
   return row || null;
 }
+// الميزات اللي تنخفي عن مشترك: المسار ← الميزة
+const FEATURE_ROUTES = [
+  ['POST', /^\/calls$/, 'calls'], ['POST', /^\/appointments$/, 'appointments'], ['POST', /^\/checkins$/, 'progress'],
+  ['GET', /^\/schedule$/, 'schedule'], ['POST', /^\/workouts/, 'schedule'], ['GET', /^\/exercises$/, 'library'], ['POST', /^\/badges\/requests$/, 'badgeRequests']
+];
+const KIND_FEATURE = { audio: 'voice', image: 'media', video: 'media', file: 'files', sticker: 'stickers' };
 const auth = (role) => async (c, next) => {
   const h = c.req.header('authorization') || '';
   const user = await userFromToken(c.env, h.startsWith('Bearer ') ? h.slice(7) : '');
   if (!user) return err(c, 401, 'unauthorized', 'سجّل الدخول من جديد');
   if (role && user.role !== role) return err(c, 403, 'forbidden', 'ليس لديك صلاحية');
+  // الحظر: المحظور يشوف سبب الحظر ويقدّم طعن أو يكلم الدعم بس
+  const ban = activeBan(user);
+  if (ban && ban.scope === 'app' && !BAN_ALLOWED.some((r) => r.test(c.req.path))) return c.json({ error: 'banned', message: 'حسابك محظور', ban }, 403);
+  await touchClient(c, user);
+  if (user.role === 'member') {
+    const m = c.req.method;
+    let feature = (FEATURE_ROUTES.find(([mm, re]) => mm === m && re.test(c.req.path)) || [])[2];
+    if (!feature && m === 'POST' && c.req.path === '/messages') feature = KIND_FEATURE[((await c.req.json().catch(() => ({}))) || {}).kind];
+    if (feature) {
+      const f = (await featuresFor(c.env, user))[feature];
+      if (f && !f.on) return c.json({ error: 'feature_off', message: f.reason ? `هاي الميزة موقوفة: ${f.reason}` : 'هاي الميزة غير متاحة حالياً', feature, until: f.until || null }, 403);
+    }
+  }
   c.set('user', user);
   await next();
 };
+// يقرأ المستخدم إذا موجود توكن صالح (للمسارات اللي تشتغل حتى قبل الدخول)
+async function optionalUser(c) {
+  const h = c.req.header('authorization') || '';
+  if (!h.startsWith('Bearer ')) return null;
+  return userFromToken(c.env, h.slice(7));
+}
 
 async function ipKey(c, prefix) {
   return `${prefix}:${(await sha256('iqf:' + (c.req.header('cf-connecting-ip') || 'local'))).slice(0, 16)}`;
@@ -201,8 +230,13 @@ app.get('/me', auth(), async (c) => {
     me.settings = { lockMode: (await getSetting(c.env, 'app', DEFAULT_SETTINGS)).lockMode };
     me.permissions = await plus.memberPermissions(c.env, u.id);
   }
-  const row = await c.env.DB.prepare('SELECT privacy, prefs FROM users WHERE id = ?').bind(u.id).first();
+  const row = await c.env.DB.prepare('SELECT privacy, prefs, gender FROM users WHERE id = ?').bind(u.id).first();
   me.privacy = readPrivacy(row && row.privacy);
+  me.gender = row ? row.gender || null : null;
+  me.features = await featuresFor(c.env, u);
+  me.badges = await badgesOf(c.env, u.id, 'chat');
+  me.ban = activeBan(u);
+  if (me.coach) me.coach.badges = await badgesOf(c.env, COACH_ID, 'chat');
   try { me.prefs = JSON.parse((row && row.prefs) || '{}'); } catch { me.prefs = {}; }
   return c.json(me);
 });
@@ -499,7 +533,7 @@ app.post('/media', auth('member'), async (c) => {
 
 app.get('/media/*', async (c) => {
   const key = c.req.path.slice('/media/'.length);
-  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rx]\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
+  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rxuf]\/[a-z0-9]+$/.test(key) && !/^s\/[a-z0-9]+\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
   if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) return err(c, 403, 'expired_link', 'الرابط منتهي');
   const range = c.req.header('range');
   let opts = {};
@@ -687,6 +721,8 @@ coach.get('/inbox', async (c) => {
       flags
     };
   }));
+  const bm = await badgeMap(c.env, items.map((i) => i.id), 'chat');
+  for (const i of items) i.badges = bm.get(i.id) || [];
   // المثبتة أولاً، بعدها الأحدث
   items.sort((a, b) => (b.pinnedAt - a.pinnedAt) || ((b.lastMessageAt || 0) - (a.lastMessageAt || 0)));
   const counts = {
@@ -799,6 +835,7 @@ async function memberDetail(c, id) {
     stats: counts,
     joined: !!(counts && counts.lastLogin),
     online: await visibleOnline(c.env, COACH_ID, id),
+    badges: await badgesOf(c.env, id, 'chat'), country: m.country || null, gender: m.gender || null,
     lastInvite: invite ? { code: invite.code, expiresAt: invite.expires_at, used: !!invite.used_at } : null
   };
 }
@@ -1149,6 +1186,8 @@ registerChatPlus(app, coach, plus);
 registerFeatures(app, coach, { auth, err, origin, msgOut, createMessage, memberOr404, latestSub, subsByUser, canMemberWrite, avatarUrl, callOut, notifyMessage, DEFAULT_SETTINGS });
 
 app.route('/coach', coach);
+registerPlatform(app, { auth, err, origin, optionalUser, publicUser });
+registerAdmin(app, { publicUser, origin });
 
 app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));
 app.onError((e, c) => {
@@ -1159,6 +1198,6 @@ app.onError((e, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(ensureSchema(env).then(() => Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut })])));
+    ctx.waitUntil(ensureSchema(env).then(() => Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut }), runBadgeExpiry(env)])));
   }
 };

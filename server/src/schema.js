@@ -1,6 +1,8 @@
 // تجهيز قاعدة البيانات تلقائياً: أول طلب بعد النشر ينشئ الجداول (ما تحتاج أوامر إضافية)
 // والأعمدة الجديدة تنضاف للجداول الموجودة بدون ما تنمسح البيانات
-import schemaSql from '../migrations/0001_init.sql';
+import sql1 from '../migrations/0001_init.sql';
+import sql2 from '../migrations/0002_platform.sql';
+const schemaSql = sql1 + '\n' + sql2;
 
 // [الجدول، العمود، التعريف]
 export const COLUMNS = [
@@ -14,6 +16,16 @@ export const COLUMNS = [
   ['conversations', 'calls_blocked', 'INTEGER NOT NULL DEFAULT 0'],
   ['conversations', 'save_media', 'INTEGER NOT NULL DEFAULT 1'],
   ['calls', 'caller_role', `TEXT NOT NULL DEFAULT 'coach'`],
+  ['users', 'country', 'TEXT'],
+  ['users', 'gender', 'TEXT'],
+  ['users', 'online', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'platform', 'TEXT'],
+  ['users', 'app_version', 'TEXT'],
+  ['users', 'ban_scope', 'TEXT'],
+  ['users', 'ban_reason', 'TEXT'],
+  ['users', 'ban_until', 'INTEGER'],
+  ['users', 'banned_at', 'INTEGER'],
+  ['users', 'banned_by', 'TEXT'],
   ['uploads', 'done_size', 'INTEGER']
 ];
 
