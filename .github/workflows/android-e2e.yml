@@ -1,0 +1,103 @@
+# يبني نسخة أندرويد للاختبار ويشغّلها على محاكي حقيقي مع خادم محلي، ويحفظ الصور والنتائج بفرع e2e-results
+name: Android emulator test
+
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: ملفات الاختبار (اتركه فارغ للكل)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      CI: '1'
+      IQF_E2E: '1'
+      EXPO_PUBLIC_API_URL: http://10.0.2.2:8788
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            server/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Server (local)
+        working-directory: server
+        run: |
+          npm ci
+          printf 'COACH_PASSWORD=coach-test-pass\nREVIEW_CODE=REVIEW1\nOWNER_PASSWORD=owner-test-pass\nALLOW_TEST_HEADERS=1\n' > .dev.vars
+          nohup npx wrangler dev --port 8788 --ip 0.0.0.0 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+          for i in $(seq 1 90); do grep -q "Ready on" "$RUNNER_TEMP/wrangler.log" && break; sleep 1; done
+          curl -sf http://127.0.0.1:8788/app/config > /dev/null && echo server-ok
+
+      - name: Seed
+        run: node e2e/seed.mjs | tee -a "$GITHUB_ENV"
+
+      - name: Install app deps
+        working-directory: app
+        run: npm ci
+
+      - name: Build APK (x86_64, release)
+        working-directory: app
+        run: |
+          echo "EXPO_PUBLIC_RELEASE_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          npx expo prebuild --platform android --clean
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/app-release.apk"
+          ls -la "$GITHUB_WORKSPACE/app-release.apk"
+
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: false
+          script: ./e2e/run-android.sh
+
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/res" && cp -r e2e-out/* "$RUNNER_TEMP/res/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/wrangler.log" "$RUNNER_TEMP/res/" 2>/dev/null || true
+          find "$RUNNER_TEMP/res" -name "*.png" | head -100
+          cd "$RUNNER_TEMP/res"
+          git init -q -b e2e-results
+          git config user.name "iraqfit-ci"; git config user.email "ci@users.noreply.github.com"
+          echo "commit: $GITHUB_SHA" > RUN.txt; date -u >> RUN.txt
+          git add -A && git commit -qm "e2e ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" e2e-results

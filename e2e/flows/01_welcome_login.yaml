@@ -1,0 +1,26 @@
+appId: com.iraqfit.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "7K2Q9M"
+    timeout: 90000
+- takeScreenshot: shots/01_welcome
+- tapOn: "7K2Q9M"
+- takeScreenshot: shots/02_welcome_keyboard
+- inputText: ${CODE}
+- takeScreenshot: shots/03_code_typed
+- hideKeyboard
+- tapOn:
+    text: "متابعة"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn:
+    text: "(Allow|السماح)"
+    optional: true
+- takeScreenshot: shots/04_after_login
+- tapOn:
+    text: "(لاحقاً|تخطي|أنثى)"
+    optional: true
+- takeScreenshot: shots/05_home

@@ -1,0 +1,28 @@
+appId: com.iraqfit.app
+---
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn:
+    text: "(Allow|السماح)"
+    optional: true
+- takeScreenshot: shots/${MODE}_10_home
+- scroll
+- takeScreenshot: shots/${MODE}_11_home_scrolled
+- tapOn: "حسابي"
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_12_account
+- scroll
+- takeScreenshot: shots/${MODE}_13_account_scrolled
+- scroll
+- takeScreenshot: shots/${MODE}_14_account_bottom
+- tapOn: "المدرب"
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_15_chat
+- tapOn:
+    text: "رسالة"
+    optional: true
+- inputText: "مرحبا كابتن"
+- takeScreenshot: shots/${MODE}_16_chat_typing
+- hideKeyboard
+- takeScreenshot: shots/${MODE}_17_chat_after
