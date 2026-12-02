@@ -95,7 +95,7 @@ function Gate() {
   }
   return (
     <>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: rtl ? 'slide_from_left' : 'slide_from_right' }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: Platform.OS === 'ios' ? 'default' : rtl ? 'slide_from_left' : 'slide_from_right', gestureEnabled: true }}>
       <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
       <Stack.Screen name="member" options={{ animation: 'fade' }} />
       <Stack.Screen name="coach" options={{ animation: 'fade' }} />
