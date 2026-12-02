@@ -6,20 +6,65 @@ appId: com.iraqfit.app
     visible: "7K2Q9M"
     timeout: 90000
 - takeScreenshot: shots/01_welcome
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
 - tapOn: "7K2Q9M"
 - takeScreenshot: shots/02_welcome_keyboard
 - inputText: ${CODE}
 - takeScreenshot: shots/03_code_typed
 - hideKeyboard
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
 - tapOn:
     text: "متابعة"
     index: 0
 - waitForAnimationToEnd:
     timeout: 8000
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
 - tapOn:
     text: "(Allow|السماح)"
     optional: true
 - takeScreenshot: shots/04_after_login
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
 - tapOn:
     text: "(لاحقاً|تخطي|أنثى)"
     optional: true

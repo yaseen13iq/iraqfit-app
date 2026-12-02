@@ -3,12 +3,37 @@ appId: com.iraqfit.app
 - launchApp
 - waitForAnimationToEnd:
     timeout: 8000
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
 - tapOn:
     text: "(Allow|السماح)"
     optional: true
 - takeScreenshot: shots/${MODE}_10_home
 - scroll
 - takeScreenshot: shots/${MODE}_11_home_scrolled
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
 - tapOn: "حسابي"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_12_account
@@ -16,9 +41,34 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/${MODE}_13_account_scrolled
 - scroll
 - takeScreenshot: shots/${MODE}_14_account_bottom
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
 - tapOn: "المدرب"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_15_chat
+- runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - runFlow:
+    when:
+      visible: "isn't responding"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Wait"
 - tapOn:
     text: "رسالة"
     optional: true
