@@ -60,6 +60,7 @@
     refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
     full: 'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3',
     vol: 'M11 5 6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07',
+    forum: 'M17 8h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2v4l-4-4H9a2 2 0 0 1-2-2v-1M15 4H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2v4l4-4h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z',
     edit: 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z'
   };
   const ic = (n, size) => { const s = h('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: P[n] || P.x })); if (size) { s.style.width = size + 'px'; s.style.height = size + 'px'; } return s; };
@@ -282,6 +283,7 @@
     ['badges', 'التوثيق والشارات', 'badge', 'badges'],
     ['appeals', 'الطعون', 'scale', 'appeals'],
     ['features', 'إظهار وإخفاء الميزات', 'toggle', 'features'],
+    ['forum', 'المنتدى وومضات', 'forum', 'forum'],
     ['update', 'شاشة التحديث', 'update', 'update'],
     ['storage', 'التخزين', 'disk', 'storage'],
     'sep',
@@ -307,7 +309,7 @@
   }
   function paintCounts() {
     if (!S.live) return;
-    const map = { support: S.live.supportUnread, badges: S.live.badgeRequests, appeals: S.live.appeals };
+    const map = { support: S.live.supportUnread, badges: S.live.badgeRequests, appeals: S.live.appeals, forum: S.live.reports };
     for (const [k, n] of Object.entries(map)) {
       const el = document.querySelector(`[data-count="${k}"]`);
       if (el) { el.textContent = n > 99 ? '99+' : String(n || ''); el.hidden = !n; }
@@ -330,7 +332,7 @@
       h('div', { class: 'brand' }, h('img', { src: 'icon.png', alt: '' }), h('div', null, h('b', null, 'عراق فيت'), h('span', null, 'لوحة التحكم'))),
       NAV.filter((n) => n === 'sep' || can(n[3])).map((n) => n === 'sep' ? h('div', { class: 'nav-sep' }) :
         h('a', { class: 'nav' + (S.view === n[0] ? ' on' : ''), href: '#' + n[0], 'aria-current': S.view === n[0] ? 'page' : null, onclick: () => side.classList.remove('open') }, ic(n[2]), n[1],
-          ['support', 'badges', 'appeals'].includes(n[0]) ? h('span', { class: 'count num', 'data-count': n[0], hidden: true }) : null)),
+          ['support', 'badges', 'appeals', 'forum'].includes(n[0]) ? h('span', { class: 'count num', 'data-count': n[0], hidden: true }) : null)),
       h('div', { class: 'side-foot' },
         h('div', { class: 'av sm' }, initials(S.staff.name)),
         h('div', { class: 'who' }, h('b', null, S.staff.name), h('span', null, S.staff.kind === 'owner' ? 'المالك' : 'مشرف')),
@@ -345,7 +347,7 @@
       h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'القائمة', onclick: () => side.classList.toggle('open') }, ic('menu')),
       h('div', { class: 'grow' }, h('h2', null, title)));
     main.append(top);
-    const views = { home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
+    const views = { forum: viewForum, home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
     (views[S.view] || viewHome)(main, top);
     paintCounts();
   }
@@ -391,7 +393,8 @@
           kpi('مكالمات اليوم', L.callsToday),
           kpi('الدعم المفتوح', L.supportOpen, L.supportUnread ? `${L.supportUnread} بانتظار الرد` : 'كلها مردود عليها', can('support') ? () => go('support') : null),
           kpi('طلبات التوثيق', L.badgeRequests, 'بانتظار المراجعة', can('badges') ? () => go('badges') : null),
-          kpi('الطعون', L.appeals, 'بانتظار المراجعة', can('appeals') ? () => go('appeals') : null));
+          kpi('الطعون', L.appeals, 'بانتظار المراجعة', can('appeals') ? () => go('appeals') : null),
+          kpi('بلاغات المنتدى', L.reports, 'بانتظار المراجعة', can('forum') ? () => go('forum', 'reports') : null));
         kpis.firstChild.querySelector('.lbl').append(' متصل الآن');
         onlineCard.replaceChildren(h('h3', null, 'المتصلين الآن', h('span', { class: 'grow' }), h('span', { class: 'tag ' + (L.coach.online ? 'ok' : '') }, L.coach.online ? 'الكابتن متصل' : L.coach.lastSeenAt ? `الكابتن ${ago(L.coach.lastSeenAt)}` : 'الكابتن غير متصل')),
           L.onlineList.length ? h('div', { class: 'list' }, L.onlineList.map((u) => h('div', { class: 'li click', onclick: () => openUser(u.id) }, avatar({ ...u, online: true }, 'sm'), h('div', { class: 'grow' }, h('div', { class: 't' }, u.name)), h('span', { class: 'small muted' }, country(u.country)))))
@@ -679,6 +682,140 @@
     load();
   }
 
+
+  // ---------- المنتدى وومضات ----------
+  const REASON_TAG = { 'إساءة أو تنمّر': 'bad', 'محتوى غير لائق': 'bad', 'إزعاج أو سبام': 'warn', 'معلومات كاذبة': 'warn', 'انتحال شخصية': 'warn', 'غير ذلك': '' };
+  const TYPE_LABEL = { post: 'منشور', comment: 'تعليق', story: 'قصة', reel: 'ومضة', user: 'حساب', dm: 'رسالة خاصة' };
+  function mediaThumbs(list) {
+    return h('div', { class: 'row', style: { marginTop: '8px' } }, (list || []).map((m) => m.type === 'video'
+      ? h('button', { class: 'thumb', type: 'button', style: { cursor: 'pointer', border: 0, width: '84px', height: '84px' }, 'aria-label': 'تشغيل', onclick: () => playVideo(m.url, 'فيديو') }, ic('play', 22))
+      : h('a', { class: 'thumb', href: m.url, target: '_blank', rel: 'noopener', style: { width: '84px', height: '84px' } }, h('img', { src: m.url, alt: '', loading: 'lazy' }))));
+  }
+  const who = (a) => (a ? [a.name, ' ', h('span', { class: 'ltr muted small' }, '@' + a.username)] : 'محذوف');
+  function viewForum(main) {
+    const tabs = [['reports', 'البلاغات'], ['content', 'المحتوى'], ['accounts', 'الحسابات'], ['founder', 'النشر كمؤسس'], ['settings', 'الإعدادات']].filter((t) => t[0] !== 'founder' || S.staff.kind === 'owner');
+    let tab = S.param && tabs.some((t) => t[0] === S.param) ? S.param : 'reports';
+    const chips = h('div', { class: 'chips' });
+    const box = h('div', { class: 'grid' });
+    main.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'المنتدى والقصص وومضات مخفية لحد ما تظهرها من «إظهار وإخفاء الميزات». تقدر تجهّزها وتنشر بيها من هسه.'), h('div', { class: 'row', style: { marginBottom: '14px' } }, chips), box);
+    const paint = () => chips.replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'chip' + (tab === k ? ' on' : ''), type: 'button', onclick: () => { tab = k; history.replaceState(null, '', '#forum/' + k); paint(); load(); } }, l)));
+    paint();
+    async function load() {
+      box.replaceChildren(h('div', { class: 'card empty' }, '...'));
+      try { await ({ reports, content, accounts, founder, settings })[tab](); } catch (e) { box.replaceChildren(h('div', { class: 'card empty' }, e.message)); }
+    }
+    let rst = 'open';
+    async function reports() {
+      const r = await api('/forum/reports?status=' + rst);
+      const sub = h('div', { class: 'chips' }, [['open', 'مفتوحة'], ['done', 'تمت معالجتها'], ['all', 'الكل']].map(([k, l]) => h('button', { class: 'chip' + (rst === k ? ' on' : ''), type: 'button', onclick: () => { rst = k; load(); } }, l)));
+      if (!r.items.length) return box.replaceChildren(sub, h('div', { class: 'card empty' }, rst === 'open' ? 'ماكو بلاغات 👌' : 'ماكو'));
+      box.replaceChildren(sub, ...r.items.map((x) => {
+        const days = h('select', { class: 'input', style: { width: 'auto' } }, [['3', '3 أيام'], ['7', 'أسبوع'], ['30', 'شهر'], ['0', 'للأبد']].map(([v, l]) => h('option', { value: v }, l)));
+        const act = async (action) => {
+          if (action !== 'dismiss' && !(await confirmBox({ title: 'حذف المحتوى؟', text: action === 'delete_ban' ? 'ينحذف المحتوى وينمنع صاحبه من النشر.' : 'ينحذف المحتوى نهائياً.', ok: 'حذف', danger: true }))) return;
+          try { await api('/forum/reports/' + x.id, { method: 'POST', body: { action, days: Number(days.value), reason: x.reason } }); toast('تمت المعالجة'); load(); refreshCounts(); } catch (e) { fail(e); }
+        };
+        return h('div', { class: 'card' },
+          h('div', { class: 'row' }, h('span', { class: 'tag accent' }, TYPE_LABEL[x.type] || x.type), h('span', { class: 'tag ' + (REASON_TAG[x.reason] || '') }, x.reason), h('span', { class: 'sp' }), h('span', { class: 'small muted' }, date(x.at, true))),
+          h('div', { class: 'small', style: { marginTop: '8px' } }, 'صاحب المحتوى: ', h('b', null, who(x.author)), ' · المبلّغ: ', who(x.reporter)),
+          x.note ? h('p', { class: 'small muted' }, 'ملاحظة المبلّغ: ' + x.note) : null,
+          x.content ? h('div', { class: 'card', style: { background: 'var(--panel2)', boxShadow: 'none', marginTop: '10px' } }, x.content.deleted ? h('span', { class: 'tag bad' }, 'محذوف') : null, h('div', { style: { whiteSpace: 'pre-wrap' } }, x.content.text || ''), mediaThumbs(x.content.media)) : h('p', { class: 'muted' }, 'المحتوى محذوف'),
+          x.status === 'open' ? h('div', { class: 'row end', style: { marginTop: '12px' } },
+            h('button', { class: 'btn ghost', type: 'button', onclick: () => act('dismiss') }, 'تجاهل'),
+            h('button', { class: 'btn soft-danger', type: 'button', onclick: () => act('delete') }, 'حذف المحتوى'),
+            h('span', { class: 'small muted' }, 'ومنع النشر'), days,
+            h('button', { class: 'btn danger', type: 'button', onclick: () => act('delete_ban') }, 'حذف ومنع')) : h('div', { class: 'small muted', style: { marginTop: '8px' } }, 'تمت المعالجة ' + date(x.handledAt, true)));
+      }));
+    }
+    let ctype = 'posts', cq = '';
+    async function content() {
+      const r = await api(`/forum/content?type=${ctype}&q=${encodeURIComponent(cq)}`);
+      const search = h('input', { class: 'input', type: 'search', placeholder: 'بحث بالنص', value: cq, onchange: (e) => { cq = e.target.value.trim(); load(); } });
+      const sub = h('div', { class: 'row' }, h('div', { class: 'chips' }, [['posts', 'المنشورات'], ['reels', 'ومضات'], ['stories', 'القصص'], ['comments', 'التعليقات']].map(([k, l]) => h('button', { class: 'chip' + (ctype === k ? ' on' : ''), type: 'button', onclick: () => { ctype = k; load(); } }, l))), h('div', { style: { flex: '1 1 220px' } }, search));
+      if (!r.items.length) return box.replaceChildren(sub, h('div', { class: 'card empty' }, 'ماكو محتوى'));
+      box.replaceChildren(sub, h('div', { class: 'card' }, h('div', { class: 'list' }, r.items.map((x) => h('div', { class: 'li', style: { alignItems: 'flex-start' } },
+        h('div', { class: 'grow' },
+          h('div', { class: 't' }, x.alias ? [x.alias, h('span', { class: 'tag' }, 'هوية مخفية')] : who(x.author)),
+          h('div', { class: 'small', style: { whiteSpace: 'pre-wrap', margin: '4px 0' } }, x.text || ''),
+          mediaThumbs(x.media),
+          h('div', { class: 'small muted', style: { marginTop: '6px' } }, [date(x.at, true), x.likes ? `❤ ${x.likes}` : null, x.comments ? `💬 ${x.comments}` : null, x.views ? `👁 ${x.views}` : null, x.deleteAt ? 'ينحذف تلقائياً ' + date(x.deleteAt) : null].filter(Boolean).join(' · '))),
+        h('button', { class: 'icon-btn', type: 'button', style: { color: 'var(--bad)' }, 'aria-label': 'حذف', onclick: async () => {
+          if (!(await confirmBox({ title: 'حذف نهائي؟', ok: 'حذف', danger: true }))) return;
+          try { await api('/forum/content/delete', { method: 'POST', body: { type: x.type, id: x.id } }); toast('انحذف'); load(); } catch (e) { fail(e); }
+        } }, ic('trash', 18)))))));
+    }
+    let aq = '';
+    async function accounts() {
+      const r = await api('/forum/users?q=' + encodeURIComponent(aq));
+      const search = h('input', { class: 'input', type: 'search', placeholder: 'ابحث باسم المستخدم', value: aq, onchange: (e) => { aq = e.target.value.trim(); load(); } });
+      const SC = { all: 'الكل', posts: 'المنشورات', comments: 'التعليقات', stories: 'القصص', reels: 'ومضات' };
+      box.replaceChildren(search, h('div', { class: 'card' }, r.items.length ? h('div', { class: 'list' }, r.items.map((u) => h('div', { class: 'li click', onclick: () => editForumUser(u, load) },
+        avatar(u, 'sm'),
+        h('div', { class: 'grow' }, h('div', { class: 't' }, u.name, h('span', { class: 'ltr muted small' }, '@' + u.username), u.kind === 'coach' ? h('span', { class: 'tag accent' }, 'الكابتن') : u.kind === 'founder' ? h('span', { class: 'tag accent' }, 'المؤسس') : null),
+          h('div', { class: 's' }, `${u.posts} منشور · ${u.reels} ومضة · انضم ${date(u.createdAt)}${u.reported ? ` · ${u.reported} بلاغ` : ''}`)),
+        u.postBan ? h('span', { class: 'tag bad' }, 'ممنوع من النشر') : null,
+        u.priority ? h('span', { class: 'tag ok' }, 'أولوية: ' + SC[u.priority.scope]) : null,
+        u.featured ? h('span', { class: 'tag accent' }, 'مميز') : null))) : h('div', { class: 'empty' }, 'ماكو حسابات منتدى بعد')));
+    }
+    function editForumUser(u, done) {
+      const st = { postBanDays: u.postBan ? undefined : undefined, priorityScope: u.priority ? u.priority.scope : 'all', featured: u.featured };
+      const ban = h('select', { class: 'input' }, [['', 'بدون تغيير'], ['0', 'السماح بالنشر'], ['1', 'منع يوم'], ['7', 'منع أسبوع'], ['30', 'منع شهر'], ['-1', 'منع للأبد']].map(([v, l]) => h('option', { value: v }, l)));
+      const banReason = h('input', { class: 'input', placeholder: 'سبب المنع (يبين له)' });
+      const pr = h('select', { class: 'input' }, [['', 'بدون تغيير'], ['0', 'إلغاء الأولوية'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر'], ['-1', 'دائماً']].map(([v, l]) => h('option', { value: v }, l)));
+      const scope = h('select', { class: 'input' }, Object.entries({ all: 'الكل', posts: 'المنشورات', comments: 'التعليقات', stories: 'القصص', reels: 'ومضات' }).map(([v, l]) => h('option', { value: v, selected: st.priorityScope === v ? true : null }, l)));
+      const pw = h('input', { class: 'input ltr', type: 'text', autocomplete: 'off', placeholder: '8 أحرف على الأقل' });
+      const body = h('div', { class: 'db' },
+        h('div', { class: 'card' }, h('div', { class: 'row' }, avatar(u, 'lg'), h('div', null, h('div', { style: { fontWeight: 700, fontSize: '18px' } }, u.name), h('div', { class: 'ltr muted' }, '@' + u.username), u.email ? h('div', { class: 'ltr small muted' }, u.email) : null)),
+          u.userId && can('users') ? h('button', { class: 'btn ghost sm', type: 'button', style: { marginTop: '12px' }, onclick: () => openUser(u.userId) }, 'ملف التطبيق (للحظر من المنتدى أو التطبيق)') : null),
+        h('div', { class: 'card grid' }, h('h3', null, 'منع النشر'), u.postBan ? h('p', { class: 'small', style: { color: 'var(--bad)', margin: 0 } }, `ممنوع لحد ${date(u.postBan.until, true)}${u.postBan.reason ? ' · ' + u.postBan.reason : ''}`) : null, ban, banReason),
+        h('div', { class: 'card grid' }, h('h3', null, 'الأولوية بالنشر'), h('p', { class: 'hint' }, 'منشوراته وتعليقاته وقصصه تطلع للكل أول.'), u.priority ? h('p', { class: 'small', style: { margin: 0, color: 'var(--ok)' } }, u.priority.until ? 'لحد ' + date(u.priority.until, true) : 'دائماً') : null, h('div', { class: 'grid g2' }, field('المدة', pr), field('على', scope)),
+          h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: u.featured, onchange: (e) => { st.featured = e.target.checked; } }), 'حساب مميز (قصصه تبين للكل وملفه بتصميم خاص)')),
+        u.kind === 'founder' ? null : h('div', { class: 'card grid' }, h('h3', null, 'كلمة سر جديدة'), h('p', { class: 'hint' }, 'لما يطلب استرجاع حسابه من الدعم، اكتب كلمة سر جديدة ودزها له. راح ينطلع من كل الأجهزة.'), pw),
+        h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+          const payload = { featured: st.featured };
+          if (ban.value !== '') { payload.postBanDays = Number(ban.value); payload.postBanReason = banReason.value; }
+          if (pr.value !== '') { payload.priorityDays = Number(pr.value); payload.priorityScope = scope.value; }
+          if (pw.value) payload.password = pw.value;
+          try { await api('/forum/users/' + u.id, { method: 'PATCH', body: payload }); toast('انحفظ'); d.close(); done(); } catch (e) { fail(e); }
+        } }, 'حفظ')));
+      const d = drawer('حساب منتدى', body);
+    }
+    async function founder() {
+      const st = { body: '', media: [], hidden: false, alias: '', commentsLocked: false };
+      const ta = h('textarea', { class: 'input', rows: '5', placeholder: 'اكتب منشورك...', oninput: (e) => { st.body = e.target.value; } });
+      const thumbs = h('div', { class: 'row' });
+      const paintThumbs = () => thumbs.replaceChildren(...st.media.map((m, i) => h('div', { class: 'thumb', style: { width: '72px', height: '72px', position: 'relative' } }, m.type === 'video' ? ic('play') : h('img', { src: m.preview, alt: '' }), h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'شيل', style: { position: 'absolute', top: '2px', left: '2px', width: '24px', height: '24px' }, onclick: () => { st.media.splice(i, 1); paintThumbs(); } }, ic('x', 14)))));
+      const alias = h('input', { class: 'input', placeholder: 'الاسم اللي يطلع (مثلاً: إدارة عراق فيت)', disabled: true, oninput: (e) => { st.alias = e.target.value; } });
+      const hid = h('input', { type: 'checkbox', onchange: (e) => { st.hidden = e.target.checked; alias.disabled = !e.target.checked; } });
+      const storyText = h('input', { class: 'input', placeholder: 'كتابة على القصة (اختياري)' });
+      box.replaceChildren(h('div', { class: 'grid g2' },
+        h('div', { class: 'card grid' }, h('h3', null, ic('forum'), 'منشور جديد'), ta, thumbs,
+          h('div', { class: 'row' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+            const f = await pickFile('image/png,image/jpeg,image/webp,video/mp4'); if (!f) return;
+            try { toast('دا يترفع...'); const r = await api('/forum/founder/upload/post', { method: 'POST', file: f }); st.media.push({ key: r.key, type: r.type, preview: URL.createObjectURL(f) }); paintThumbs(); } catch (e) { fail(e); }
+          } }, ic('image', 16), 'إضافة صورة أو فيديو'), h('label', { class: 'check' }, h('input', { type: 'checkbox', onchange: (e) => { st.commentsLocked = e.target.checked; } }), 'قفل التعليقات')),
+          h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+            try { await api('/forum/founder/post', { method: 'POST', body: { body: st.body, media: st.media.map((m) => ({ key: m.key, type: m.type })), hidden: st.hidden, alias: st.alias, commentsLocked: st.commentsLocked } }); toast('انتشر المنشور'); founder(); } catch (e) { fail(e); }
+          } }, 'نشر'))),
+        h('div', { class: 'grid' },
+          h('div', { class: 'card grid' }, h('h3', null, ic('crown'), 'هوية النشر'), h('label', { class: 'check' }, hid, 'نشر بهوية مخفية'), alias, h('p', { class: 'hint', style: { margin: 0 } }, 'بدون إخفاء: ينشر باسمك وشارة المؤسس. الهوية المخفية تنطبق على المنشور والقصة.')),
+          h('div', { class: 'card grid' }, h('h3', null, 'قصة جديدة (24 ساعة)'), storyText, h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
+            const f = await pickFile('image/png,image/jpeg,image/webp,video/mp4'); if (!f) return;
+            try { toast('دا يترفع...'); const r = await api('/forum/founder/upload/story', { method: 'POST', file: f }); await api('/forum/founder/story', { method: 'POST', body: { key: r.key, type: r.type, text: storyText.value, hidden: st.hidden, alias: st.alias } }); toast('انتشرت القصة'); storyText.value = ''; } catch (e) { fail(e); }
+          } }, ic('image', 16), 'اختيار صورة أو فيديو ونشر')))));
+    }
+    async function settings() {
+      const s = await api('/forum/settings');
+      const rules = h('textarea', { class: 'input', rows: '8' }); rules.value = s.rules.join('\n');
+      const email = h('input', { class: 'input ltr', value: s.supportEmail, placeholder: 'support@example.com' });
+      box.replaceChildren(h('div', { class: 'card grid' },
+        field('شروط المنتدى (كل سطر شرط)', rules, 'تطلع للمشترك أول ما يدخل المنتدى، ولازم يوافق عليها'),
+        field('بريد الدعم لاسترجاع حسابات المنتدى', email, '«نسيت كلمة السر» يفتح رسالة جاهزة لهذا البريد. إذا تركته فارغ، يفتح الدعم المباشر بدالها.'),
+        h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/forum/settings', { method: 'PUT', body: { rules: rules.value.split('\n'), supportEmail: email.value.trim() } }); toast('انحفظ'); } catch (e) { fail(e); } } }, 'حفظ'))));
+    }
+    load();
+  }
+
   // ---------- الطعون ----------
   function viewAppeals(main) {
     let st = 'pending';
@@ -776,7 +913,7 @@
   const CATS = {
     library: ['مكتبة التمارين', '#4F46E5'], videos: ['فيديوهات المحادثات', '#A855F7'], images: ['صور المحادثات', '#0EA5E9'], voice: ['البصمات', '#F97316'], files: ['ملفات المحادثات', '#10B981'],
     avatars: ['الصور الشخصية', '#EC4899'], support: ['الدعم المباشر', '#14B8A6'], replies: ['الردود والرسائل الجماعية', '#84CC16'], app: ['صور التطبيق', '#64748B'],
-    posts: ['المنشورات', '#EAB308'], stories: ['القصص', '#F43F5E'], reels: ['الفيديوهات السريعة', '#8B5CF6'], other: ['أخرى', '#94A3B8']
+    posts: ['المنشورات', '#EAB308'], dms: ['الرسائل الخاصة', '#06B6D4'], stories: ['القصص', '#F43F5E'], reels: ['الفيديوهات السريعة', '#8B5CF6'], other: ['أخرى', '#94A3B8']
   };
   async function viewStorage(main) {
     const sum = h('div', { class: 'card' }, h('div', { class: 'empty' }, '...'));
@@ -908,7 +1045,7 @@
   }
 
   // ---------- السجل ----------
-  const ACTIONS = { login: 'دخول', ban: 'حظر', unban: 'رفع حظر', block_feature: 'إخفاء ميزة عن شخص', unblock_feature: 'إرجاع ميزة', features: 'تعديل الميزات', appeal_accept: 'قبول طعن', appeal_reject: 'رفض طعن', update_screen: 'شاشة التحديث', support_open: 'فتح محادثة دعم', support_closed: 'تسكير محادثة دعم', badge_grant: 'منح شارة', badge_active: 'تفعيل شارة', badge_suspended: 'تعليق شارة', badge_revoked: 'إلغاء شارة', badge_approve: 'قبول توثيق', badge_reject: 'رفض توثيق', founder: 'صفحة المؤسس', staff_add: 'إضافة مشرف', staff_edit: 'تعديل مشرف', file_delete: 'حذف ملف' };
+  const ACTIONS = { login: 'دخول', ban: 'حظر', unban: 'رفع حظر', block_feature: 'إخفاء ميزة عن شخص', unblock_feature: 'إرجاع ميزة', features: 'تعديل الميزات', appeal_accept: 'قبول طعن', appeal_reject: 'رفض طعن', update_screen: 'شاشة التحديث', support_open: 'فتح محادثة دعم', support_closed: 'تسكير محادثة دعم', badge_grant: 'منح شارة', badge_active: 'تفعيل شارة', badge_suspended: 'تعليق شارة', badge_revoked: 'إلغاء شارة', badge_approve: 'قبول توثيق', badge_reject: 'رفض توثيق', founder: 'صفحة المؤسس', staff_add: 'إضافة مشرف', staff_edit: 'تعديل مشرف', file_delete: 'حذف ملف', report_dismiss: 'تجاهل بلاغ', report_delete: 'حذف محتوى مبلّغ عنه', report_delete_ban: 'حذف ومنع نشر', forum_delete: 'حذف من المنتدى', forum_user: 'تعديل حساب منتدى', forum_settings: 'إعدادات المنتدى', founder_post: 'منشور المؤسس', founder_story: 'قصة المؤسس', founder_comment: 'تعليق المؤسس' };
   async function viewLog(main) {
     const box = h('div', { class: 'card scroll-x' }, h('div', { class: 'empty' }, '...'));
     main.append(box);
