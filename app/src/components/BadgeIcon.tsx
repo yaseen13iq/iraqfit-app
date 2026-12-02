@@ -11,6 +11,7 @@ import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import type { Badge } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import { useEnter } from '@/lib/motion';
 
 export const BADGE_INFO: Record<string, { label: string; color: string; desc: string }> = {
   founder: { label: 'المؤسس والمالك', color: '#0B0C0E', desc: 'المؤسس والمالك الرسمي لمنصة عراق فيت' },
@@ -85,12 +86,13 @@ export function NameBadge({ badges, size = 16, max = 3 }: { badges?: Badge[] | n
 
 // قائمة الشارات بنافذة من الأسفل
 export function BadgesSheet({ badges, onClose }: { badges: Badge[]; onClose: () => void }) {
+  const en = useEnter();
   useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
-      <Animated.View entering={SlideInDown.duration(240)} style={{ backgroundColor: colors.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 18, paddingBottom: insets.bottom + 18, gap: 4 }}>
+      <Animated.View entering={en(SlideInDown.duration(240))} style={{ backgroundColor: colors.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 18, paddingBottom: insets.bottom + 18, gap: 4 }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle, marginBottom: 10 }} />
         <T w="bold" size={18} style={{ marginBottom: 6 }}>{tr('الشارات')}</T>
         {badges.map((b, i) => {

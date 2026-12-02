@@ -90,6 +90,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/res" && cp -r e2e-out/* "$RUNNER_TEMP/res/" 2>/dev/null || true
           cp "$RUNNER_TEMP/wrangler.log" "$RUNNER_TEMP/res/" 2>/dev/null || true
           cd "$RUNNER_TEMP/res"
+          # سجلات المحاكي الكبيرة ما تنرفع (حد GitHub 100MB)، نخلي منها آخر جزء فقط
+          find . -name "*.log" -size +20M -exec sh -c 'tail -c 5000000 "$1" > "$1.tail" && rm "$1"' _ {} \;
           git init -q -b e2e-ios
           git config user.name "iraqfit-ci"; git config user.email "ci@users.noreply.github.com"
           echo "commit: $GITHUB_SHA" > RUN.txt; date -u >> RUN.txt

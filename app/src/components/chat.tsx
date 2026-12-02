@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Platform, Pressable, TextInput, View } from 'react-native';
 import Reanimated, { FadeInDown } from 'react-native-reanimated';
+import { useEnter } from '@/lib/motion';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -279,6 +280,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
 }) {
   const { device } = useTheme();
   const walled = wallById(device.wallpaper).kind !== 'none';
+  const en = useEnter();
   const chat = useChat(mode, memberId);
   const { me } = useSession();
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -392,7 +394,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
             const sameAsNext = data[index - 1] && mineOf(data[index - 1]) === mine && data[index - 1].kind !== 'call' && data[index - 1].kind !== 'system';
             // أحدث رسالة تدخل بحركة ناعمة من الأسفل مثل تيليجرام (القائمة مقلوبة، فالحركة تبدو صعوداً)
             return (
-              <Reanimated.View entering={index === 0 ? FadeInDown.springify().damping(18).stiffness(220).mass(0.7) : undefined} style={{ marginBottom: sameAsNext ? 0 : 5 }}>
+              <Reanimated.View entering={index === 0 ? en(FadeInDown.springify().damping(18).stiffness(220).mass(0.7)) : undefined} style={{ marginBottom: sameAsNext ? 0 : 5 }}>
                 {newDay ? (
                   <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: walled ? 'rgba(0,0,0,0.28)' : colors.bubble, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
                     <T w="semibold" size={12} color={walled ? '#fff' : colors.muted}>{fmtDay(item.createdAt)}</T>

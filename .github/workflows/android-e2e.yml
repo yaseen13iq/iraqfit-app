@@ -107,6 +107,8 @@ jobs:
           cp "$RUNNER_TEMP/wrangler.log" "$RUNNER_TEMP/res/" 2>/dev/null || true
           find "$RUNNER_TEMP/res" -name "*.png" | head -100
           cd "$RUNNER_TEMP/res"
+          # سجلات المحاكي الكبيرة ما تنرفع (حد GitHub 100MB)، نخلي منها آخر جزء فقط
+          find . -name "*.log" -size +20M -exec sh -c 'tail -c 5000000 "$1" > "$1.tail" && rm "$1"' _ {} \;
           git init -q -b e2e-results
           git config user.name "iraqfit-ci"; git config user.email "ci@users.noreply.github.com"
           echo "commit: $GITHUB_SHA" > RUN.txt; date -u >> RUN.txt

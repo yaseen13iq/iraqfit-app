@@ -19,24 +19,27 @@ import { cleanCode, extractCode } from '@/lib/code';
 import { useTheme } from '@/lib/appearance';
 import { tr, LANGS, getLang } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { useEnter } from '@/lib/motion';
 
 const BARS = [6, 10, 16, 9, 18, 13, 7, 15, 18, 11, 6, 13, 16, 9, 5, 12, 15, 8, 12, 6];
 
 // فقاعة تطفو بهدوء فوق وتحت
 function Float({ delay, children, style }: { delay: number; children: React.ReactNode; style: any }) {
+  const en = useEnter();
   const y = useSharedValue(0);
   useEffect(() => {
     y.set(withRepeat(withSequence(withTiming(-5, { duration: 1800 + delay, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 1800 + delay, easing: Easing.inOut(Easing.sin) })), -1, false));
   }, [y, delay]);
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   return (
-    <Animated.View entering={FadeInDown.delay(250 + delay).springify().damping(16)} style={[style, a]}>
+    <Animated.View entering={en(FadeInDown.springify().damping(16))} style={[style, a]}>
       {children}
     </Animated.View>
   );
 }
 
 export default function Welcome() {
+  const en = useEnter();
   const { scheme } = useTheme();
   const { redeem } = useSession();
   const insets = useSafeAreaInsets();
@@ -87,11 +90,11 @@ export default function Welcome() {
     <View style={{ flex: 1, backgroundColor: colors.card }}>
       <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={{ height: 320 + insets.top, backgroundColor: colors.bg, borderBottomLeftRadius: 40, borderBottomRightRadius: 40, overflow: 'hidden' }}>
-          <Animated.View entering={FadeIn.duration(500)} style={{ position: 'absolute', top: insets.top + 18, ...dir.start(22), flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Animated.View entering={en(FadeIn.duration(500))} style={{ position: 'absolute', top: insets.top + 18, ...dir.start(22), flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <LogoMark />
             <T w="bold" size={18}>{tr('عراق فيت')}</T>
           </Animated.View>
-          <Animated.View entering={FadeIn.delay(150).duration(500)} style={{ position: 'absolute', top: insets.top + 18, ...dir.end(18), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Animated.View entering={en(FadeIn.duration(500))} style={{ position: 'absolute', top: insets.top + 18, ...dir.end(18), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {fVisible(feature('support')) ? (
               <Press onPress={() => router.push('/support')} accessibilityRole="button" accessibilityLabel={tr('الدعم المباشر')} style={pill}>
                 <Ionicons name="headset" size={16} color={colors.accent} />
@@ -122,12 +125,12 @@ export default function Welcome() {
           </Float>
         </View>
 
-        <Animated.View entering={FadeInUp.delay(350).duration(500)} style={{ paddingHorizontal: 24, paddingTop: 26, gap: 6 }}>
+        <Animated.View entering={en(FadeInUp.duration(500))} style={{ paddingHorizontal: 24, paddingTop: 26, gap: 6 }}>
           <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('مدربك، في جيبك.')}</T>
           <T size={16} color={colors.label} style={{ lineHeight: 25 }}>{tr('أدخل كود الدعوة الذي وصلك من المدرب للبدء.')}</T>
         </Animated.View>
 
-        <Animated.View entering={FadeInUp.delay(450).duration(500)} style={{ paddingHorizontal: 24, paddingTop: 20, gap: 10 }}>
+        <Animated.View entering={en(FadeInUp.duration(500))} style={{ paddingHorizontal: 24, paddingTop: 20, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T w="semibold" size={13} color={colors.label} style={{ flex: 1 }}>{tr('كود الدعوة')}</T>
             {Platform.OS === 'ios' && Clipboard.isPasteButtonAvailable ? (
@@ -164,7 +167,7 @@ export default function Welcome() {
               <T size={12} color={code.length === 6 ? colors.success : colors.muted}>{`${code.length}/6`}</T>
             </Press>
           </Animated.View>
-          {error ? <Animated.View entering={FadeIn}><T size={14} color={colors.danger}>{error}</T></Animated.View> : null}
+          {error ? <Animated.View entering={en(FadeIn)}><T size={14} color={colors.danger}>{error}</T></Animated.View> : null}
         </Animated.View>
 
         <View style={{ marginTop: 'auto', paddingHorizontal: 24, paddingTop: 26, paddingBottom: insets.bottom + 20, gap: 14 }}>

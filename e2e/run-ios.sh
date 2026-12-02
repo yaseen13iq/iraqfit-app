@@ -13,6 +13,6 @@ maestro --device "$UDID" test -e MODE=light --test-output-dir "$OUT/m2" flows/02
 xcrun simctl ui "$UDID" appearance dark; sleep 2
 maestro --device "$UDID" test -e MODE=dark --test-output-dir "$OUT/m3" flows/02_member_tour.yaml; echo "flow3=$?" >> "$OUT/result.txt"
 cp -r shots/* "$OUT/shots/" 2>/dev/null
-xcrun simctl spawn "$UDID" log show --last 15m --predicate 'process == "araqfyt"' --style compact 2>/dev/null | grep -iE "error|exception|fatal" | tail -150 > "$OUT/ios-log.txt"
+xcrun simctl spawn "$UDID" log show --last 20m --predicate 'process == "araqfyt"' --style compact 2>/dev/null | grep -v xctest | grep -iE "error|exception|fatal|warn|ReactNativeJS|javascript" | tail -300 > "$OUT/ios-log.txt"
 DATA=$(xcrun simctl get_app_container "$UDID" com.iraqfit.app data 2>/dev/null); [ -n "$DATA" ] && du -sk "$DATA" > "$OUT/size.txt"
 exit 0

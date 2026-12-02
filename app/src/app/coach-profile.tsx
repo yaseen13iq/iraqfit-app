@@ -19,6 +19,7 @@ import { colors, chev, fmtDate, fmtRelative } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { SkeletonCards } from '@/components/Skeleton';
+import { useEnter } from '@/lib/motion';
 
 type Profile = { name: string; title: string; bio: string; instagram: string | null; avatarUrl: string | null; badges: Badge[]; memberSince: number; counts: { media: number; files: number; voice: number }; updates: Message[]; media: Message[] };
 
@@ -34,6 +35,7 @@ function Action({ icon, label, onPress, disabled }: { icon: any; label: string; 
 }
 
 export default function CoachProfile() {
+  const en = useEnter();
   useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -59,7 +61,7 @@ export default function CoachProfile() {
               <Ionicons name={chev.back} size={24} color="#fff" />
             </Press>
           </View>
-          <Animated.View entering={FadeIn.duration(200)} style={{ alignItems: 'center', gap: 8 }}>
+          <Animated.View entering={en(FadeIn.duration(200))} style={{ alignItems: 'center', gap: 8 }}>
             <View style={{ padding: 4, borderRadius: 70, backgroundColor: colors.heroLine }}>
               <Avatar name={p?.name || me?.coach?.name} uri={p?.avatarUrl ?? me?.coach?.avatarUrl} size={112} bg={colors.heroSoft} color="#fff" online={!!presence?.online} />
             </View>
@@ -75,14 +77,14 @@ export default function CoachProfile() {
         </View>
 
         <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 16 }}>
-          <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', gap: 10 }}>
+          <Animated.View entering={en(FadeIn.duration(200))} style={{ flexDirection: 'row', gap: 10 }}>
             <Action icon="chatbubble" label={tr('رسالة')} onPress={() => router.back()} />
             <Action icon="call" label={tr('اتصال')} disabled={!canCall} onPress={() => memberCallConfirm('audio', p?.name || tr('المدرب'))} />
             <Action icon="videocam" label={tr('فيديو')} disabled={!canCall} onPress={() => memberCallConfirm('video', p?.name || tr('المدرب'))} />
           </Animated.View>
 
           {!p ? (error ? <T color={colors.muted} style={{ textAlign: 'center' }}>{error}</T> : <SkeletonCards />) : (
-            <Animated.View entering={FadeIn.duration(300)} style={{ gap: 16 }}>
+            <Animated.View entering={en(FadeIn.duration(300))} style={{ gap: 16 }}>
               {p.badges.length ? (
                 <Press haptic="select" onPress={() => setBadges(true)} style={{ backgroundColor: colors.card, borderRadius: 20, padding: 14, gap: 10 }}>
                   <T w="semibold" size={13} color={colors.muted}>{tr('الشارات')}</T>
