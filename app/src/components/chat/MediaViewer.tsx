@@ -14,6 +14,7 @@ import { fmtDuration } from '@/lib/theme';
 import { saveToDevice, shareFile } from '@/lib/media';
 import { notice } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
+import { Glass, hasLiquidGlass } from '../Glass';
 import { useTheme } from '@/lib/appearance';
 import { haptic } from '@/lib/haptics';
 
@@ -88,84 +89,68 @@ export function useVideoClock(player: any) {
   return { currentTime: time?.currentTime || 0, buffered: time?.bufferedPosition || 0, playing: !!playing?.isPlaying, status: status?.status || 'loading' };
 }
 
-export function Scrubber({ current, duration, buffered, onSeek, onScrubStart }: { current: number; duration: number; buffered?: number; onSeek: (t: number) => void; onScrubStart?: () => void }) {
+export function Scrubber({ current, duration, buffered, onSeek, onScrubStart, onDrag }: { current: number; duration: number; buffered?: number; onSeek: (t: number) => void; onScrubStart?: () => void; onDrag?: (t: number | null) => void }) {
   useTheme();
   const w = useRef(1);
   const [drag, setDrag] = useState<number | null>(null);
   const pos = drag !== null ? drag : duration ? current / duration : 0;
+  const at = (x: number) => Math.max(0, Math.min(1, x / w.current));
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { onScrubStart && onScrubStart(); setDrag(Math.max(0, Math.min(1, e.nativeEvent.locationX / w.current))); },
-    onPanResponderMove: (e) => setDrag(Math.max(0, Math.min(1, e.nativeEvent.locationX / w.current))),
-    onPanResponderRelease: (e) => { const x = Math.max(0, Math.min(1, e.nativeEvent.locationX / w.current)); setDrag(null); onSeek(x * duration); }
-  }), [duration, onSeek, onScrubStart]);
+    onPanResponderGrant: (e) => { onScrubStart && onScrubStart(); haptic.select(); const p = at(e.nativeEvent.locationX); setDrag(p); onDrag?.(p * duration); },
+    onPanResponderMove: (e) => { const p = at(e.nativeEvent.locationX); setDrag(p); onDrag?.(p * duration); },
+    onPanResponderRelease: (e) => { const p = at(e.nativeEvent.locationX); setDrag(null); onDrag?.(null); onSeek(p * duration); },
+    onPanResponderTerminate: () => { setDrag(null); onDrag?.(null); },
+  }), [duration, onSeek, onScrubStart, onDrag]);
+  const active = drag !== null;
   return (
-    <View {...pan.panHandlers} onLayout={(e) => { w.current = e.nativeEvent.layout.width || 1; }} style={{ height: 28, justifyContent: 'center', direction: 'ltr' }}>
-      <View style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
-        {buffered && duration ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, (buffered / duration) * 100)}%`, backgroundColor: 'rgba(255,255,255,0.35)' }} /> : null}
+    <View {...pan.panHandlers} onLayout={(e) => { w.current = e.nativeEvent.layout.width || 1; }} style={{ height: 30, justifyContent: 'center', direction: 'ltr' }}
+      accessibilityRole="adjustable" accessibilityLabel={tr('موضع الفيديو')} accessibilityValue={{ text: fmtDuration(pos * duration) }}>
+      <View style={{ height: active ? 9 : 5, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+        {buffered && duration ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, (buffered / duration) * 100)}%`, backgroundColor: 'rgba(255,255,255,0.3)' }} /> : null}
         <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pos * 100}%`, backgroundColor: '#fff' }} />
       </View>
-      <View style={{ position: 'absolute', left: `${pos * 100}%`, marginLeft: drag !== null ? -9 : -6, width: drag !== null ? 18 : 12, height: drag !== null ? 18 : 12, borderRadius: 9, backgroundColor: '#fff' }} />
     </View>
   );
 }
 
 const SPEEDS = [1, 1.25, 1.5, 2];
 
+// مشغّل الفيديو: ضغطة وحدة تُظهر/تخفي الأزرار (بدون تقديم بالضغطتين)، زر تشغيل بالوسط
+// يظهر بس لما الفيديو واقف، وشريط زجاجي تحت فيه الوقت والتقديم بالسحب والسرعة والصوت.
 function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster, onClose }: { url: string; chrome: boolean; setChrome: (f: (v: boolean) => boolean) => void; fade: Animated.Value; bottomInset: number; poster?: string | null; onClose: () => void }) {
   useTheme();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const player = useVideoPlayer(url, (p) => { p.timeUpdateEventInterval = 0.25; p.loop = false; p.play(); });
   const clock = useVideoClock(player);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [flash, setFlash] = useState<{ side: 'l' | 'r'; n: number } | null>(null);
+  const [scrubAt, setScrubAt] = useState<number | null>(null);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTap = useRef<{ t: number; x: number } | null>(null);
-  const single = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flashT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragY = useRef(new Animated.Value(0)).current;
   const duration = player.duration || 0;
   const ended = duration > 0 && clock.currentTime >= duration - 0.3 && !clock.playing;
   const started = clock.currentTime > 0.05 || clock.playing;
+  const shown = scrubAt !== null ? scrubAt : clock.currentTime;
 
   const kick = () => {
     if (hide.current) clearTimeout(hide.current);
     hide.current = setTimeout(() => { if (player.playing) setChrome(() => false); }, 3000);
   };
-  useEffect(() => { kick(); return () => { [hide, single, flashT].forEach((r) => r.current && clearTimeout(r.current)); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { kick(); return () => { if (hide.current) clearTimeout(hide.current); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // لما يوقف الفيديو أو يخلص، الأزرار تبقى ظاهرة
+  useEffect(() => { if (!clock.playing) { if (hide.current) clearTimeout(hide.current); setChrome(() => true); } else kick(); }, [clock.playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
     haptic.select();
     if (clock.playing) player.pause();
     else { if (ended) player.currentTime = 0; player.play(); }
-    kick();
   };
   const seek = (t: number) => { player.currentTime = t; kick(); };
-  const skip = (d: number) => { player.currentTime = Math.max(0, Math.min(duration || 1e9, clock.currentTime + d)); kick(); };
   const cycleSpeed = () => {
     const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
     setSpeed(n); player.playbackRate = n; haptic.select(); kick();
-  };
-
-  // ضغطة: إظهار/إخفاء الأزرار. ضغطتين على اليمين/اليسار: تقديم/رجوع 10 ثوانٍ مثل يوتيوب
-  const onTap = (x: number) => {
-    const t = Date.now();
-    const prev = lastTap.current;
-    if (prev && t - prev.t < 280) {
-      if (single.current) { clearTimeout(single.current); single.current = null; }
-      const side: 'l' | 'r' = x < width / 2 ? 'l' : 'r';
-      skip(side === 'l' ? -10 : 10);
-      haptic.tap();
-      setFlash((f) => ({ side, n: f && f.side === side ? f.n + 10 : 10 }));
-      if (flashT.current) clearTimeout(flashT.current);
-      flashT.current = setTimeout(() => setFlash(null), 650);
-      lastTap.current = { t, x };
-      return;
-    }
-    lastTap.current = { t, x };
-    single.current = setTimeout(() => { single.current = null; setChrome((v) => !v); kick(); }, 260);
   };
 
   // سحب الفيديو للأسفل يغلقه
@@ -181,10 +166,11 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster, on
   const scale = dragY.interpolate({ inputRange: [0, height], outputRange: [1, 0.7], extrapolate: 'clamp' });
 
   const loading = clock.status === 'loading';
+  const paused = !clock.playing && !loading && clock.status !== 'error';
   return (
     <View style={{ flex: 1 }}>
       <Animated.View {...pan.panHandlers} style={{ flex: 1, transform: [{ translateY: dragY }, { scale }] }}>
-        <Pressable style={{ flex: 1 }} onPress={(e) => onTap(e.nativeEvent.pageX)} accessibilityLabel={tr('الفيديو')}>
+        <Pressable style={{ flex: 1 }} onPress={() => { setChrome((v) => !v); kick(); }} accessibilityLabel={tr('الفيديو')}>
           <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls={false} allowsPictureInPicture={false} />
           {!started && poster ? <Image source={{ uri: poster }} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} contentFit="contain" /> : null}
           {loading ? (
@@ -201,38 +187,44 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster, on
               </Press>
             </View>
           ) : null}
-          {flash ? (
-            <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: '42%', ...(flash.side === 'l' ? { left: 0 } : { right: 0 }), alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 400 }}>
-              <Ionicons name={flash.side === 'l' ? 'play-back' : 'play-forward'} size={28} color="#fff" />
-              <T w="bold" size={14} color="#fff" style={{ direction: 'ltr' }}>{(flash.side === 'l' ? '-' : '+') + flash.n}</T>
-            </View>
-          ) : null}
         </Pressable>
       </Animated.View>
-      <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: fade }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 34, direction: 'ltr' }}>
-          <Press onPress={() => skip(-10)} haptic="light" scale={0.85} accessibilityRole="button" accessibilityLabel={tr('رجوع 10 ثوانٍ')} hitSlop={10}><Ionicons name="play-back" size={30} color="#fff" /></Press>
-          <Press onPress={toggle} haptic={false} scale={0.9} accessibilityRole="button" accessibilityLabel={clock.playing ? tr('إيقاف') : tr('تشغيل')}
-            style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(20,20,24,0.45)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={ended ? 'refresh' : clock.playing ? 'pause' : 'play'} size={36} color="#fff" style={{ marginLeft: !clock.playing && !ended ? 4 : 0 }} />
+
+      {/* زر التشغيل بالوسط: بس لما الفيديو واقف */}
+      {paused ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Press onPress={toggle} haptic={false} scale={0.9} accessibilityRole="button" accessibilityLabel={ended ? tr('إعادة التشغيل') : tr('تشغيل')}>
+            <Glass fallback="blur" interactive style={{ width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', backgroundColor: hasLiquidGlass() ? undefined : 'rgba(20,20,24,0.5)' }}>
+              <Ionicons name={ended ? 'refresh' : 'play'} size={36} color="#fff" style={{ marginLeft: ended ? 0 : 4 }} />
+            </Glass>
           </Press>
-          <Press onPress={() => skip(10)} haptic="light" scale={0.85} accessibilityRole="button" accessibilityLabel={tr('تقديم 10 ثوانٍ')} hitSlop={10}><Ionicons name="play-forward" size={30} color="#fff" /></Press>
         </View>
-      </Animated.View>
-      <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: bottomInset + 14, paddingHorizontal: 18, paddingTop: 34, opacity: fade, backgroundColor: 'rgba(0,0,0,0.38)' }}>
-        <Scrubber current={clock.currentTime} duration={duration} buffered={clock.buffered} onSeek={seek} onScrubStart={kick} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', direction: 'ltr' }}>
-          <T size={13} color="#E4E4E7" style={{ fontVariant: ['tabular-nums'] }}>{fmtDuration(clock.currentTime)} / {fmtDuration(duration)}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Press onPress={cycleSpeed} haptic={false} accessibilityRole="button" accessibilityLabel={tr('سرعة التشغيل')} hitSlop={8}
-              style={{ minWidth: 44, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, borderWidth: 1, borderColor: speed !== 1 ? '#fff' : 'rgba(255,255,255,0.4)', backgroundColor: speed !== 1 ? 'rgba(255,255,255,0.18)' : 'transparent', alignItems: 'center' }}>
-              <T w="bold" size={12} color="#fff">{speed}×</T>
-            </Press>
-            <Press onPress={() => { const m = !muted; setMuted(m); player.muted = m; kick(); }} haptic="select" accessibilityRole="button" accessibilityLabel={muted ? tr('تشغيل الصوت') : tr('كتم الصوت')} hitSlop={8}>
-              <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={22} color="#fff" />
-            </Press>
+      ) : null}
+
+      {/* الشريط الزجاجي تحت */}
+      <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', left: 12, right: 12, bottom: bottomInset + 12, opacity: fade }}>
+        {scrubAt !== null ? (
+          <View pointerEvents="none" style={{ alignSelf: 'center', marginBottom: 8, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.55)' }}>
+            <T w="bold" size={15} color="#fff" style={{ fontVariant: ['tabular-nums'], direction: 'ltr' }}>{fmtDuration(scrubAt)}</T>
           </View>
-        </View>
+        ) : null}
+        <Glass fallback="blur" style={{ borderRadius: 26, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10, direction: 'ltr', backgroundColor: hasLiquidGlass() ? undefined : 'rgba(28,28,30,0.72)' }}>
+          <Press onPress={toggle} haptic={false} scale={0.85} accessibilityRole="button" accessibilityLabel={clock.playing ? tr('إيقاف') : tr('تشغيل')} hitSlop={8}>
+            <Ionicons name={clock.playing ? 'pause' : 'play'} size={22} color="#fff" />
+          </Press>
+          <T size={12} color="#fff" style={{ fontVariant: ['tabular-nums'], minWidth: 38 }}>{fmtDuration(shown)}</T>
+          <View style={{ flex: 1 }}>
+            <Scrubber current={clock.currentTime} duration={duration} buffered={clock.buffered} onSeek={seek} onScrubStart={kick} onDrag={setScrubAt} />
+          </View>
+          <T size={12} color="rgba(255,255,255,0.75)" style={{ fontVariant: ['tabular-nums'], minWidth: 42, textAlign: 'right' }}>-{fmtDuration(Math.max(0, duration - shown))}</T>
+          <Press onPress={cycleSpeed} haptic={false} accessibilityRole="button" accessibilityLabel={tr('سرعة التشغيل')} hitSlop={8}
+            style={{ minWidth: 38, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: speed !== 1 ? 'rgba(255,255,255,0.22)' : 'transparent', alignItems: 'center' }}>
+            <T w="bold" size={12} color="#fff">{speed}×</T>
+          </Press>
+          <Press onPress={() => { const m = !muted; setMuted(m); player.muted = m; kick(); }} haptic="select" accessibilityRole="button" accessibilityLabel={muted ? tr('تشغيل الصوت') : tr('كتم الصوت')} hitSlop={8}>
+            <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={20} color="#fff" />
+          </Press>
+        </Glass>
       </Animated.View>
     </View>
   );

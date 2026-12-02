@@ -1,8 +1,11 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // شاشة المحادثة المشتركة بين المشترك والمدرب
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, FlatList, Platform, Pressable, TextInput, View } from 'react-native';
-import Reanimated, { FadeInDown } from 'react-native-reanimated';
+import { ActivityIndicator, Animated, Easing, FlatList, Platform, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import Reanimated, { FadeInDown, interpolate, useAnimatedStyle, useSharedValue, withSpring, Extrapolation } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+import { BlurView } from 'expo-blur';
 import { useEnter } from '@/lib/motion';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
@@ -96,9 +99,13 @@ function DownloadCard({ m, w, h, onLoad, video }: { m: Message; w: number; h: nu
   );
 }
 
-function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, onRetry, onCallBack, onDouble, onReact }: {
+export type Rect = { x: number; y: number; w: number; h: number };
+const SWIPE = 56;
+
+function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, onRetry, onCallBack, onDouble, onReact, onReply, clone, hidden }: {
   m: Message; mine: boolean; quoted?: Message | null; read: boolean; receipts: boolean; highlight?: boolean;
-  onLong: (m: Message) => void; onOpen: (v: ViewerItem) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void; onDouble: (m: Message) => void; onReact: (m: Message, e: string) => void;
+  onLong: (m: Message, r: Rect | null) => void; onOpen: (v: ViewerItem) => void; onRetry: (m: Message) => void; onCallBack?: (k: 'audio' | 'video') => void; onDouble: (m: Message) => void; onReact: (m: Message, e: string) => void;
+  onReply?: (m: Message) => void; clone?: boolean; hidden?: boolean;
 }) {
   const { device } = useTheme();
   const walled = wallById(device.wallpaper).kind !== 'none';
@@ -107,6 +114,42 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   const lastTap = useRef(0);
   const single = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pop = useRef(new Animated.Value(1)).current;
+  const body = useRef<React.ComponentRef<typeof View>>(null);
+
+  // السحب لليمين = ردّ على الرسالة، مع تكّة لما يوصل الحد
+  const tx = useSharedValue(0);
+  const armed = useSharedValue(false);
+  const reply = useCallback(() => onReply?.(m), [onReply, m]);
+  const tick = useCallback(() => haptic.select(), []);
+  const swipeable = !clone && !!onReply && !m.pending && m.kind !== 'call' && m.kind !== 'system';
+  const pan = usePanGesture({
+    enabled: swipeable,
+    activeOffsetX: 14,
+    failOffsetY: [-12, 12],
+    onUpdate: (e) => {
+      'worklet';
+      const x = Math.max(0, e.translationX);
+      const v = x < SWIPE ? x : SWIPE + (x - SWIPE) * 0.25;
+      tx.set(v);
+      if (!armed.get() && v >= SWIPE) { armed.set(true); scheduleOnRN(tick); }
+      else if (armed.get() && v < SWIPE - 8) armed.set(false);
+    },
+    onDeactivate: () => {
+      'worklet';
+      if (armed.get()) scheduleOnRN(reply);
+    },
+    onFinalize: () => {
+      'worklet';
+      armed.set(false);
+      tx.set(withSpring(0, { damping: 22, stiffness: 320 }));
+    },
+  });
+  const moveStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tx.get() }] }));
+  const iconStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(tx.get(), [12, SWIPE], [0, 1], Extrapolation.CLAMP),
+    transform: [{ scale: interpolate(tx.get(), [12, SWIPE, SWIPE + 12], [0.5, 1, 1.12], Extrapolation.CLAMP) }],
+  }));
+
   if (m.kind === 'call') return <CallPill m={m} onCallBack={onCallBack} />;
   if (m.kind === 'system') return <SystemCard m={m} />;
 
@@ -185,10 +228,16 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   else if (bare) content = <T size={m.body.trim().length <= 2 ? 64 : 48} style={{ lineHeight: m.body.trim().length <= 2 ? 80 : 62 }}>{m.body.trim()}</T>;
   else content = <T size={fs} color={fg} selectable={Platform.OS === 'web'} style={{ lineHeight: Math.round(fs * 1.45) }}>{m.body}</T>;
 
-  return (
-    <View style={{ alignSelf: align, maxWidth: '82%', marginVertical: m.reactions && (m.reactions.coach || m.reactions.member) ? 4 : 1.5 }}>
-      <Animated.View style={{ transform: [{ scale: pop }], borderRadius: 22, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>
-        <Pressable onPress={() => press(open)} onLongPress={() => !m.pending && onLong(m)} delayLongPress={280}
+  const longPress = () => {
+    if (m.pending) return;
+    const node = body.current;
+    if (!node?.measureInWindow) { onLong(m, null); return; }
+    node.measureInWindow((x, y, w, h) => onLong(m, w ? { x, y, w, h } : null));
+  };
+
+  const bubble = (
+      <Animated.View ref={body} collapsable={false} style={{ transform: [{ scale: pop }], borderRadius: 22, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>
+        <Pressable disabled={clone} onPress={() => press(open)} onLongPress={longPress} delayLongPress={280}
           style={[{ backgroundColor: media || bare ? 'transparent' : bg, borderRadius: 20, paddingHorizontal: media || bare ? 0 : 12, paddingTop: media || bare ? 0 : 7, paddingBottom: media || bare ? 0 : 6, opacity: m.pending ? 0.75 : 1 }, media || bare ? null : corner]}>
           {quoted ? (
             <View style={{ flexDirection: 'row', gap: 8, backgroundColor: mine ? 'rgba(255,255,255,0.16)' : colors.accentSoft, borderRadius: 10, padding: 7, marginBottom: 6, marginTop: media ? 0 : 2 }}>
@@ -203,6 +252,19 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
           {bare ? <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', backgroundColor: 'rgba(0,0,0,0.38)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1, marginTop: 2 }}>{meta}</View> : media ? null : meta}
         </Pressable>
       </Animated.View>
+  );
+  if (clone) return <View pointerEvents="none">{bubble}</View>;
+
+  return (
+    <View style={{ alignSelf: align, maxWidth: '82%', marginVertical: m.reactions && (m.reactions.coach || m.reactions.member) ? 4 : 1.5, opacity: hidden ? 0 : 1 }}>
+      <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', left: 6, top: 0, bottom: 0, justifyContent: 'center' }, iconStyle]}>
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: walled ? 'rgba(0,0,0,0.35)' : colors.bubble, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="arrow-undo" size={16} color={walled ? '#fff' : colors.muted} />
+        </View>
+      </Reanimated.View>
+      <GestureDetector gesture={pan}>
+        <Reanimated.View style={moveStyle}>{bubble}</Reanimated.View>
+      </GestureDetector>
       <Reactions r={m.reactions} mine={mine} onPress={(e) => onReact(m, e)} />
       {m.failed ? (
         <Pressable onPress={() => onRetry(m)} style={{ alignSelf: mine ? 'flex-start' : 'flex-end', flexDirection: 'row', gap: 4, alignItems: 'center', paddingVertical: 4 }}>
@@ -233,41 +295,89 @@ function TypingDots({ bg }: { bg: string }) {
 }
 
 type Action = { label: string; icon: any; danger?: boolean; run: () => void };
+const noop = () => {};
 
-// قائمة الضغطة المطولة: شريط التفاعلات + الأوامر
-function MessageMenu({ m, mine, actions, reactions, current, onReact, onClose }: { m: Message; mine: boolean; actions: Action[]; reactions: string[]; current?: string; onReact: (e: string) => void; onClose: () => void }) {
-  useTheme();
+// قائمة الضغطة المطولة مثل آيمسج: الخلفية تتضبّب، والرسالة نفسها ترتفع من مكانها،
+// فوقها شريط التفاعلات وتحتها الأوامر. إذا الرسالة قريبة من الحافة تنزاح حتى يبين كلشي.
+const BAR_H = 52, GAP = 10, ROW_H = 47;
+function MessageMenu({ m, mine, rect, clone, actions, reactions, current, onReact, onClose }: { m: Message; mine: boolean; rect: Rect | null; clone: React.ReactNode; actions: Action[]; reactions: string[]; current?: string; onReact: (e: string) => void; onClose: () => void }) {
+  const { scheme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
   const a = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.spring(a, { toValue: 1, useNativeDriver: true, damping: 18, stiffness: 260 }).start(); }, [a]);
+  const closing = useRef(false);
+  useEffect(() => { Animated.spring(a, { toValue: 1, useNativeDriver: true, damping: 20, stiffness: 280, mass: 0.8 }).start(); }, [a]);
+  const close = (after?: () => void) => {
+    if (closing.current) return;
+    closing.current = true;
+    Animated.timing(a, { toValue: 0, duration: 170, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(() => { onClose(); if (after) setTimeout(after, 30); });
+  };
+
+  // مكان الرسالة: نفس مكانها بالمحادثة، وإذا ما يكفي فوق أو جوّا ننقلها لأقرب مكان يكفي
+  const menuH = actions.length * ROW_H;
+  const r = rect || { x: mine ? 14 : W * 0.18, y: H * 0.35, w: W * 0.68, h: 60 };
+  const minTop = insets.top + 12 + BAR_H + GAP;
+  const room = H - insets.bottom - 12 - menuH - GAP - minTop;
+  const h = Math.min(r.h, Math.max(80, room));
+  const maxTop = H - insets.bottom - 12 - menuH - GAP - h;
+  const top = Math.max(minTop, Math.min(r.y, maxTop));
+  const dy = top - r.y;
+  const menuW = Math.min(250, W - 28);
+  // نثبّت القائمة والشريط على جهة الرسالة، وما يطلعون برا الشاشة
+  const side = (w: number) => {
+    const left = r.x + r.w / 2 < W / 2 ? r.x : r.x + r.w - w;
+    return Math.max(14, Math.min(W - 14 - w, left));
+  };
+  const barW = Math.min(W - 28, reactions.length * 42 + 16);
+
+  const lift = { transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }) }] };
+  const pop = (fromY: number) => ({ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [fromY, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] });
   const preview = m.kind === 'text' ? m.body : kindLabel(m);
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,10,14,0.55)', justifyContent: 'center', padding: 18 }} onPress={onClose}>
-        <Animated.View style={{ gap: 10, alignItems: mine ? 'flex-start' : 'flex-end', transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }], opacity: a }}>
-          <Glass fallback="card" interactive style={{ flexDirection: 'row', gap: 2, borderRadius: 30, paddingHorizontal: 8, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, direction: 'ltr' }}>
-            {reactions.map((e) => (
-              <Pressable key={e} onPress={() => { onClose(); onReact(e); }} accessibilityRole="button" accessibilityLabel={tr('تفاعل {0}', e)}
-                style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: current === e ? colors.accentSoft : 'transparent', transform: [{ scale: pressed ? 1.25 : 1 }] })}>
-                <T size={25}>{e}</T>
-              </Pressable>
-            ))}
-          </Glass>
-          <View style={{ maxWidth: '86%', backgroundColor: mine ? colors.accent : colors.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }}>
+    <Modal visible transparent animationType="none" onRequestClose={() => close()} statusBarTranslucent>
+      <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: a }}>
+        {Platform.OS === 'android'
+          ? <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+          : <BlurView intensity={scheme === 'dark' ? 50 : 40} tint={scheme === 'dark' ? 'dark' : 'light'} style={{ flex: 1 }}><View style={{ flex: 1, backgroundColor: scheme === 'dark' ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.08)' }} /></BlurView>}
+      </Animated.View>
+      <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} onPress={() => close()} accessibilityLabel={tr('إغلاق')} />
+
+      {/* الرسالة نفسها */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: r.y, left: r.x, width: r.w, height: h, overflow: 'hidden', borderRadius: 20, direction: 'ltr' }, lift]}>
+        {clone || (
+          <View style={{ backgroundColor: mine ? colors.accent : colors.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }}>
             <T size={15} color={mine ? '#fff' : colors.text} numberOfLines={6}>{preview}</T>
           </View>
-          <Glass fallback="card" style={{ width: 250, borderRadius: 18, overflow: 'hidden' }}>
-            {actions.map((x, i) => (
-              <Pressable key={x.label} onPress={() => { onClose(); setTimeout(x.run, 120); }} accessibilityRole="button"
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 13, backgroundColor: pressed ? colors.bg : 'transparent', borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line })}>
-                <T size={16} color={x.danger ? colors.danger : colors.text}>{x.label}</T>
-                {String(x.icon).startsWith('mci:')
-                  ? <MaterialCommunityIcons name={String(x.icon).slice(4) as any} size={20} color={x.danger ? colors.danger : colors.text} />
-                  : <Ionicons name={x.icon} size={20} color={x.danger ? colors.danger : colors.text} />}
-              </Pressable>
-            ))}
-          </Glass>
-        </Animated.View>
-      </Pressable>
+        )}
+      </Animated.View>
+
+      {/* شريط التفاعلات */}
+      <Animated.View style={[{ position: 'absolute', top: top - GAP - BAR_H, left: side(barW), width: barW }, pop(BAR_H / 2)]}>
+        <Glass fallback="blur" interactive style={{ flexDirection: 'row', justifyContent: 'center', gap: 2, borderRadius: 30, height: BAR_H, paddingHorizontal: 8, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 16, direction: 'ltr' }}>
+          {reactions.map((e) => (
+            <Pressable key={e} onPress={() => close(() => onReact(e))} accessibilityRole="button" accessibilityLabel={tr('تفاعل {0}', e)}
+              style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: current === e ? colors.accentSoft : 'transparent', transform: [{ scale: pressed ? 1.3 : 1 }] })}>
+              <T size={25}>{e}</T>
+            </Pressable>
+          ))}
+        </Glass>
+      </Animated.View>
+
+      {/* الأوامر */}
+      <Animated.View style={[{ position: 'absolute', top: top + h + GAP, left: side(menuW), width: menuW }, pop(-menuH / 3)]}>
+        <Glass fallback="blur" style={{ borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 18 }}>
+          {actions.map((x, i) => (
+            <Pressable key={x.label} onPress={() => close(x.run)} accessibilityRole="button"
+              style={({ pressed }) => ({ height: ROW_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: pressed ? colors.line : 'transparent', borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line })}>
+              <T size={16} color={x.danger ? colors.danger : colors.text}>{x.label}</T>
+              {String(x.icon).startsWith('mci:')
+                ? <MaterialCommunityIcons name={String(x.icon).slice(4) as any} size={20} color={x.danger ? colors.danger : colors.text} />
+                : <Ionicons name={x.icon} size={20} color={x.danger ? colors.danger : colors.text} />}
+            </Pressable>
+          ))}
+        </Glass>
+      </Animated.View>
     </Modal>
   );
 }
@@ -284,7 +394,8 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   const chat = useChat(mode, memberId);
   const { me } = useSession();
   const [replyTo, setReplyTo] = useState<Message | null>(null);
-  const [menu, setMenu] = useState<Message | null>(null);
+  const [menuAt, setMenuAt] = useState<{ m: Message; rect: Rect | null } | null>(null);
+  const menu = menuAt?.m ?? null;
   const [viewer, setViewer] = useState<ViewerItem | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -325,6 +436,10 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
     const t = setTimeout(() => { try { listRef.current?.scrollToIndex({ index: i, viewPosition: 0.5, animated: true }); } catch {} }, 120);
     return () => clearTimeout(t);
   }, [chat.highlight, data]);
+
+  const openMenu = useCallback((m: Message, rect: Rect | null) => { haptic.tap(); setMenuAt({ m, rect }); }, []);
+  const startReply = useCallback((m: Message) => { setEditing(null); setReplyTo(m); setTimeout(() => inputRef.current?.focus(), 60); }, []);
+  const listExtra = useMemo(() => ({ device, open: menuAt?.m.id }), [device, menuAt]);
 
   const react = useCallback((m: Message, e: string) => {
     haptic.tap();
@@ -372,7 +487,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         <FlatList
           ref={listRef}
           data={data}
-          extraData={device}
+          extraData={listExtra}
           inverted
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ paddingHorizontal: 10, paddingVertical: 10 }}
@@ -400,7 +515,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
                   </View>
                 ) : null}
                 <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt} receipts={chat.receipts} highlight={chat.highlight === item.id}
-                  onLong={(m) => { haptic.press(); setMenu(m); }} onOpen={setViewer} onRetry={chat.retry} onCallBack={onCallBack}
+                  onLong={openMenu} onOpen={setViewer} onRetry={chat.retry} onCallBack={onCallBack} onReply={startReply} hidden={menu?.id === item.id}
                   onDouble={(m) => react(m, quick)} onReact={(m, e) => { if (m.reactions?.[side] === e) react(m, e); }} />
               </Reanimated.View>
             );
@@ -424,7 +539,9 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
       <Composer inTabs={inTabs} mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
         editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)} inputRef={inputRef}
         extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />
-      {menu ? <MessageMenu m={menu} mine={mineOf(menu)} actions={actions} reactions={reactions} current={menu.reactions?.[side]} onReact={(e) => react(menu, e)} onClose={() => setMenu(null)} /> : null}
+      {menu ? <MessageMenu m={menu} mine={mineOf(menu)} rect={menuAt?.rect ?? null} actions={actions} reactions={reactions} current={menu.reactions?.[side]} onReact={(e) => react(menu, e)} onClose={() => setMenuAt(null)}
+        clone={menuAt?.rect ? <Bubble clone m={menu} mine={mineOf(menu)} quoted={menu.replyTo ? byId.get(menu.replyTo) : null} read={mineOf(menu) && chat.peerReadAt >= menu.createdAt} receipts={chat.receipts}
+          onLong={noop} onOpen={noop} onRetry={noop} onDouble={noop} onReact={noop} /> : null} /> : null}
       {viewer ? <MediaViewer item={viewer} canSave={canSave} onClose={() => setViewer(null)} /> : null}
     </KeyboardAvoidingView>
   );

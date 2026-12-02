@@ -258,7 +258,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   const topBar = editing ? (
     <Bar icon="pencil" title={tr('تعديل الرسالة')} body={editing.body} onClose={() => { onCancelEdit(); setEditText(null); }} />
   ) : replyTo ? (
-    <Bar icon="arrow-undo" title={tr('رد على {0}', replyTo.fromCoach ? tr('المدرب') : tr('المشترك'))} body={kindLabel(replyTo)} onClose={onCancelReply} />
+    <Bar icon="arrow-undo" title={replyTo.fromCoach === (mode === 'coach') ? tr('رد على رسالتك') : tr('رد على {0}', replyTo.fromCoach ? tr('المدرب') : tr('المشترك'))} body={kindLabel(replyTo)} onClose={onCancelReply} />
   ) : null;
 
   const glass = hasLiquidGlass();
