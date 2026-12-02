@@ -7,6 +7,7 @@ const schemaSql = sql1 + '\n' + sql2 + '\n' + sql3;
 
 // [الجدول، العمود، التعريف]
 export const COLUMNS = [
+  ['messages', 'client_id', 'TEXT'],
   ['users', 'privacy', `TEXT NOT NULL DEFAULT '{}'`],
   ['users', 'prefs', `TEXT NOT NULL DEFAULT '{}'`],
   ['users', 'last_seen_at', 'INTEGER'],
@@ -36,7 +37,10 @@ function hash(s) {
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
-const VERSION = hash(schemaSql + JSON.stringify(COLUMNS));
+const AFTER_COLUMNS = [
+  'CREATE INDEX IF NOT EXISTS idx_messages_client ON messages(member_id, client_id)'
+];
+const VERSION = hash(schemaSql + JSON.stringify(COLUMNS) + JSON.stringify(AFTER_COLUMNS));
 let ready = null;
 
 function statements(sql) {
@@ -69,6 +73,8 @@ async function apply(env) {
   } catch {}
   await env.DB.batch(statements(schemaSql).map((s) => env.DB.prepare(s)));
   await addColumns(env);
+  // فهارس على أعمدة انضافت لاحقاً (لازم بعد إضافة العمود)
+  for (const q of AFTER_COLUMNS) await env.DB.prepare(q).run();
   await env.DB.prepare(`INSERT INTO settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(VERSION).run();
 }
 

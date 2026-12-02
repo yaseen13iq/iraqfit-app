@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { api, clearToken, loadToken, saveToken, setUnauthorizedHandler, setBannedHandler, type Me, type AppConfig } from './api';
 import { realtime } from './realtime';
 import { registerPush, unregisterPush } from './push';
+import { cacheClear, cacheGet, cacheSet } from './cache';
 
 type Ctx = {
   ready: boolean;
@@ -44,6 +45,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { setBannedHandler(() => { refresh(); refreshConfig(); }); }, [refresh, refreshConfig]);
 
   const afterLogin = useCallback(async (token: string, user: Me) => {
+    cacheClear();
     await saveToken(token);
     setMe(user);
     realtime.start();
@@ -56,14 +58,35 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try { await api('/auth/logout', { method: 'POST', body: { pushToken } }); } catch {}
     realtime.stop();
     await clearToken();
+    cacheClear();
     setMe(null);
   }, []);
 
+  // نحفظ الحساب والإعدادات محلياً بكل تحديث، حتى التطبيق يفتح بلحظة على آخر حالة
+  useEffect(() => { if (me && me.id) cacheSet('me', me); }, [me]);
+  useEffect(() => { if (config) cacheSet('config', config); }, [config]);
+
   useEffect(() => {
-    setUnauthorizedHandler(() => { realtime.stop(); clearToken(); setMe(null); });
+    setUnauthorizedHandler(() => { realtime.stop(); clearToken(); cacheClear(); setMe(null); });
     (async () => {
       const t = await loadToken();
-      const cfg = api<AppConfig>('/app/config').then(setConfig).catch(() => {});
+      const cachedMe = t ? cacheGet<Me>('me') : undefined;
+      const cachedCfg = cacheGet<AppConfig>('config');
+      if (t && cachedMe && cachedCfg && !cachedMe.ban) {
+        // فتح فوري من الذاكرة المحلية، والتحديث من الخادم يصير بالخلفية
+        setConfig(cachedCfg);
+        setMe(cachedMe);
+        setReady(true);
+        realtime.start();
+        registerPush().catch(() => {});
+        api<AppConfig>('/app/config').then(setConfig).catch(() => {});
+        try { setMe(await api<Me>('/me')); } catch (e: any) {
+          if (e.status === 401) { await clearToken(); cacheClear(); setMe(null); }
+          if (e.code === 'banned') { try { const c = await api<AppConfig>('/app/config'); setConfig(c); setMe((m) => (m ? { ...m, ban: c.ban } : m)); } catch {} }
+        }
+        return;
+      }
+      const cfg = api<AppConfig>('/app/config').then(setConfig).catch(() => { if (cachedCfg) setConfig(cachedCfg); });
       if (t) {
         try {
           setMe(await api<Me>('/me'));

@@ -290,6 +290,7 @@ async function msgOut(c, m) {
   }
   if (out.media && out.media.coverKey) out.media.coverUrl = await signMedia(c.env, origin(c), out.media.coverKey);
   if (m.reactions && m.reactions !== '{}') { try { out.reactions = JSON.parse(m.reactions); } catch {} }
+  if (m.client_id) out.clientId = m.client_id;
   if (m.deleted_at) { out.body = ''; out.deleted = true; delete out.mediaUrl; delete out.media; delete out.reactions; }
   return out;
 }
@@ -395,6 +396,12 @@ async function canMemberWrite(env, memberId) {
 const STICKERS = { great_job: 'أحسنت', beast: 'وحش!', keep_going: 'استمر', workout_time: 'يلا تمرين', champion: 'بطل', proud: 'فخور بيك', drink_water: 'اشرب مي', sleep_well: 'نام زين', done_today: 'تمرين اليوم تم', good_morning: 'صباح النشاط', no_excuses: 'بلا أعذار', protein: 'بروتين!', thanks_coach: 'شكراً كابتن', tired: 'تعبت بس كملت', new_pr: 'رقم جديد!', love_it: 'حبيت' };
 
 async function createMessage(c, memberId, sender, b, extra = {}) {
+  // إرسال آمن من التكرار: التطبيق يعيد إرسال الرسالة بعد رجوع الإنترنت بنفس clientId، فإذا وصلت قبل نرجّع نفسها
+  const clientId = typeof b.clientId === 'string' && /^[\w-]{6,64}$/.test(b.clientId) ? b.clientId : null;
+  if (clientId) {
+    const dup = await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND client_id = ?').bind(memberId, clientId).first();
+    if (dup) { const out = await msgOut(c, dup); out._preview = preview(dup.kind, dup.body); return { message: out, duplicate: true }; }
+  }
   const allowed = ['text', 'image', 'video', 'audio', 'file', 'location', ...(sender === COACH_ID ? ['exercise'] : []), ...(extra.internal ? ['checkin', 'survey', 'system'] : [])];
   // الملصق ينحفظ كرسالة نصية (نص الملصق) + معرّفه، حتى النسخ القديمة تعرضه كنص
   // ملصق من «ملصقاتي»: صورة يملكها المرسل (k/...) تنحفظ كرسالة صورة بعلامة ملصق
@@ -446,11 +453,11 @@ async function createMessage(c, memberId, sender, b, extra = {}) {
     replyTo = r ? r.id : null;
   }
   const t = extra.at || now();
-  const m = { id: newId(), member_id: memberId, sender_id: sender, kind, body, media_key: mediaKey, media_meta: meta, reply_to: replyTo, broadcast_id: extra.broadcastId || null, created_at: t, deleted_at: null };
+  const m = { id: newId(), member_id: memberId, sender_id: sender, kind, body, media_key: mediaKey, media_meta: meta, reply_to: replyTo, broadcast_id: extra.broadcastId || null, created_at: t, deleted_at: null, client_id: clientId };
   const pv = extra.stickerMedia ? 'ملصق' : preview(kind, body);
   await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO messages (id, member_id, sender_id, kind, body, media_key, media_meta, reply_to, broadcast_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(m.id, memberId, sender, kind, body, mediaKey, meta, replyTo, m.broadcast_id, t),
+    c.env.DB.prepare('INSERT INTO messages (id, member_id, sender_id, kind, body, media_key, media_meta, reply_to, broadcast_id, created_at, client_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(m.id, memberId, sender, kind, body, mediaKey, meta, replyTo, m.broadcast_id, t, clientId),
     c.env.DB.prepare(`INSERT INTO conversations (member_id, last_message_at, last_preview, last_sender) VALUES (?, ?, ?, ?)
       ON CONFLICT(member_id) DO UPDATE SET last_message_at = excluded.last_message_at, last_preview = excluded.last_preview, last_sender = excluded.last_sender`).bind(memberId, t, pv, sender),
     sender === COACH_ID
@@ -490,7 +497,7 @@ app.post('/messages', auth('member'), async (c) => {
   if (!(await rateLimit(c.env, `msg:${u.id}`, 120, 3600000))) return err(c, 429, 'rate_limited', 'أرسلت رسائل كثيرة، انتظر قليلاً');
   const r = await createMessage(c, u.id, u.id, await c.req.json().catch(() => ({})));
   if (r.error) return err(c, ...r.error);
-  c.executionCtx.waitUntil(notifyMessage(c.env, r.message, u.name).then(() => afterMemberMessage(c, u)));
+  if (!r.duplicate) c.executionCtx.waitUntil(notifyMessage(c.env, r.message, u.name).then(() => afterMemberMessage(c, u)));
   delete r.message._preview;
   return c.json(r.message, 201);
 });
@@ -977,7 +984,7 @@ coach.post('/members/:id/messages', async (c) => {
   if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
   const r = await createMessage(c, m.id, COACH_ID, await c.req.json().catch(() => ({})));
   if (r.error) return err(c, ...r.error);
-  c.executionCtx.waitUntil(notifyMessage(c.env, r.message, m.name));
+  if (!r.duplicate) c.executionCtx.waitUntil(notifyMessage(c.env, r.message, m.name));
   delete r.message._preview;
   return c.json(r.message, 201);
 });

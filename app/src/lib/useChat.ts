@@ -6,9 +6,16 @@ import { localThumb } from './media';
 import { releaseLocal } from './cleanup';
 import { myStickerById } from './stickers';
 import { realtime } from './realtime';
+import { cacheGet, cacheSet } from './cache';
 
 type Mode = 'member' | 'coach';
-export type Outgoing = { kind: Message['kind']; body?: string; uri?: string; contentType?: string; name?: string; duration?: number; width?: number; height?: number; replyTo?: string | null; lat?: number; lng?: number; label?: string; exerciseId?: string };
+export type Outgoing = { clientId?: string; kind: Message['kind']; body?: string; uri?: string; contentType?: string; name?: string; duration?: number; width?: number; height?: number; replyTo?: string | null; lat?: number; lng?: number; label?: string; exerciseId?: string };
+
+type Snap = { messages: Message[]; hasMore: boolean; peerReadAt: number; pinnedId: string | null; receipts: boolean };
+type Queued = { tempId: string; o: Outgoing; temp: Message };
+// الرسائل اللي تقدر تنتظر رجوع الإنترنت وتنرسل لحالها (النص والملصقات)
+const queueable = (o: Outgoing) => o.kind === 'text' || o.kind === 'sticker';
+const transient = (e: any) => e && (e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504);
 
 export function useChat(mode: Mode, memberId: string) {
   const base = mode === 'member' ? '' : `/coach/members/${memberId}`;
@@ -17,14 +24,21 @@ export function useChat(mode: Mode, memberId: string) {
   const uploadPath = mode === 'member' ? '/media' : `${base}/media`;
   const readPath = mode === 'member' ? '/messages/read' : `${base}/read`;
 
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(true);
+  // آخر نسخة محفوظة على الجهاز: المحادثة تبين فوراً حتى بدون إنترنت، والرسائل اللي ما انرسلت تبقى بالانتظار
+  const snapKey = 'chat:' + listPath, outKey = 'outbox:' + listPath;
+  const [init] = useState(() => {
+    const snap = cacheGet<Snap>(snapKey);
+    const out = cacheGet<Queued[]>(outKey) || [];
+    return { snap, out };
+  });
+  const [messages, setMessages] = useState<Message[]>(() => [...(init.snap?.messages || []), ...init.out.map((q) => q.temp)]);
+  const [loading, setLoading] = useState(!init.snap);
   const [error, setError] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [peerReadAt, setPeerReadAt] = useState(0);
-  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(init.snap?.hasMore || false);
+  const [peerReadAt, setPeerReadAt] = useState(init.snap?.peerReadAt || 0);
+  const [pinnedId, setPinnedId] = useState<string | null>(init.snap?.pinnedId || null);
   const [typing, setTyping] = useState(false);
-  const [receipts, setReceipts] = useState(true);
+  const [receipts, setReceipts] = useState(init.snap?.receipts !== false);
   // عند فتح رسالة من البحث: نعرض نافذة حولها ونحدد الرسالة
   const [detached, setDetached] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -45,7 +59,8 @@ export function useChat(mode: Mode, memberId: string) {
     try {
       const r = await api<any>(listPath);
       setError(null);
-      setMessages(r.messages);
+      // نخلي الرسائل اللي بعدها بالانتظار ظاهرة فوق اللي جت من الخادم
+      setMessages((prev) => [...r.messages, ...prev.filter((m) => m.pending && m.id.startsWith('tmp-') && !r.messages.some((x: Message) => x.clientId === m.id))]);
       setHasMore(r.hasMore);
       setPeerReadAt(mode === 'member' ? r.coachReadAt : r.memberReadAt);
       setPinnedId(r.pinnedId);
@@ -65,6 +80,13 @@ export function useChat(mode: Mode, memberId: string) {
     setMessages((prev) => [...r.messages, ...prev]);
     setHasMore(r.hasMore);
   }, [hasMore, messages, listPath]);
+
+  // نحفظ آخر 150 رسالة على الجهاز بعد كل تغيير
+  useEffect(() => {
+    if (detached || loading) return;
+    const done = messages.filter((m) => !m.pending && !m.failed && !m.id.startsWith('tmp-'));
+    cacheSet<Snap>(snapKey, { messages: done.slice(-150), hasMore: hasMore || done.length > 150, peerReadAt, pinnedId, receipts });
+  }, [messages, detached, loading, hasMore, peerReadAt, pinnedId, receipts, snapKey]);
 
   // التحميل الأول (بعد الرسم، والتحميل من جديد إذا تغيّرت المحادثة)
   useEffect(() => { let alive = true; Promise.resolve().then(() => { if (alive) load(); }); return () => { alive = false; }; }, [load]);
@@ -90,8 +112,6 @@ export function useChat(mode: Mode, memberId: string) {
     }
   }), [memberId, mode, upsert, markRead]);
 
-  // إعادة التحميل بعد رجوع الاتصال حتى ما تضيع رسائل
-  useEffect(() => realtime.onStatus((c) => { if (c) load(); }), [load]);
 
   const notifyTyping = useCallback(() => {
     const t = Date.now();
@@ -100,8 +120,17 @@ export function useChat(mode: Mode, memberId: string) {
     realtime.send(mode === 'member' ? { type: 'typing' } : { type: 'typing', memberId });
   }, [mode, memberId]);
 
+  const enqueue = useCallback((q: Queued) => {
+    const cur = cacheGet<Queued[]>(outKey) || [];
+    if (!cur.some((x) => x.tempId === q.tempId)) cacheSet(outKey, [...cur, q]);
+  }, [outKey]);
+  const dequeue = useCallback((id: string) => {
+    const cur = cacheGet<Queued[]>(outKey) || [];
+    if (cur.some((x) => x.tempId === id)) cacheSet(outKey, cur.filter((x) => x.tempId !== id));
+  }, [outKey]);
+
   const send = useCallback(async (o: Outgoing) => {
-    const tempId = 'tmp-' + Date.now() + Math.random().toString(36).slice(2, 6);
+    const tempId = o.clientId || 'tmp-' + Date.now() + Math.random().toString(36).slice(2, 8);
     if (o.kind === 'location' || o.kind === 'exercise') {
       const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, lat: o.lat, lng: o.lng, label: o.label, exerciseId: o.exerciseId, replyTo: o.replyTo } });
       upsert(saved);
@@ -129,17 +158,39 @@ export function useChat(mode: Mode, memberId: string) {
         mediaKey = (await uploadFile(uploadPath, uri, type, o.name)).key;
         if (uri !== o.uri) releaseLocal(o.uri);
       }
-      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, body: o.body, mediaKey, coverKey, duration: o.duration, width: o.width, height: o.height, replyTo: o.replyTo } });
+      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, body: o.body, mediaKey, coverKey, duration: o.duration, width: o.width, height: o.height, replyTo: o.replyTo, clientId: tempId } });
       setMessages((prev) => {
         const withoutTemp = prev.filter((m) => m.id !== tempId && m.id !== saved.id);
         return [...withoutTemp, saved].sort((a, b) => a.createdAt - b.createdAt);
       });
+      dequeue(tempId);
       return saved;
     } catch (e: any) {
+      // بدون إنترنت: النص والملصق ينتظرون وينرسلون لحالهم أول ما يرجع الاتصال
+      if (transient(e) && queueable(o)) { enqueue({ tempId, o: { ...o, clientId: tempId }, temp }); return temp; }
+      dequeue(tempId);
       setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...m, pending: false, failed: true } : m)));
       throw e;
     }
-  }, [memberId, mode, sendPath, uploadPath, upsert]);
+  }, [memberId, mode, sendPath, uploadPath, upsert, enqueue, dequeue]);
+
+  // إرسال المنتظر بالترتيب (بنفس clientId، فالخادم ما يكرر إذا وصلت قبل)
+  const flushing = useRef(false);
+  const flush = useCallback(async () => {
+    if (flushing.current) return;
+    flushing.current = true;
+    try {
+      for (const q of cacheGet<Queued[]>(outKey) || []) {
+        try { await send(q.o); } catch { /* فشلت نهائياً: تبقى بعلامة «لم تُرسل» */ }
+        if ((cacheGet<Queued[]>(outKey) || []).some((x) => x.tempId === q.tempId)) break; // ما زال بدون إنترنت
+      }
+    } finally { flushing.current = false; }
+  }, [outKey, send]);
+
+  // إعادة التحميل بعد رجوع الاتصال حتى ما تضيع رسائل، وإرسال اللي كان بالانتظار
+  useEffect(() => realtime.onStatus((c) => { if (c) { load(); flush(); } }), [load, flush]);
+  // أول ما تنفتح المحادثة نحاول نرسل المنتظر
+  useEffect(() => { const t = setTimeout(flush, 800); return () => clearTimeout(t); }, [flush]);
 
   const retry = useCallback(async (m: Message) => {
     setMessages((prev) => prev.filter((x) => x.id !== m.id));
