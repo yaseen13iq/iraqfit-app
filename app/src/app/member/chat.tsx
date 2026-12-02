@@ -5,6 +5,7 @@ import { usePresence, presenceText } from '@/lib/presence';
 import { memberCall, memberCallConfirm } from '@/lib/startCall';
 import { CallChoiceSheet } from '@/components/CallChoiceSheet';
 import { Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-screens/experimental';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ChatView, ChatHeader } from '@/components/chat';
@@ -30,8 +31,9 @@ export default function MemberChat() {
   const st = me.subscription?.state;
   const canWrite = st === 'active';
   return (
-    <>
+    <SafeAreaView edges={{ bottom: true }} style={{ flex: 1, backgroundColor: colors.bg }}>
     <ChatView
+      inTabs
       mode="member"
       memberId={me.id}
       pinnedLabel={tr('مثبّت من المدرب')}
@@ -56,6 +58,6 @@ export default function MemberChat() {
     <RequestCallSheet visible={request} onClose={() => setRequest(false)} />
     <CallChoiceSheet visible={choice} canCall={me.permissions?.canCall !== false && calls.on} canSchedule={appts.on} coachName={me.coach?.name || tr('المدرب')} onClose={() => setChoice(false)}
       onCall={(k) => memberCall(k)} onSchedule={() => allow(appts) && setRequest(true)} />
-    </>
+    </SafeAreaView>
   );
 }

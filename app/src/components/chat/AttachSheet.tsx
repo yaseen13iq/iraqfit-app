@@ -8,11 +8,11 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library/legacy';
-import * as Haptics from 'expo-haptics';
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 export type PickedMedia = { uri: string; type: 'image' | 'video'; mimeType?: string; width?: number; height?: number; duration?: number; size?: number; name?: string };
 type Tab = 'gallery' | 'file' | 'location' | 'exercise';
@@ -57,7 +57,7 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
   }, [visible, load, slide]);
 
   const toggle = (a: MediaLibrary.Asset) => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     setSelected((s) => (s.includes(a.id) ? s.filter((x) => x !== a.id) : s.length >= 10 ? s : [...s, a.id]));
   };
 

@@ -4,13 +4,13 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button } from '@/components/ui';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, refreshForum, useForum, forumLogout } from '@/lib/forum';
 import { notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 export default function ForumRules() {
   useTheme();
@@ -20,7 +20,7 @@ export default function ForumRules() {
   const rules = config?.rules || [];
   const accept = async () => {
     setBusy(true);
-    try { await fapi('/rules', { method: 'POST' }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); await refreshForum(); router.back(); }
+    try { await fapi('/rules', { method: 'POST' }); haptic.success(); await refreshForum(); router.back(); }
     catch (e: any) { notice(tr('حدث خطأ'), e.message); } finally { setBusy(false); }
   };
   return (

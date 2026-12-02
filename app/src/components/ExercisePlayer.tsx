@@ -4,12 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from './ui';
 import { fmtDuration } from '@/lib/theme';
 import { Scrubber, useVideoClock } from './chat/MediaViewer';
 import { tr } from '@/lib/i18n';
 import { useTheme } from '@/lib/appearance';
+import { haptic } from '@/lib/haptics';
 
 const SPEEDS = [1, 0.5, 0.25];
 
@@ -49,9 +49,9 @@ export function ExercisePlayer({ url, width, poster }: { url: string; width: num
   const skip = (d: number) => { player.seekBy(d); kick(); };
   const cycleSpeed = () => {
     const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
-    setSpeed(n); player.playbackRate = n; Haptics.selectionAsync().catch(() => {}); kick();
+    setSpeed(n); player.playbackRate = n; haptic.select(); kick();
   };
-  const toggleLoop = () => { const n = !loop; setLoop(n); player.loop = n; Haptics.selectionAsync().catch(() => {}); kick(); };
+  const toggleLoop = () => { const n = !loop; setLoop(n); player.loop = n; haptic.select(); kick(); };
   const fullscreen = () => { view.current?.enterFullscreen().catch(() => {}); };
 
   return (

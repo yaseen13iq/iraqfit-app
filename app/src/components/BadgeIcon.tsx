@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { SlideInDown } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { Modal } from './Modal';
 import { T } from './ui';
 import { colors } from '@/lib/theme';
@@ -12,6 +11,7 @@ import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import type { Badge } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 export const BADGE_INFO: Record<string, { label: string; color: string; desc: string }> = {
   founder: { label: 'المؤسس والمالك', color: '#0B0C0E', desc: 'المؤسس والمالك الرسمي لمنصة عراق فيت' },
@@ -69,7 +69,6 @@ export function NameBadge({ badges, size = 16, max = 3 }: { badges?: Badge[] | n
   if (!list.length) return null;
   const shown = list.slice(0, max);
   const onPress = () => {
-    Haptics.selectionAsync().catch(() => {});
     if (list.length === 1 && list[0].type === 'founder') return router.push('/founder');
     setOpen(true);
   };
@@ -92,7 +91,7 @@ export function BadgesSheet({ badges, onClose }: { badges: Badge[]; onClose: () 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
-      <Animated.View entering={SlideInDown.springify().damping(20)} style={{ backgroundColor: colors.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 18, paddingBottom: insets.bottom + 18, gap: 4 }}>
+      <Animated.View entering={SlideInDown.duration(240)} style={{ backgroundColor: colors.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 10, paddingHorizontal: 18, paddingBottom: insets.bottom + 18, gap: 4 }}>
         <View style={{ alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: colors.handle, marginBottom: 10 }} />
         <T w="bold" size={18} style={{ marginBottom: 6 }}>{tr('الشارات')}</T>
         {badges.map((b, i) => {

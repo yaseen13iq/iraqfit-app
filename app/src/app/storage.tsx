@@ -5,13 +5,13 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { T, Card, Button } from '@/components/ui';
 import { colors, chev, fmtSize } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { confirm } from '@/lib/confirm';
 import { cacheUsage, clearCache, storageSupported, type Cat, type Usage } from '@/lib/storage';
+import { haptic } from '@/lib/haptics';
 
 const CATS: { k: Cat; label: string; color: string; icon: any }[] = [
   { k: 'images', label: 'الصور', color: '#3B82F6', icon: 'image' },
@@ -60,7 +60,7 @@ export default function StorageScreen() {
   const clear = async () => {
     if (!(await confirm(tr('مسح الكاش؟'), tr('ستُمسح الملفات المؤقتة من هذا الجهاز فقط. تبقى الصور والفيديوهات في المحادثة، وتُنزَّل مجدداً عند فتحها.'), tr('مسح'), true))) return;
     setBusy(true);
-    try { await clearCache([...sel]); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } finally { setBusy(false); load(); }
+    try { await clearCache([...sel]); haptic.success(); } finally { setBusy(false); load(); }
   };
 
   return (
@@ -83,7 +83,7 @@ export default function StorageScreen() {
                 {CATS.map((c, i) => {
                   const on = sel.has(c.k);
                   return (
-                    <Pressable key={c.k} onPress={() => { const n = new Set(sel); if (on) n.delete(c.k); else n.add(c.k); setSel(n); Haptics.selectionAsync().catch(() => {}); }}
+                    <Pressable key={c.k} onPress={() => { const n = new Set(sel); if (on) n.delete(c.k); else n.add(c.k); setSel(n); haptic.select(); }}
                       accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={tr(c.label)}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line }}>
                       <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? c.color : colors.chevron} />

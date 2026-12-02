@@ -5,7 +5,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import * as Haptics from 'expo-haptics';
 import { NameBadge } from '@/components/BadgeIcon';
 import { GenderSheet } from '@/components/GenderSheet';
 import { newer } from '@/components/UpdateGate';
@@ -19,7 +18,7 @@ import { notice } from '@/lib/confirm';
 import { colors, radius, arNum, fmtDate, fmtDay, fmtRelative, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, weekdaysLetter } from '@/lib/i18n';
-import { useTabBarSpace } from '@/components/TabBar';
+import { haptic } from '@/lib/haptics';
 
 type Today = {
   today: string; weekday: number; plan: DayPlan | null; hasPlan: boolean; done: boolean;
@@ -40,7 +39,6 @@ function Quick({ icon, label, onPress }: { icon: any; label: string; onPress: ()
 }
 
 export default function MemberHome() {
-  const tabSpace = useTabBarSpace();
   useTheme();
   const { me, refresh } = useSession();
   const insets = useSafeAreaInsets();
@@ -74,13 +72,13 @@ export default function MemberHome() {
     setBusy(true);
     try {
       await api('/workouts', { method: 'POST', body: {} });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       await loadToday();
     } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30 + tabSpace, gap: 14 }}
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([refresh(), loadToday()]); setRefreshing(false); }} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View>
@@ -225,7 +223,7 @@ export default function MemberHome() {
         </Pressable>
       ) : null}
 
-      <Pressable onPress={() => router.push('/member/files')} accessibilityRole="button">
+      <Pressable onPress={() => router.push('/files')} accessibilityRole="button">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: colors.bubble, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="folder-open-outline" size={22} color={colors.text} />

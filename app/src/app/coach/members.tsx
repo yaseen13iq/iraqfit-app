@@ -10,7 +10,6 @@ import { api, type InboxItem } from '@/lib/api';
 import { colors, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { useTabBarSpace } from '@/components/TabBar';
 
 type F = 'all' | 'active' | 'expiring' | 'expired' | 'paused';
 
@@ -25,7 +24,6 @@ function subLine(i: InboxItem) {
 }
 
 export default function Members() {
-  const tabSpace = useTabBarSpace();
   useTheme();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<InboxItem[] | null>(null);
@@ -61,7 +59,7 @@ export default function Members() {
   }, [items, f, q]);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 30 + tabSpace, gap: 14 }} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <View style={{ paddingHorizontal: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <View>

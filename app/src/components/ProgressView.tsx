@@ -15,7 +15,6 @@ import { colors, arNum, fmtDate, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
 import { tr, months } from '@/lib/i18n';
-import { useTabBarSpace } from '@/components/TabBar';
 
 const DAY = 86400000;
 const n1 = (v?: number | null) => (v === null || v === undefined ? '—' : arNum(String(Math.round(v * 10) / 10)).replace('.', '.'));
@@ -91,7 +90,6 @@ function periodKey(t: number, mode: 'week' | 'month') {
 
 
 export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: string; top?: number; header?: React.ReactNode; coach?: boolean }) {
-  const tabSpace = useTabBarSpace();
   useTheme();
   const { width } = useWindowDimensions();
   const base = coach ? `/coach/members/${memberId}` : '';
@@ -144,7 +142,7 @@ export function ProgressView({ memberId, top = 0, header, coach }: { memberId?: 
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40 + (coach ? 0 : tabSpace), gap: 14 }}
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       {header}
       {!data ? (error ? <Empty title={tr('تعذّر تحميل التقدّم')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (

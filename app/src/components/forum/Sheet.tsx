@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button, inputStyle } from '../ui';
 import { Modal } from '../Modal';
 import { colors } from '@/lib/theme';
@@ -11,6 +10,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, useForum } from '@/lib/forum';
 import { notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 export type SheetItem = { label: string; icon: any; danger?: boolean; onPress: () => void };
 
@@ -59,7 +59,7 @@ export function ReportSheet({ target, onClose }: { target: { type: string; id: s
     setBusy(true);
     try {
       await fapi('/reports', { method: 'POST', body: { targetType: target.type, targetId: target.id, reason, note } });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       close();
       notice(tr('شكراً على البلاغ'), tr('سيراجعه فريق عراق فيت بأسرع وقت. لن تظهر هويتك لصاحب المحتوى.'));
     } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }

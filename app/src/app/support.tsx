@@ -8,7 +8,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
-import * as Haptics from 'expo-haptics';
 import { T, Avatar, Button, inputStyle } from '@/components/ui';
 import { BadgeIcon } from '@/components/BadgeIcon';
 import { FeatureLocked } from '@/components/FeatureLocked';
@@ -22,6 +21,7 @@ import { notice } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
 import { visitorPushToken } from '@/lib/push';
 import { supportThread, supportStart, supportSend, supportUpload, supportPush, type SupportMsg, type SupportThread } from '@/lib/support';
+import { haptic } from '@/lib/haptics';
 
 const MAX_MB = 25;
 
@@ -122,7 +122,7 @@ export default function SupportScreen() {
     setMsgs((cur) => {
       const ids = new Set(cur.map((m) => m.id));
       const add = incoming.filter((m) => !ids.has(m.id));
-      if (add.some((m) => m.fromStaff)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      if (add.some((m) => m.fromStaff)) haptic.success();
       return add.length ? [...cur, ...add] : cur;
     });
   }, []);
@@ -162,7 +162,7 @@ export default function SupportScreen() {
     setText('');
     const temp: SupportMsg = { id: 'tmp' + Date.now(), fromStaff: false, kind: 'text', body, createdAt: Date.now(), pending: true };
     setMsgs((c) => [...c, temp]);
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     try {
       const m = await supportSend({ body });
       const auto = m.auto;
@@ -172,7 +172,7 @@ export default function SupportScreen() {
         const next = c.map((x) => (x.id === temp.id ? m : x));
         return auto && !next.some((x) => x.id === auto.id) ? [...next, auto] : next;
       });
-      if (auto) setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}), 500);
+      if (auto) setTimeout(() => haptic.success(), 500);
     } catch (e: any) {
       setMsgs((c) => c.map((x) => (x.id === temp.id ? { ...x, pending: false, failed: true } : x)));
       notice(tr('تعذّر الإرسال'), e.message);

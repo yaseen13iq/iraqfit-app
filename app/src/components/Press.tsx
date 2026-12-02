@@ -2,7 +2,7 @@
 import React from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import { haptic as feel } from '@/lib/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const SPRING = { damping: 18, stiffness: 420, mass: 0.6 };
@@ -18,9 +18,9 @@ export function Press({ style, scale = 0.96, haptic = 'light', onPressIn, onPres
       onPressIn={(e) => { s.set(withSpring(scale, SPRING)); onPressIn?.(e); }}
       onPressOut={(e) => { s.set(withSpring(1, SPRING)); onPressOut?.(e); }}
       onPress={(e) => {
-        if (haptic === 'light') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        else if (haptic === 'medium') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-        else if (haptic === 'select') Haptics.selectionAsync().catch(() => {});
+        if (haptic === 'light') feel.tap();
+        else if (haptic === 'medium') feel.press();
+        else if (haptic === 'select') feel.select();
         onPress?.(e);
       }}
       style={[style, a]}

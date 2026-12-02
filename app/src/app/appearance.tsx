@@ -4,7 +4,6 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Card } from '@/components/ui';
 import { colors, light, dark, chev, ACCENTS } from '@/lib/theme';
 import { Image } from 'expo-image';
@@ -12,6 +11,7 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { appIcons } from '@/lib/appIcons';
 import { useTheme, type ThemePref } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 // معاينة صغيرة لشكل المحادثة بكل وضع
 function Preview({ p, half }: { p: typeof light; half?: typeof light }) {
@@ -55,7 +55,7 @@ function SizeSlider({ value, onChange }: { value: number; onChange: (v: number) 
         <View style={{ position: 'absolute', left: 8, right: 8, height: 3, borderRadius: 2, backgroundColor: colors.track }} />
         <View style={{ position: 'absolute', left: 8, width: `${(idx / (SIZES.length - 1)) * 100}%`, maxWidth: '96%', height: 3, borderRadius: 2, backgroundColor: colors.accent }} />
         {SIZES.map((v, i) => (
-          <Pressable key={v} onPress={() => { Haptics.selectionAsync().catch(() => {}); onChange(v); }} accessibilityRole="adjustable" accessibilityLabel={tr('حجم الخط {0}', v)} hitSlop={8}
+          <Pressable key={v} onPress={() => { haptic.select(); onChange(v); }} accessibilityRole="adjustable" accessibilityLabel={tr('حجم الخط {0}', v)} hitSlop={8}
             style={{ width: 18, height: 36, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: i === idx ? 22 : 8, height: i === idx ? 22 : 8, borderRadius: 11, backgroundColor: i <= idx ? colors.accent : colors.track, borderWidth: i === idx ? 3 : 0, borderColor: '#fff', shadowColor: '#000', shadowOpacity: i === idx ? 0.2 : 0, shadowRadius: 3 }} />
           </Pressable>
@@ -87,7 +87,7 @@ export default function AppearanceScreen() {
             {OPTIONS().map(([k, label, sub]) => {
               const on = pref === k;
               return (
-                <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(() => {}); setPref(k); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
+                <Pressable key={k} onPress={() => { haptic.select(); setPref(k); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}
                   style={{ flex: 1, gap: 8, alignItems: 'center' }}>
                   <View style={{ width: '100%', borderRadius: 17, padding: 2, borderWidth: 2, borderColor: on ? colors.accent : 'transparent' }}>
                     <Preview p={k === 'dark' ? dark : light} half={k === 'system' ? dark : undefined} />
@@ -114,7 +114,7 @@ export default function AppearanceScreen() {
             {Object.entries(ACCENTS).map(([k, a]) => {
               const on = accent === k;
               return (
-                <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(() => {}); setAccent(k); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={tr(a.name)}
+                <Pressable key={k} onPress={() => { haptic.select(); setAccent(k); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={tr(a.name)}
                   style={{ width: 44, height: 44, borderRadius: 22, borderWidth: on ? 3 : 0, borderColor: scheme === 'dark' ? a.dark : a.light, padding: 3 }}>
                   <View style={{ flex: 1, borderRadius: 20, backgroundColor: scheme === 'dark' ? a.dark : a.light, alignItems: 'center', justifyContent: 'center' }}>
                     {on ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
@@ -144,7 +144,7 @@ export default function AppearanceScreen() {
               {ICON_LIST.map((ic) => {
                 const on = (device.appIcon ?? null) === ic.name;
                 return (
-                  <Pressable key={ic.label} onPress={async () => { Haptics.selectionAsync().catch(() => {}); if (await icons.set(ic.name)) setDevice({ appIcon: ic.name }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={tr(ic.label)}
+                  <Pressable key={ic.label} onPress={async () => { haptic.select(); if (await icons.set(ic.name)) setDevice({ appIcon: ic.name }); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={tr(ic.label)}
                     style={{ alignItems: 'center', gap: 6, width: 68 }}>
                     <View style={{ borderRadius: 18, padding: 2, borderWidth: 2, borderColor: on ? colors.accent : 'transparent' }}>
                       <Image source={ic.file} style={{ width: 58, height: 58, borderRadius: 14 }} />

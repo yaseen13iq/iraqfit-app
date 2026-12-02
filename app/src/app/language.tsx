@@ -4,11 +4,11 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Card } from '@/components/ui';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { LANGS, tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 export default function LanguageScreen() {
   const insets = useSafeAreaInsets();
@@ -27,7 +27,7 @@ export default function LanguageScreen() {
           {LANGS.map((l, i) => {
             const on = lang === l.code;
             return (
-              <Pressable key={l.code} onPress={() => { Haptics.selectionAsync().catch(() => {}); setLang(l.code); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l.native}
+              <Pressable key={l.code} onPress={() => { haptic.select(); setLang(l.code); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={l.native}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, opacity: pressed ? 0.6 : 1, borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line })}>
                 <View style={{ flex: 1 }}>
                   <T w="semibold" size={16} style={{ writingDirection: l.code === 'en' ? 'ltr' : 'rtl' }}>{l.native}</T>

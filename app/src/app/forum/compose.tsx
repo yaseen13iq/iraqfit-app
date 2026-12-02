@@ -6,7 +6,6 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar, FName } from '@/components/forum/FAvatar';
@@ -15,6 +14,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, forumUpload, useForum } from '@/lib/forum';
 import { notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 type Pick = { uri: string; type: 'image' | 'video'; mime: string; width?: number; height?: number; duration?: number };
 
@@ -45,7 +45,7 @@ export default function Compose() {
       }
       setProgress(tr('جارٍ النشر...'));
       await fapi('/posts', { method: 'POST', body: { body: body.trim(), media: up, commentsLocked: locked } });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       router.back();
     } catch (e: any) { notice(tr('تعذّر النشر'), e.message); } finally { setBusy(false); setProgress(''); }
   };

@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import * as Haptics from 'expo-haptics';
 import { T, Card, Button, inputStyle } from '@/components/ui';
 import { api, uploadAvatar, uploadLarge, newUploadHandle, type Exercise, type UploadHandle } from '@/lib/api';
 import { videoThumb } from '@/lib/media';
@@ -15,6 +14,7 @@ import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtSize, arNum, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 function Pills({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   useTheme();
@@ -98,7 +98,7 @@ export default function ExerciseEditor() {
       if (h.cancelled) return;
       if (out && out.uploadId) { pendingRef.current = out.uploadId; setPendingUpload(out.uploadId); }
       else { setEx(out); setLocal(null); }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
     } catch (e: any) {
       if (e.code !== 'cancelled' && !h.cancelled) { notice(tr('تعذّر رفع الفيديو'), e.message); setLocal(null); }
     } finally { if (handle.current === h) { handle.current = null; setProgress(null); } }
@@ -109,7 +109,7 @@ export default function ExerciseEditor() {
     handle.current = null;
     setProgress(null);
     setLocal(null);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic.tap();
   };
   const removePending = () => {
     if (pendingRef.current) api(`/coach/uploads/${pendingRef.current}`, { method: 'DELETE' }).catch(() => {});

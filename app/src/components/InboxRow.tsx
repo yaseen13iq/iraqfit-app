@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { NameBadge } from '@/components/BadgeIcon';
 import { T, Avatar } from './ui';
 import { TagPill } from './TagPill';
@@ -12,6 +11,7 @@ import { colors, arNum, fmtRelative } from '@/lib/theme';
 import type { InboxItem } from '@/lib/api';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 const ACTION_W = 74;
 const OPEN = ACTION_W * 3;
@@ -42,7 +42,7 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
   const settle = (to: number) => {
     base.current = to;
     Animated.spring(x, { toValue: to, useNativeDriver: true, damping: 20, stiffness: 220 }).start();
-    if (to !== 0) { setOpenId(item.id); Haptics.selectionAsync().catch(() => {}); } else setOpenId((cur) => (cur === item.id ? null : cur));
+    if (to !== 0) { setOpenId(item.id); haptic.select(); } else setOpenId((cur) => (cur === item.id ? null : cur));
   };
   const pan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
@@ -66,7 +66,7 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
       </View>
       <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: item.pinned ? colors.pinnedBg : colors.bg }}>
         <Pressable onPress={() => (base.current !== 0 ? settle(0) : router.push({ pathname: '/c/chat/[id]', params: { id: item.id, name: item.name } }))}
-          onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); actions.peek(item); }} delayLongPress={320}
+          onLongPress={() => { haptic.press(); actions.peek(item); }} delayLongPress={320}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 11, backgroundColor: pressed ? colors.pressed : 'transparent' })}>
           <Avatar name={item.name} uri={item.avatarUrl} size={52} />
           <View style={{ flex: 1, gap: 1 }}>

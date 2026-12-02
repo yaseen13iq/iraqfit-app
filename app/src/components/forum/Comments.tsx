@@ -4,7 +4,6 @@ import { ActivityIndicator, FlatList, Platform, Pressable, TextInput, View } fro
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from '../ui';
 import { FAvatar, FName } from './FAvatar';
 import { openProfile } from './PostCard';
@@ -14,6 +13,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, useForum, type FComment } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts' | 'reels'; id: string; onCount?: (n: number) => void; header?: React.ReactElement; dark?: boolean }) {
   useTheme();
@@ -32,7 +32,7 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
     setBusy(true);
     try {
       const c = await fapi<FComment>(`/${type}/${id}/comments`, { method: 'POST', body: { body } });
-      setText(''); Haptics.selectionAsync().catch(() => {});
+      setText(''); haptic.select();
       setItems((x) => { const n = [...(x || []), c]; onCount?.(n.length); return n; });
     } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); } finally { setBusy(false); }
   };
@@ -56,7 +56,7 @@ export function CommentsList({ type, id, onCount, header, dark }: { type: 'posts
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         ListEmptyComponent={!items ? <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} /> : <T color={dark ? '#aaa' : colors.muted} style={{ textAlign: 'center', padding: 30 }}>{locked ? tr('التعليقات مغلقة') : tr('لا توجد تعليقات بعد، كن أول من يعلّق')}</T>}
         renderItem={({ item }) => (
-          <Pressable onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setMenu(item); }} delayLongPress={300}
+          <Pressable onLongPress={() => { haptic.press(); setMenu(item); }} delayLongPress={300}
             style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: item.priority ? (dark ? 'rgba(122,114,255,0.12)' : colors.accentSoft) : 'transparent' }}>
             <Pressable onPress={() => openProfile(item.author)}><FAvatar a={item.author} size={34} /></Pressable>
             <View style={{ flex: 1, gap: 2 }}>

@@ -14,7 +14,7 @@ import { tr } from '@/lib/i18n';
 import { fapi, useForum, type FStory } from '@/lib/forum';
 
 type A = FStory & { live: boolean; deleteAt: number };
-const day = (t: number) => new Date(t).toLocaleDateString('ar-IQ-u-nu-latn', { day: 'numeric', month: 'short' });
+const day = (t: number) => new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
 
 export default function Archive() {
   useTheme();

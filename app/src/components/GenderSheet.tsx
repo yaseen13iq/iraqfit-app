@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from './ui';
 import { Modal } from './Modal';
 import { api } from '@/lib/api';
@@ -11,6 +10,7 @@ import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { useSession } from '@/lib/session';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 export const GENDER_LABEL: Record<string, string> = { m: 'ذكر', f: 'أنثى', x: 'ما حددت' };
 
@@ -32,7 +32,7 @@ export function GenderSheet({ visible, onClose, first }: { visible: boolean; onC
   const [busy, setBusy] = useState(false);
   const pick = async (g: 'm' | 'f' | 'skip') => {
     setBusy(true);
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     try { await api('/me/profile', { method: 'PATCH', body: { gender: g } }); await refresh(); } catch {} finally { setBusy(false); onClose(); }
   };
   return (

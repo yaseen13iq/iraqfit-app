@@ -20,7 +20,7 @@ export async function logEvent(env, memberId, type, detail) {
 
 export function fmtWhen(t) {
   try {
-    return new Intl.DateTimeFormat('ar-IQ-u-nu-latn', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
   } catch {
     return new Date(t + 3 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
   }

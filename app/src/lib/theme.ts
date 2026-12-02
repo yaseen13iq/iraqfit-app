@@ -4,42 +4,43 @@ import { tr, months, weekdays, isRTL, setWhenFormatter } from './i18n';
 // هوية التطبيق: نفس هوية صفحة التطبيق app.iraqfit.com
 // فاتح وداكن. «colors» كائن واحد تتبدّل قيمه حسب الوضع (lib/appearance.tsx يبدّله ويعيد رسم الشاشات)
 export const light = {
-  bg: '#F5F5F7',
+  // ألوان آبل الرسمية للواجهات المجمّعة (Grouped): خلفية رمادية فاتحة، وبطاقات بيضاء
+  bg: '#F2F2F7',
   card: '#FFFFFF',
-  ink: '#111114', // سطح داكن دائماً (المكالمة، الفيديو، البطاقات الداكنة)
-  inkSoft: '#1E1E24',
-  inkLine: '#2A2A33',
-  night: '#111114', // خلفية داكنة جداً بكل الأوضاع
-  strong: '#111114', // التحديد والأزرار الأساسية (يقلب بالداكن)
+  ink: '#1C1C1E', // سطح داكن دائماً (المكالمة، الفيديو)
+  inkSoft: '#2C2C2E',
+  inkLine: '#3A3A3C',
+  night: '#000000',
+  strong: '#000000',
   onStrong: '#FFFFFF',
-  text: '#111114',
-  text2: '#3F3F46',
-  label: '#5F6068',
-  muted: '#6E6E76',
-  faint: '#8E8E96',
-  chevron: '#C4C4CC',
-  line: '#EDEDF2',
-  field: '#E8E8ED',
-  bubble: '#F0F0F4',
-  avatarBg: '#E4E4EA',
-  placeholder: '#8E8E96',
-  pressed: '#ECECF1',
-  barBg: '#F7F7FA',
-  pinnedBg: '#F3F3F8',
-  track: '#DCDCE3',
-  handle: '#D4D4DB',
-  sheetBg: '#F5F5F7',
+  text: '#000000',
+  text2: '#1C1C1E',
+  label: '#3C3C43',
+  muted: '#6C6C70',
+  faint: '#8E8E93',
+  chevron: '#C4C4C7',
+  line: '#E5E5EA',
+  field: '#EFEFF4',
+  bubble: '#E9E9EB',
+  avatarBg: '#E5E5EA',
+  placeholder: '#8E8E93',
+  pressed: '#E5E5EA',
+  barBg: '#F9F9F9',
+  pinnedBg: '#F2F2F7',
+  track: '#E5E5EA',
+  handle: '#C7C7CC',
+  sheetBg: '#F2F2F7',
   accent: '#4F46E5',
   accentSoft: '#EEF0FF',
-  success: '#1F9D55',
-  successSoft: '#EAF7EF',
+  success: '#248A3D',
+  successSoft: '#E8F6EC',
   online: '#34C759',
-  warn: '#B54708',
-  warnSoft: '#FEF0C7',
+  warn: '#C93400',
+  warnSoft: '#FFF1E0',
   noteBg: '#FFF8E6',
   noteText: '#5C3B0B',
-  danger: '#D92D20',
-  dangerSoft: '#FDECEC',
+  danger: '#FF3B30',
+  dangerSoft: '#FFEBEA',
   white: '#FFFFFF',
   // بطاقة البطل (الاشتراك، الجدول، التقدّم): بلون التطبيق بالفاتح، ونسخة غامقة منه بالداكن
   hero: '#4F46E5',
@@ -49,60 +50,58 @@ export const light = {
 };
 export type Palette = typeof light;
 export const dark: Palette = {
-  // داكن هادئ مائل للأزرق (مو أسود كامل) بطبقات واضحة: خلفية ← بطاقة ← حقل
-  bg: '#0C0D11',
-  card: '#17181E',
-  ink: '#1D1E25',
-  inkSoft: '#262731',
-  inkLine: '#30323D',
-  night: '#08090C',
-  strong: '#F4F5F8',
-  onStrong: '#111114',
-  text: '#F4F5F8',
-  text2: '#D7D9E0',
-  label: '#A9ACB8',
-  muted: '#9A9DA9',
-  faint: '#7B7E8B',
-  chevron: '#4C4F5B',
-  line: '#262833',
-  field: '#22232C',
-  bubble: '#23242D',
-  avatarBg: '#2C2E38',
-  placeholder: '#7B7E8B',
-  pressed: '#23242D',
-  barBg: '#111218',
-  pinnedBg: '#14151B',
-  track: '#363844',
-  handle: '#41434F',
-  sheetBg: '#121318',
+  // أسود حقيقي مثل الآيفون (خلفية #000)، والبطاقات بدرجات آبل الرسمية فوقه
+  bg: '#000000',
+  card: '#1C1C1E',
+  ink: '#1C1C1E',
+  inkSoft: '#2C2C2E',
+  inkLine: '#3A3A3C',
+  night: '#000000',
+  strong: '#FFFFFF',
+  onStrong: '#000000',
+  text: '#FFFFFF',
+  text2: '#E5E5EA',
+  label: '#AEAEB2',
+  muted: '#98989F',
+  faint: '#7C7C82',
+  chevron: '#48484A',
+  line: '#2C2C2E',
+  field: '#2C2C2E',
+  bubble: '#26252A',
+  avatarBg: '#3A3A3C',
+  placeholder: '#7C7C82',
+  pressed: '#2C2C2E',
+  barBg: '#121212',
+  pinnedBg: '#1C1C1E',
+  track: '#3A3A3C',
+  handle: '#48484A',
+  sheetBg: '#1C1C1E',
   accent: '#7A72FF',
-  accentSoft: '#25234A',
+  accentSoft: '#22204A',
   success: '#30D158',
-  successSoft: '#12301D',
+  successSoft: '#0F2A17',
   online: '#30D158',
-  warn: '#FFB340',
-  warnSoft: '#3A2A0B',
-  noteBg: '#2E2614',
+  warn: '#FF9F0A',
+  warnSoft: '#33220A',
+  noteBg: '#2B2310',
   noteText: '#F5D9A0',
   danger: '#FF453A',
-  dangerSoft: '#3B1513',
+  dangerSoft: '#3A1412',
   white: '#FFFFFF',
   hero: '#221F4A',
-  heroSoft: 'rgba(255,255,255,0.08)',
-  heroLine: 'rgba(255,255,255,0.14)',
-  heroMuted: 'rgba(255,255,255,0.72)'
+  heroSoft: 'rgba(255,255,255,0.10)',
+  heroLine: 'rgba(255,255,255,0.16)',
+  heroMuted: 'rgba(255,255,255,0.74)'
 };
 export const colors: Palette = { ...light };
 // ألوان التطبيق (الثيم): لون أساسي لكل وضع + خلفيته الخفيفة
+// ألوان التطبيق اللي يختار منها المشترك (5 ألوان): لون عراق فيت الأساسي + 4 من ألوان آبل
 export const ACCENTS: Record<string, { name: string; light: string; dark: string; softL: string; softD: string }> = {
-  indigo: { name: 'نيلي', light: '#4F46E5', dark: '#7A72FF', softL: '#EEF0FF', softD: '#25234A' },
-  blue: { name: 'أزرق', light: '#2563EB', dark: '#4C8DFF', softL: '#E8F0FF', softD: '#13284A' },
-  teal: { name: 'فيروزي', light: '#0E9384', dark: '#2ED3B7', softL: '#E6F7F4', softD: '#0E2E2A' },
-  green: { name: 'أخضر', light: '#16A34A', dark: '#34D27B', softL: '#E8F7EE', softD: '#11301D' },
-  purple: { name: 'بنفسجي', light: '#7C3AED', dark: '#A78BFA', softL: '#F2ECFF', softD: '#2A1F4A' },
-  pink: { name: 'وردي', light: '#DB2777', dark: '#F472B6', softL: '#FDEBF4', softD: '#3D1529' },
-  orange: { name: 'برتقالي', light: '#EA580C', dark: '#FB8B4B', softL: '#FFEFE5', softD: '#3D2110' },
-  red: { name: 'أحمر', light: '#DC2626', dark: '#F87171', softL: '#FDECEC', softD: '#3B1513' }
+  indigo: { name: 'عراق فيت', light: '#4F46E5', dark: '#7A72FF', softL: '#EEF0FF', softD: '#22204A' },
+  blue: { name: 'أزرق', light: '#007AFF', dark: '#0A84FF', softL: '#E5F1FF', softD: '#0B2440' },
+  green: { name: 'أخضر', light: '#28A745', dark: '#30D158', softL: '#E8F6EC', softD: '#0F2A17' },
+  orange: { name: 'برتقالي', light: '#F07800', dark: '#FF9F0A', softL: '#FFF1E0', softD: '#33220A' },
+  pink: { name: 'وردي', light: '#E6194B', dark: '#FF375F', softL: '#FFE8EE', softD: '#3A1220' }
 };
 let current: 'light' | 'dark' = 'light';
 let currentAccent = 'indigo';
@@ -112,7 +111,7 @@ export function applyPalette(scheme: 'light' | 'dark', accent = currentAccent) {
   current = scheme;
   currentAccent = ACCENTS[accent] ? accent : 'indigo';
   const a = ACCENTS[currentAccent];
-  Object.assign(colors, scheme === 'dark' ? dark : light, scheme === 'dark' ? { accent: a.dark, accentSoft: a.softD, hero: mix(a.dark, '#121318', 0.72) } : { accent: a.light, accentSoft: a.softL, hero: a.light });
+  Object.assign(colors, scheme === 'dark' ? dark : light, scheme === 'dark' ? { accent: a.dark, accentSoft: a.softD, hero: mix(a.dark, '#000000', 0.7) } : { accent: a.light, accentSoft: a.softL, hero: a.light });
 }
 // خلط لونين (للبطاقة الرئيسية بالوضع الداكن)
 function mix(c1: string, c2: string, t: number) {

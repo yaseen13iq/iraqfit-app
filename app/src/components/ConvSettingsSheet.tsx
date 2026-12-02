@@ -4,13 +4,13 @@ import { ActivityIndicator, Pressable, Switch, View } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from './ui';
 import { colors, fmtDay, fmtTime } from '@/lib/theme';
 import { api, type ConvSettings } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 export const MUTES = (): [string, number][] => ([[tr('ساعة'), 3600000], [tr('8 ساعات'), 8 * 3600000], [tr('يوم'), 86400000], [tr('أسبوع'), 7 * 86400000], [tr('للأبد'), -1]]);
 
@@ -58,7 +58,7 @@ export function ConvSettingsSheet({ memberId, name, visible, onClose, onChanged,
     return () => { alive = false; setMuteOpen(false); };
   }, [visible, memberId]);
   const patch = async (b: Partial<ConvSettings> & { mutedUntil?: number | null }) => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     try { const r = await api<ConvSettings>(`/coach/members/${memberId}/conversation`, { method: 'PATCH', body: b }); setS(r); onChanged && onChanged(r); }
     catch (e: any) { notice(tr('لم يتغيّر'), e.message); }
   };

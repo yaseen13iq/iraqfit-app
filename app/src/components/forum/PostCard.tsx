@@ -4,7 +4,6 @@ import { Animated, Pressable, ScrollView, View, useWindowDimensions } from 'reac
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from '../ui';
 import { FAvatar, FName } from './FAvatar';
 import { ActionSheet, ReportSheet, type SheetItem } from './Sheet';
@@ -14,6 +13,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, count, type FPost, at } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 export function openProfile(a: { id: string | null; kind?: string } | null | undefined) {
   if (!a) return;
@@ -60,7 +60,7 @@ export function PostCard({ post, onChange, onRemoved, full }: { post: FPost; onC
   const like = async (force?: boolean) => {
     if (force && post.liked) return;
     const liked = !post.liked;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic.tap();
     onChange({ ...post, liked, likes: post.likes + (liked ? 1 : -1) });
     if (liked) { heart.setValue(0); Animated.sequence([Animated.spring(heart, { toValue: 1, useNativeDriver: true, damping: 8 }), Animated.timing(heart, { toValue: 0, duration: 250, delay: 350, useNativeDriver: true })]).start(); }
     try { const r = await fapi(`/posts/${post.id}/like`, { method: liked ? 'POST' : 'DELETE' }); onChange({ ...post, liked: r.liked, likes: r.likes }); } catch { onChange(post); }

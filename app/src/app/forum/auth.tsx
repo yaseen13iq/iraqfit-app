@@ -4,7 +4,6 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } fr
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button, inputStyle } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { colors } from '@/lib/theme';
@@ -13,6 +12,7 @@ import { useSession } from '@/lib/session';
 import { tr } from '@/lib/i18n';
 import { fapi, forumLogin, useForum } from '@/lib/forum';
 import { notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 const ltr = { writingDirection: 'ltr' as const, textAlign: 'left' as const };
 
@@ -52,7 +52,7 @@ export default function ForumAuth() {
     try {
       if (mode === 'signup') await forumLogin('/signup', { name: name.trim(), username: u, email: email.trim(), password });
       else await forumLogin('/login', { username: u, password });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       router.replace('/forum/rules');
     } catch (e: any) { notice(mode === 'signup' ? tr('تعذّر إنشاء الحساب') : tr('تعذّر تسجيل الدخول'), e.message); } finally { setBusy(false); }
   };

@@ -4,7 +4,6 @@ import { ActivityIndicator, Pressable, ScrollView, Switch, View } from 'react-na
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Card } from '@/components/ui';
 import { api, type Privacy, type Prefs, type PhotoVis } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -13,6 +12,7 @@ import { colors, chev } from '@/lib/theme';
 import { REACTIONS } from '@/components/chat';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 function Toggle({ label, sub, value, onChange, last }: { label: string; sub: string; value: boolean; onChange: (v: boolean) => void; last?: boolean }) {
   useTheme();
@@ -48,13 +48,13 @@ export default function PrivacyScreen() {
 
   const change = async <K extends keyof Privacy>(k: K, v: Privacy[K]) => {
     if (!p) return;
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     setP({ ...p, [k]: v });
     try { setP(await api<Privacy>('/me/privacy', { method: 'PATCH', body: { [k]: v } })); refresh(); }
     catch (e: any) { setP(p); notice(tr('لم يتغيّر'), e.message); }
   };
   const pickQuick = async (e: string) => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     setPrefs({ ...(prefs || {}), quickReaction: e });
     try { setPrefs(await api<Prefs>('/me/prefs', { method: 'PATCH', body: { quickReaction: e } })); refresh(); } catch (x: any) { notice(tr('لم يتغيّر'), x.message); }
   };

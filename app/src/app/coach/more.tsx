@@ -11,7 +11,6 @@ import { pickAvatar } from '@/lib/avatar';
 import { colors, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { useTabBarSpace } from '@/components/TabBar';
 
 function Tool({ icon, color, bg, title, sub, onPress }: { icon: any; color: string; bg: string; title: string; sub: string; onPress: () => void }) {
   useTheme();
@@ -31,14 +30,13 @@ function Tool({ icon, color, bg, title, sub, onPress }: { icon: any; color: stri
 }
 
 export default function More() {
-  const tabSpace = useTabBarSpace();
   useTheme();
   const insets = useSafeAreaInsets();
   const { me, refresh } = useSession();
   const [stats, setStats] = useState<any>(null);
   useFocusEffect(useCallback(() => { api('/coach/stats').then(setStats).catch(() => {}); }, []));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30 + tabSpace, gap: 14 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}>
       <View>
         <T w="semibold" size={13} color={colors.accent}>{tr('وضع المدرب')}</T>
         <T w="bold" size={32} style={{ lineHeight: 44 }}>{tr('المزيد')}</T>

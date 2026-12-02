@@ -14,13 +14,11 @@ import { MuteSheet } from '@/components/ConvSettingsSheet';
 import { confirm, notice } from '@/lib/confirm';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { useTabBarSpace } from '@/components/TabBar';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
 const FILTERS = (): [Filter, string][] => ([['all', tr('الكل')], ['needsReply', tr('يحتاج رد')], ['new', tr('جدد')], ['expiring', tr('قريب ينتهي')], ['expired', tr('منتهي')]]);
 
 export default function Inbox() {
-  const tabSpace = useTabBarSpace();
   useTheme();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<Filter>('all');
@@ -115,7 +113,7 @@ export default function Inbox() {
             ? <Empty title={tr('لا يوجد لديك مشتركون بعد')} body={tr('اضغط زر الإضافة في الأعلى، وأرسل للمشترك كود الدعوة ليتمكّن من الدخول.')} />
             : <Empty title={filter === 'needsReply' && !q ? tr('كل الرسائل مردود عليها') : tr('لا توجد نتائج')} body={filter === 'needsReply' && !q ? tr('أحسنت، لا أحد ينتظر رداً.') : undefined} />
         )}
-        contentContainerStyle={{ paddingBottom: 20 + tabSpace }}
+        contentContainerStyle={{ paddingBottom: 20 }}
       />
       {peek ? <ChatPeek item={peek} onClose={() => setPeek(null)} onPin={() => actions.pin(peek)} onMute={() => actions.mute(peek)} onRemove={() => actions.remove(peek)} /> : null}
       {muting ? <MuteSheet name={muting.name} onClose={() => setMuting(null)} onPick={(until) => conv(muting, { mutedUntil: until }, { muted: true, mutedUntil: until })} /> : null}

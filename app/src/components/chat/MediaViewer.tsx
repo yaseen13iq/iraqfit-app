@@ -8,7 +8,6 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvent } from 'expo';
-import * as Haptics from 'expo-haptics';
 import { Press } from '../Press';
 import { T } from '../ui';
 import { fmtDuration } from '@/lib/theme';
@@ -16,6 +15,7 @@ import { saveToDevice, shareFile } from '@/lib/media';
 import { notice } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
 import { useTheme } from '@/lib/appearance';
+import { haptic } from '@/lib/haptics';
 
 export type ViewerItem = { url: string; type: 'image' | 'video'; mime?: string; title?: string; poster?: string | null };
 
@@ -137,7 +137,7 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster, on
   useEffect(() => { kick(); return () => { [hide, single, flashT].forEach((r) => r.current && clearTimeout(r.current)); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     if (clock.playing) player.pause();
     else { if (ended) player.currentTime = 0; player.play(); }
     kick();
@@ -146,7 +146,7 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster, on
   const skip = (d: number) => { player.currentTime = Math.max(0, Math.min(duration || 1e9, clock.currentTime + d)); kick(); };
   const cycleSpeed = () => {
     const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
-    setSpeed(n); player.playbackRate = n; Haptics.selectionAsync().catch(() => {}); kick();
+    setSpeed(n); player.playbackRate = n; haptic.select(); kick();
   };
 
   // ضغطة: إظهار/إخفاء الأزرار. ضغطتين على اليمين/اليسار: تقديم/رجوع 10 ثوانٍ مثل يوتيوب
@@ -157,7 +157,7 @@ function VideoPlayerView({ url, chrome, setChrome, fade, bottomInset, poster, on
       if (single.current) { clearTimeout(single.current); single.current = null; }
       const side: 'l' | 'r' = x < width / 2 ? 'l' : 'r';
       skip(side === 'l' ? -10 : 10);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      haptic.tap();
       setFlash((f) => ({ side, n: f && f.side === side ? f.n + 10 : 10 }));
       if (flashT.current) clearTimeout(flashT.current);
       flashT.current = setTimeout(() => setFlash(null), 650);

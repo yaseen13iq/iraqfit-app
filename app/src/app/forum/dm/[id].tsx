@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { FAvatar, FName } from '@/components/forum/FAvatar';
 import { ActionSheet, ReportSheet } from '@/components/forum/Sheet';
@@ -16,10 +15,11 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, forumUpload, refreshForum, useForum, type FAuthor, at } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 type Msg = { id: string; sender: string; body: string; createdAt: number; deleted: boolean; mediaUrl?: string; media?: { type: string; width?: number; height?: number }; storyId?: string; pending?: boolean };
 
-const time = (t: number) => new Date(t).toLocaleTimeString('ar-IQ-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+const time = (t: number) => new Date(t).toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
 
 export default function DmThread() {
   useTheme();
@@ -63,7 +63,7 @@ export default function DmThread() {
       if (story) router.setParams({ story: undefined });
       setItems((x) => (x || []).map((y) => (y.id === tmp.id ? m : y)));
       if (m.createdAt > last.current) last.current = m.createdAt;
-      Haptics.selectionAsync().catch(() => {});
+      haptic.select();
     } catch (e: any) { setItems((x) => (x || []).filter((y) => y.id !== tmp.id)); notice(tr('تعذّر الإرسال'), e.message); }
   };
   const sendText = () => { const b = text.trim(); if (!b) return; setText(''); send(b); };

@@ -7,13 +7,13 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { BadgeIcon } from '@/components/BadgeIcon';
 import { api } from '@/lib/api';
 import { chev, fmtDate } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 type Founder = { name: string; title: string; tagline?: string; bio?: string; foundedAt?: string; achievements?: { title: string; date: string }[]; avatarUrl: string | null; stats?: { members: number; messages: number } };
 
@@ -44,19 +44,11 @@ function Sparks({ size }: { size: number }) {
 
 // الإطار الملكي المتحرك حول الصورة
 function RoyalFrame({ uri, name, size }: { uri: string | null; name: string; size: number }) {
-  const [spin] = useState(() => new Animated.Value(0));
-  const [enter] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.spring(enter, { toValue: 1, damping: 12, stiffness: 120, useNativeDriver: true }).start();
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 7000, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [spin, enter]);
-  const rot = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  // ثابت وهادئ: بدون دوران أو ارتداد (قرار ياسين: لا حركات بلا داعي عند فتح الملفات والشارات)
   const inner = size - 16;
   return (
-    <Animated.View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: enter, transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }] }}>
-      <Animated.View style={{ position: 'absolute', width: size, height: size, transform: [{ rotate: rot }] }}>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: size, height: size }}>
         <Svg width={size} height={size}>
           <Defs>
             <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
@@ -66,14 +58,14 @@ function RoyalFrame({ uri, name, size }: { uri: string | null; name: string; siz
               <Stop offset="1" stopColor="#3A3F47" />
             </LinearGradient>
           </Defs>
-          <Circle cx={size / 2} cy={size / 2} r={size / 2 - 3} stroke="url(#ring)" strokeWidth={4} fill="none" strokeDasharray={`${size * 0.9} ${size * 0.12}`} strokeLinecap="round" />
+          <Circle cx={size / 2} cy={size / 2} r={size / 2 - 3} stroke="url(#ring)" strokeWidth={3} fill="none" />
         </Svg>
-      </Animated.View>
+      </View>
       <View style={{ width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden', backgroundColor: '#1C1F24', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: BG }}>
         {uri ? <Image source={{ uri }} style={{ width: inner, height: inner }} contentFit="cover" /> : <T w="bold" size={inner * 0.38} color={MIST}>{(name || '؟').trim()[0]}</T>}
       </View>
       <View style={{ position: 'absolute', bottom: 2, right: 6 }}><BadgeIcon type="founder" size={30} ring={BG} /></View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -89,8 +81,7 @@ export default function FounderScreen() {
     api<Founder>('/founder').then((x) => {
       setF(x);
       if (x.foundedAt) setDays(Math.max(1, Math.floor((Date.now() - Date.parse(x.foundedAt + 'T12:00:00Z')) / 86400000)));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Animated.timing(fade, { toValue: 1, duration: 600, delay: 250, useNativeDriver: true }).start();
+      Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
     }).catch((e) => setErr(e.message));
   }, [fade]);
   const ring = Math.min(150, width * 0.4);

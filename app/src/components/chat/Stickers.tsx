@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { T } from '../ui';
@@ -17,6 +16,7 @@ import { isRTL, tr } from '@/lib/i18n';
 import { confirm, notice } from '@/lib/confirm';
 import { releaseLocal } from '@/lib/cleanup';
 import { addSticker, editSticker, loadStickers, prepareSticker, removeSticker, stickersLoaded, useMyStickers } from '@/lib/stickers';
+import { haptic } from '@/lib/haptics';
 
 export const STICKERS: { id: string; emoji: string; text: string; c: [string, string] }[] = [
   { id: 'great_job', emoji: '💪', text: 'أحسنت', c: ['#7C74FF', '#4338CA'] },
@@ -133,7 +133,7 @@ export function StickerSheet({ visible, onClose, onPick }: { visible: boolean; o
         await addSticker(img.uri, img.type, draft.caption.trim(), draft.color, draft.outline);
         if (img.uri !== draft.uri) releaseLocal(draft.uri);
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       setDraft(null);
     } catch (e: any) { notice(tr('تعذّر حفظ الملصق'), e.message); } finally { setBusy(false); }
   };
@@ -185,7 +185,7 @@ export function StickerSheet({ visible, onClose, onPick }: { visible: boolean; o
             ) : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
                 {mine.map((s) => (
-                  <Press key={s.id} scale={0.9} onPress={() => pick('custom:' + s.id)} onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setDraft({ id: s.id, uri: s.url, caption: s.caption, color: s.color, outline: s.outline }); }}
+                  <Press key={s.id} scale={0.9} onPress={() => pick('custom:' + s.id)} onLongPress={() => { haptic.press(); setDraft({ id: s.id, uri: s.url, caption: s.caption, color: s.color, outline: s.outline }); }}
                     accessibilityRole="button" accessibilityLabel={s.caption || tr('ملصق')} accessibilityHint={tr('اضغط مطولاً للتعديل')} style={{ padding: 6 }}>
                     <CustomSticker url={s.url} caption={s.caption} color={s.color} outline={s.outline} size={tile} />
                   </Press>

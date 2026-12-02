@@ -5,7 +5,6 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar, FName, CROWN } from '@/components/forum/FAvatar';
@@ -17,6 +16,7 @@ import { tr } from '@/lib/i18n';
 import { useFeatures } from '@/lib/features';
 import { fapi, count, refreshForum, type FAuthor, type FPost, type FReel, type FRelation, at } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 type Profile = FAuthor & { bio: string; createdAt: number; relation: FRelation; counts: { posts: number; reels: number; followers: number; following: number; friends: number }; followsHidden: boolean; canMessage: boolean; results: { change: number; startWeight: number; currentWeight: number; workouts30: number } | null };
 
@@ -60,7 +60,7 @@ export default function UserScreen() {
   const rel = p.relation;
   const self = !!rel.self;
   const act = async (path: string, method: string, body?: any) => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     try { const r = await fapi<{ relation: FRelation }>(path, { method, body }); setP((x) => (x ? { ...x, relation: r.relation } : x)); refreshForum(); } catch (e: any) { notice(tr('تعذّر الإجراء'), e.message); }
   };
   const friendBtn = rel.friend === 'friends' ? { label: tr('أصدقاء'), icon: 'people', onPress: async () => { if (await confirm(tr('إلغاء الصداقة؟'), '', tr('إلغاء الصداقة'), true)) act(`/users/${p.id}/friend`, 'DELETE'); } }

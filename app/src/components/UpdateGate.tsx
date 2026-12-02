@@ -4,12 +4,12 @@ import { Animated, Easing, Linking, Platform, Pressable, ScrollView, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button } from './ui';
 import { APP_VERSION, type AppUpdate } from '@/lib/api';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 // 1.10.0 أحدث من 1.9.2
 export function newer(a: string, b: string) {
@@ -29,7 +29,7 @@ export function UpdateGate({ update }: { update: AppUpdate | null | undefined })
   useEffect(() => {
     if (show) {
       Animated.timing(anim, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      haptic.error();
     }
   }, [show, anim]);
   if (!show || !update) return null;

@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button } from '@/components/ui';
 import { Press } from '@/components/Press';
 import { BadgeIcon, BADGE_INFO } from '@/components/BadgeIcon';
@@ -16,6 +15,7 @@ import { useTheme } from '@/lib/appearance';
 import { useSession } from '@/lib/session';
 import { notice } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,12 +54,12 @@ export default function VerifyRequest() {
 
   const submit = async () => {
     setTouched(true);
-    if (!valid) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); return; }
+    if (!valid) { haptic.error(); return; }
     setBusy(true);
     try {
       const full = digits.startsWith('964') ? '+' + digits : digits.startsWith('0') ? '+964' + digits.slice(1) : '+964' + digits;
       await api('/badges/requests', { method: 'POST', body: { type, phone: full, email: email.trim(), note: note.trim(), agree } });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       refresh();
       router.back();
       setTimeout(() => notice(tr('تم إرسال طلبك ✓'), tr('سيراجع فريق عراق فيت طلبك، وسيصلك إشعار بالنتيجة.')), 350);

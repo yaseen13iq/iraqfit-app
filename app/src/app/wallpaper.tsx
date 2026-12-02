@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import * as Haptics from 'expo-haptics';
 import { T, Card } from '@/components/ui';
 import { WallArt } from '@/components/chat/Wallpaper';
 import { colors, chev } from '@/lib/theme';
@@ -13,6 +12,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { notice } from '@/lib/confirm';
 import { WALLS, wallById } from '@/lib/wallpapers';
+import { haptic } from '@/lib/haptics';
 
 // نحفظ الصورة داخل التطبيق حتى تبقى حتى لو انمسحت من الألبوم
 async function keepPhoto(uri: string): Promise<string> {
@@ -45,7 +45,7 @@ export default function WallpaperScreen() {
   const current = wallById(device.wallpaper);
   const cell = Math.floor((Math.min(width, 600) - 36 - 20) / 3);
 
-  const pick = (id: string) => { Haptics.selectionAsync().catch(() => {}); setDevice({ wallpaper: id }); };
+  const pick = (id: string) => { haptic.select(); setDevice({ wallpaper: id }); };
   const fromPhotos = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { notice(tr('الصلاحية مطلوبة'), tr('فعّل الوصول للصور من الإعدادات')); return; }

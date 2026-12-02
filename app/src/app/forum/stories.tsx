@@ -8,7 +8,6 @@ import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvent } from 'expo';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { FAvatar, FName } from '@/components/forum/FAvatar';
 import { ActionSheet, ReportSheet } from '@/components/forum/Sheet';
@@ -20,6 +19,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, type FAuthor, type FStory, type FStoryGroup } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 const IMAGE_MS = 5500;
 
@@ -106,7 +106,7 @@ export default function Stories() {
   if (!g || !s) return <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}><Pressable onPress={close}><T color="#fff">{tr('رجوع')}</T></Pressable></View>;
   const isLiked = liked[s.id] ?? !!s.liked;
   const toggleLike = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic.tap();
     setLiked((x) => ({ ...x, [s.id]: !isLiked }));
     fapi(`/stories/${s.id}/${isLiked ? 'unlike' : 'like'}`, { method: 'POST' }).catch(() => {});
   };

@@ -4,7 +4,6 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 're
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button } from '../ui';
 import { FAvatar } from './FAvatar';
 import { PostCard } from './PostCard';
@@ -16,6 +15,7 @@ import { tr } from '@/lib/i18n';
 import { realtime } from '@/lib/realtime';
 import { useFeatures } from '@/lib/features';
 import { fapi, refreshForum, useForum, type FPost, type FStoryGroup } from '@/lib/forum';
+import { haptic } from '@/lib/haptics';
 
 function IconBtn({ icon, label, n, onPress }: { icon: any; label: string; n?: number; onPress: () => void }) {
   useTheme();
@@ -92,7 +92,7 @@ export function Community() {
       {forumOn && reelsOn && me ? (
         <View style={{ flexDirection: 'row', backgroundColor: colors.field, borderRadius: 12, padding: 3 }}>
           {(['forum', 'reels'] as const).map((k) => (
-            <Pressable key={k} onPress={() => { setSeg(k); Haptics.selectionAsync().catch(() => {}); }} accessibilityRole="tab" accessibilityState={{ selected: active === k }}
+            <Pressable key={k} onPress={() => { setSeg(k); haptic.select(); }} accessibilityRole="tab" accessibilityState={{ selected: active === k }}
               style={{ flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active === k ? colors.card : 'transparent' }}>
               <T w="semibold" size={14} color={active === k ? colors.text : colors.muted}>{k === 'forum' ? tr('المنتدى') : tr('ومضات')}</T>
             </Pressable>

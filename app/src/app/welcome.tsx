@@ -7,7 +7,6 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, Easing, withSpring } from 'react-native-reanimated';
 import * as WebBrowser from 'expo-web-browser';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useFeatures, visible as fVisible } from '@/lib/features';
@@ -19,6 +18,7 @@ import { colors, fonts, dir } from '@/lib/theme';
 import { cleanCode, extractCode } from '@/lib/code';
 import { useTheme } from '@/lib/appearance';
 import { tr, LANGS, getLang } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 const BARS = [6, 10, 16, 9, 18, 13, 7, 15, 18, 11, 6, 13, 16, 9, 5, 12, 15, 8, 12, 6];
 
@@ -56,10 +56,10 @@ export default function Welcome() {
     setBusy(true); setError(null);
     try {
       await redeem(value);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
     } catch (e: any) {
       setError(e.message);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      haptic.error();
       shake.set(withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-6, { duration: 50 }), withTiming(6, { duration: 50 }), withSpring(0)));
     } finally { setBusy(false); }
   };
@@ -69,14 +69,14 @@ export default function Welcome() {
     const pasted = v.length - code.length > 1;
     const c = pasted ? extractCode(v) : cleanCode(v);
     setCode(c); setError(null);
-    if (pasted && c.length === 6) { Haptics.selectionAsync().catch(() => {}); submit(c); }
+    if (pasted && c.length === 6) { haptic.select(); submit(c); }
   };
   const paste = async (text?: string) => {
     const t = text ?? (await Clipboard.getStringAsync().catch(() => ''));
     const c = extractCode(t || '');
-    if (c.length !== 6) { setError(tr('لا يوجد كود دعوة صالح في النص المنسوخ.')); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); return; }
+    if (c.length !== 6) { setError(tr('لا يوجد كود دعوة صالح في النص المنسوخ.')); haptic.error(); return; }
     setCode(c); setError(null);
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     submit(c);
   };
 

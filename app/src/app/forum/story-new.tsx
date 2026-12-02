@@ -10,12 +10,12 @@ import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { StoryLayers, TextLayerView, STORY_COLORS, VB_W, VB_H, BASE_W } from '@/components/forum/StoryLayers';
 import { tr } from '@/lib/i18n';
 import { fapi, forumUpload, useForum, type FLayer } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 type TextL = Extract<FLayer, { type: 'text' }>;
 type Item = { uri: string; type: 'image' | 'video'; mime: string; width?: number; height?: number; duration?: number; layers: FLayer[] };
@@ -162,7 +162,7 @@ export default function StoryNew() {
         const up = await forumUpload('story', it.uri, it.mime);
         await fapi('/stories', { method: 'POST', body: { mediaKey: up.key, width: it.width, height: it.height, duration: it.duration, layers: it.layers, protected: protect } });
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       router.back();
     } catch (e: any) { notice(tr('تعذّر النشر'), e.message); } finally { setBusy(''); }
   };
@@ -185,7 +185,7 @@ export default function StoryNew() {
         {live ? <Svg width={boxW} height={boxH} viewBox={`0 0 ${VB_W} ${VB_H}`} style={{ position: 'absolute' }} pointerEvents="none"><Path d={live} stroke={pen.color} strokeWidth={pen.width * (VB_W / BASE_W)} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg> : null}
         {mode !== 'text' ? item.layers.map((l, i) => (l.type === 'text' ? (
           <DraggableText key={i} l={l} w={boxW} h={boxH} onEdit={() => mode === 'idle' && openText(i)} onDragState={(on, trash) => setDrag({ on, trash })}
-            onMove={(x, y, del) => { if (del) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); setLayers((ls) => ls.filter((_, j) => j !== i)); } else setLayers((ls) => ls.map((q, j) => (j === i ? { ...(q as TextL), x, y } : q))); }} />
+            onMove={(x, y, del) => { if (del) { haptic.error(); setLayers((ls) => ls.filter((_, j) => j !== i)); } else setLayers((ls) => ls.map((q, j) => (j === i ? { ...(q as TextL), x, y } : q))); }} />
         ) : null)) : null}
         {mode === 'draw' ? <View {...drawPr.panHandlers} style={{ position: 'absolute', top: 0, left: 0, width: boxW, height: boxH }} /> : null}
         {drag.on ? (

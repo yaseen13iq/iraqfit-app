@@ -8,7 +8,6 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvent } from 'expo';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
 import { T } from '../ui';
 import { Modal } from '../Modal';
 import { FAvatar, FName } from './FAvatar';
@@ -19,6 +18,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, count, type FReel } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 function Action({ icon, label, n, onPress, color = '#fff' }: { icon: any; label: string; n?: string; onPress: () => void; color?: string }) {
   return (
@@ -51,7 +51,7 @@ function Reel({ reel, active, height, width, muted, onMute, onChange, onRemoved,
   const like = async (force?: boolean) => {
     if (force && reel.liked) return;
     const liked = !reel.liked;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    haptic.tap();
     onChange({ ...reel, liked, likes: reel.likes + (liked ? 1 : -1) });
     if (liked) { heart.setValue(0); Animated.sequence([Animated.spring(heart, { toValue: 1, useNativeDriver: true, damping: 8 }), Animated.timing(heart, { toValue: 0, duration: 250, delay: 300, useNativeDriver: true })]).start(); }
     try { const r = await fapi(`/reels/${reel.id}/like`, { method: liked ? 'POST' : 'DELETE' }); onChange({ ...reel, liked: r.liked, likes: r.likes }); } catch {}
@@ -63,7 +63,7 @@ function Reel({ reel, active, height, width, muted, onMute, onChange, onRemoved,
     setTimeout(() => { if (lastTap.current === t) setPaused((p) => !p); }, 290);
   };
   const share = async () => { try { await Share.share({ message: `${reel.caption ? reel.caption + '\n' : ''}${reel.shareUrl}`, url: reel.shareUrl }); } catch {} };
-  const copy = async () => { await Clipboard.setStringAsync(reel.shareUrl); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); notice(tr('تم نسخ الرابط ✓')); };
+  const copy = async () => { await Clipboard.setStringAsync(reel.shareUrl); haptic.success(); notice(tr('تم نسخ الرابط ✓')); };
   const items: SheetItem[] = [
     { label: tr('نسخ الرابط'), icon: 'link-outline', onPress: copy },
     ...(reel.mine ? [

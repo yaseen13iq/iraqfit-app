@@ -13,7 +13,6 @@ import { startCall } from '@/lib/startCall';
 import { colors, arNum, fmtRelative, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, trKey, type TKey } from '@/lib/i18n';
-import { useTabBarSpace } from '@/components/TabBar';
 
 type Item = { memberId: string | null; name: string | null; avatarUrl: string | null; detail: string; at: number; appointmentId?: string; reminderId?: string; kind?: 'audio' | 'video'; overdue?: boolean; daysLeft?: number; tk?: TKey };
 type Data = { counts: Record<string, number>; sections: Record<string, Item[]> };
@@ -32,7 +31,6 @@ const sections = (): { key: string; title: string; icon: any; color: string; bg:
 ];
 
 export default function Followup() {
-  const tabSpace = useTabBarSpace();
   useTheme();
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<Data | null>(null);
@@ -51,7 +49,7 @@ export default function Followup() {
   const total = data ? data.counts.total : 0;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30 + tabSpace, gap: 14 }}
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <View>

@@ -5,7 +5,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
-import * as Haptics from 'expo-haptics';
 import { T, Avatar } from '@/components/ui';
 import { Press } from '@/components/Press';
 import { Glass, hasLiquidGlass } from '@/components/Glass';
@@ -19,6 +18,7 @@ import { colors, fmtDuration, dir } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { StatusBar } from 'expo-status-bar';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 const ENDED = (): Record<string, string> => ({ ended: tr('انتهت المكالمة'), declined: tr('المكالمة مرفوضة'), missed: tr('لم يُجب أحد'), cancelled: tr('أُلغيت المكالمة') });
 
@@ -66,7 +66,7 @@ export default function CallScreen() {
   // صوت الكتم وإلغاء الكتم (مشغّل يبقي جلسة الصوت فعّالة حتى ما يقطع صوت المكالمة)
   const tones = useRef<{ on: AudioPlayer; off: AudioPlayer } | null>(null);
   const tone = useCallback((muted: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    haptic.press();
     try {
       if (!tones.current) tones.current = { on: createAudioPlayer(require('../../../assets/sounds/mute_on.wav'), { keepAudioSessionActive: true }), off: createAudioPlayer(require('../../../assets/sounds/mute_off.wav'), { keepAudioSessionActive: true }) };
       const p = muted ? tones.current.on : tones.current.off;

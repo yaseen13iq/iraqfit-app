@@ -2,7 +2,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { T } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar, FName } from '@/components/forum/FAvatar';
@@ -10,6 +9,7 @@ import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, ago, refreshForum, type FAuthor, at } from '@/lib/forum';
+import { haptic } from '@/lib/haptics';
 
 type Req = { user: FAuthor; at: number };
 
@@ -19,7 +19,7 @@ export default function Requests() {
   const load = useCallback(() => { fapi('/friend-requests').then(setData).catch(() => setData({ received: [], sent: [] })); }, []);
   useEffect(() => { load(); }, [load]);
   const act = async (id: string, accept: boolean) => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     try { await fapi(`/users/${id}/friend`, { method: accept ? 'POST' : 'DELETE' }); load(); refreshForum(); } catch {}
   };
   const Row = ({ r, sent }: { r: Req; sent?: boolean }) => (

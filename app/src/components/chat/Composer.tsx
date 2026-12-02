@@ -6,7 +6,6 @@ import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Pressable,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
-import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { useAudioRecorder, RecordingPresets, AudioModule, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { T, inputStyle } from '../ui';
@@ -24,11 +23,12 @@ import { Wave } from './VoicePlayer';
 import { Glass, hasLiquidGlass } from '../Glass';
 import { useTheme } from '@/lib/appearance';
 import { tr, isRTL } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 const CANCEL_X = -110;
 const LOCK_Y = -80;
 type RecState = 'idle' | 'holding' | 'locked' | 'paused' | 'preview';
-const tap = (s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => Haptics.impactAsync(s).catch(() => {});
+const tap = (strong?: boolean) => (strong ? haptic.press() : haptic.tap());
 
 function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { icon: any; label: string; onPress: () => void; color?: string; size?: number }) {
   useTheme();
@@ -40,12 +40,15 @@ function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { ic
   );
 }
 
-export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef }: {
+export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef, inTabs }: {
+  inTabs?: boolean;
   mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
   editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>; inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
 }) {
   useTheme();
-  const insets = useSafeAreaInsets();
+  // داخل تبويب أصلي: الشاشة نفسها تحسب مسافة الشريط السفلي، فما نضيف مسافة ثانية
+  const rawInsets = useSafeAreaInsets();
+  const insets = inTabs ? { ...rawInsets, bottom: 0 } : rawInsets;
   const [text, setText] = useState('');
   const [attach, setAttach] = useState(false);
   const [stickers, setStickers] = useState(false);
@@ -121,7 +124,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     await recorder.prepareToRecordAsync();
     recorder.record();
     started.current = true;
-    tap(Haptics.ImpactFeedbackStyle.Medium);
+    tap(true);
     return true;
   };
 
@@ -134,7 +137,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     if (wasStarted) { try { await recorder.stop(); } catch {} }
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
     if (action === 'cancel' || !wasStarted || !recorder.uri) {
-      if (action === 'cancel' && wasStarted) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      if (action === 'cancel' && wasStarted) haptic.error();
       setRec('idle'); setPreviewUri(null);
       return;
     }
@@ -145,7 +148,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   };
 
   const sendVoice = (uri: string, dur: number) => {
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     onSend({ kind: 'audio', uri, contentType: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4', duration: dur, replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message));
     onCancelReply();
   };
@@ -230,7 +233,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     if (!body) return;
     setText('');
     onCancelReply();
-    Haptics.selectionAsync().catch(() => {});
+    haptic.select();
     onSend({ kind: 'text', body, replyTo: replyTo?.id }).catch(() => {});
   };
   const saveEdit = async () => {

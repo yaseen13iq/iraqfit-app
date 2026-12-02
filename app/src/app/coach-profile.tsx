@@ -3,7 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { T, Avatar } from '@/components/ui';
@@ -58,7 +58,7 @@ export default function CoachProfile() {
               <Ionicons name={chev.back} size={24} color="#fff" />
             </Press>
           </View>
-          <Animated.View entering={FadeInDown.springify().damping(16)} style={{ alignItems: 'center', gap: 8 }}>
+          <Animated.View entering={FadeIn.duration(200)} style={{ alignItems: 'center', gap: 8 }}>
             <View style={{ padding: 4, borderRadius: 70, backgroundColor: colors.heroLine }}>
               <Avatar name={p?.name || me?.coach?.name} uri={p?.avatarUrl ?? me?.coach?.avatarUrl} size={112} bg={colors.heroSoft} color="#fff" online={!!presence?.online} />
             </View>
@@ -74,7 +74,7 @@ export default function CoachProfile() {
         </View>
 
         <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 16 }}>
-          <Animated.View entering={FadeInDown.delay(60).springify().damping(18)} style={{ flexDirection: 'row', gap: 10 }}>
+          <Animated.View entering={FadeIn.duration(200)} style={{ flexDirection: 'row', gap: 10 }}>
             <Action icon="chatbubble" label={tr('رسالة')} onPress={() => router.back()} />
             <Action icon="call" label={tr('اتصال')} disabled={!canCall} onPress={() => memberCallConfirm('audio', p?.name || tr('المدرب'))} />
             <Action icon="videocam" label={tr('فيديو')} disabled={!canCall} onPress={() => memberCallConfirm('video', p?.name || tr('المدرب'))} />
@@ -108,8 +108,8 @@ export default function CoachProfile() {
 
               <View style={{ backgroundColor: colors.card, borderRadius: 20, paddingVertical: 4, paddingHorizontal: 16 }}>
                 <Row icon="calendar-outline" label={tr('تتدرّب معه منذ')} value={fmtDate(p.memberSince, true)} />
-                <Row icon="images-outline" label={tr('الصور والفيديو')} value={String(p.counts.media)} onPress={() => router.push('/member/files')} />
-                <Row icon="document-text-outline" label={tr('الملفات')} value={String(p.counts.files)} onPress={() => router.push('/member/files')} />
+                <Row icon="images-outline" label={tr('الصور والفيديو')} value={String(p.counts.media)} onPress={() => router.push('/files')} />
+                <Row icon="document-text-outline" label={tr('الملفات')} value={String(p.counts.files)} onPress={() => router.push('/files')} />
                 {p.instagram ? <Row icon="logo-instagram" label={tr('إنستغرام')} value={'@' + p.instagram} onPress={() => Linking.openURL('https://instagram.com/' + p.instagram).catch(() => {})} last /> : <Row icon="mic-outline" label={tr('الرسائل الصوتية')} value={String(p.counts.voice)} last />}
               </View>
 
@@ -117,7 +117,7 @@ export default function CoachProfile() {
                 <View style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <T w="bold" size={18} style={{ flex: 1 }}>{tr('الوسائط المشتركة')}</T>
-                    <Press haptic="select" onPress={() => router.push('/member/files')}><T w="semibold" size={14} color={colors.accent}>{tr('عرض الكل')}</T></Press>
+                    <Press haptic="select" onPress={() => router.push('/files')}><T w="semibold" size={14} color={colors.accent}>{tr('عرض الكل')}</T></Press>
                   </View>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
                     {p.media.slice(0, 9).map((m) => (

@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar, FName, CROWN } from '@/components/forum/FAvatar';
@@ -12,6 +11,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, refreshForum, type FAuthor } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 type Row = { rank: number; user: FAuthor; change: number; startWeight: number; currentWeight: number; workouts30: number };
 type Data = { items: Row[]; mine: (Omit<Row, 'user' | 'rank'> & { rank: number | null }) | null; canShare: boolean };
@@ -36,7 +36,7 @@ export default function Rankings() {
   const share = async () => {
     if (!d?.mine && !(await confirm(tr('مشاركة نتائجك؟'), tr('سيظهر للجميع في المجتمع: وزن البداية، ووزنك الحالي، والفرق، وعدد تمارينك خلال آخر 30 يوماً. يمكنك إزالتها في أي وقت.'), tr('شارك')))) return;
     setBusy(true);
-    try { await fapi('/rankings/share', { method: 'POST' }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); load(); refreshForum(); } catch (e: any) { notice(tr('تعذّرت المشاركة'), e.message); } finally { setBusy(false); }
+    try { await fapi('/rankings/share', { method: 'POST' }); haptic.success(); load(); refreshForum(); } catch (e: any) { notice(tr('تعذّرت المشاركة'), e.message); } finally { setBusy(false); }
   };
   const unshare = async () => {
     if (!(await confirm(tr('إزالة نتائجك من التصنيف؟'), '', tr('إزالة'), true))) return;

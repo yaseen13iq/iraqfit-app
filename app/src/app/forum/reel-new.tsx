@@ -7,7 +7,6 @@ import * as ImagePicker from 'expo-image-picker';
 import * as VideoThumbnails from 'expo-video-thumbnails';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { colors } from '@/lib/theme';
@@ -15,6 +14,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { fapi, forumUpload } from '@/lib/forum';
 import { notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 const MAX = 90;
 type V = { uri: string; mime: string; width?: number; height?: number; duration?: number };
@@ -53,7 +53,7 @@ export default function ReelNew() {
       const up = await forumUpload('reel', v.uri, v.mime);
       setBusy(tr('جارٍ النشر...'));
       await fapi('/reels', { method: 'POST', body: { videoKey: up.key, coverKey, caption: caption.trim(), width: v.width, height: v.height, duration: v.duration, commentsLocked: locked } });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      haptic.success();
       router.back();
     } catch (e: any) { notice(tr('تعذّر النشر'), e.message); } finally { setBusy(''); }
   };

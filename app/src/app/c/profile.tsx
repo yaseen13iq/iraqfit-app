@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { T, Button, inputStyle } from '@/components/ui';
 import { Press } from '@/components/Press';
 import { api } from '@/lib/api';
@@ -13,6 +12,7 @@ import { notice } from '@/lib/confirm';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { haptic } from '@/lib/haptics';
 
 export default function CoachProfileEdit() {
   useTheme();
@@ -23,7 +23,7 @@ export default function CoachProfileEdit() {
   const save = async () => {
     if (!f) return;
     setBusy(true);
-    try { await api('/coach/profile', { method: 'PUT', body: f }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); router.back(); }
+    try { await api('/coach/profile', { method: 'PUT', body: f }); haptic.success(); router.back(); }
     catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
   return (
