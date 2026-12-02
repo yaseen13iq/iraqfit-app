@@ -2,7 +2,8 @@
 // والأعمدة الجديدة تنضاف للجداول الموجودة بدون ما تنمسح البيانات
 import sql1 from '../migrations/0001_init.sql';
 import sql2 from '../migrations/0002_platform.sql';
-const schemaSql = sql1 + '\n' + sql2;
+import sql3 from '../migrations/0003_forum.sql';
+const schemaSql = sql1 + '\n' + sql2 + '\n' + sql3;
 
 // [الجدول، العمود، التعريف]
 export const COLUMNS = [

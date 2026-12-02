@@ -14,6 +14,7 @@ import { hubPush, isOnline, sendPush, notifyMessage } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
 import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf } from './platform.js';
 import { registerAdmin, runBadgeExpiry } from './admin.js';
+import { registerForum, runForumCleanup } from './forum.js';
 export { UserHub } from './hub.js';
 
 const app = new Hono();
@@ -533,7 +534,7 @@ app.post('/media', auth('member'), async (c) => {
 
 app.get('/media/*', async (c) => {
   const key = c.req.path.slice('/media/'.length);
-  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rxuf]\/[a-z0-9]+$/.test(key) && !/^s\/[a-z0-9]+\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
+  if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rxuf]\/[a-z0-9]+$/.test(key) && !/^(s|p|st|v|dm|fa)\/[a-z0-9]+\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
   if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) return err(c, 403, 'expired_link', 'الرابط منتهي');
   const range = c.req.header('range');
   let opts = {};
@@ -1188,6 +1189,7 @@ registerFeatures(app, coach, { auth, err, origin, msgOut, createMessage, memberO
 app.route('/coach', coach);
 registerPlatform(app, { auth, err, origin, optionalUser, publicUser });
 registerAdmin(app, { publicUser, origin });
+registerForum(app, { auth, err, origin });
 
 app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));
 app.onError((e, c) => {
@@ -1198,6 +1200,6 @@ app.onError((e, c) => {
 export default {
   fetch: app.fetch,
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(ensureSchema(env).then(() => Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut }), runBadgeExpiry(env)])));
+    ctx.waitUntil(ensureSchema(env).then(() => Promise.all([runCron(env), runFeatureCron(env, { finishCall, callOut }), runBadgeExpiry(env), runForumCleanup(env)])));
   }
 };

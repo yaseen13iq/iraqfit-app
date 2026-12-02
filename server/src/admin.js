@@ -6,6 +6,7 @@ import {
   signMedia, subStatus, pickSub, b64url, baghdadDay, dayStart
 } from './lib.js';
 import { hubPush, sendPush } from './notify.js';
+import { ensureFounder, deletePost, deleteStory, deleteReel, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
   FEATURES, FEATURE_KEYS, globalFeatures, activeBan, BADGES, BADGE_MAP, badgeOut, badgeMap,
   UPDATE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX
@@ -26,6 +27,7 @@ export const PERMS = [
   ['badges', 'الشارات والتوثيق'],
   ['appeals', 'الطعون'],
   ['update', 'شاشة التحديث'],
+  ['forum', 'إدارة المنتدى وومضات والبلاغات'],
   ['storage', 'عرض التخزين'],
   ['storage_delete', 'حذف الملفات'],
   ['log', 'سجل العمليات']
@@ -145,19 +147,20 @@ export function registerAdmin(app, h) {
   admin.get('/live', need('overview'), async (c) => {
     const t = now();
     const today = dayStart(baghdadDay(t));
-    const [online, msgs, calls, support, reqs, appeals, coach] = await Promise.all([
+    const [online, msgs, calls, support, reqs, appeals, coach, reports] = await Promise.all([
       c.env.DB.prepare(`SELECT count(*) AS n FROM users WHERE online = 1 AND role = 'member' AND deleted_at IS NULL`).first(),
       c.env.DB.prepare('SELECT count(*) AS n FROM messages WHERE created_at >= ?').bind(today).first(),
       c.env.DB.prepare('SELECT count(*) AS n FROM calls WHERE created_at >= ?').bind(today).first(),
       c.env.DB.prepare(`SELECT count(*) AS n, sum(CASE WHEN last_message_at > staff_read_at THEN 1 ELSE 0 END) AS unread FROM support_threads WHERE status = 'open'`).first(),
       c.env.DB.prepare(`SELECT count(*) AS n FROM badge_requests WHERE status = 'pending'`).first(),
       c.env.DB.prepare(`SELECT count(*) AS n FROM appeals WHERE status = 'pending'`).first(),
-      c.env.DB.prepare('SELECT online, last_seen_at FROM users WHERE id = ?').bind(COACH_ID).first()
+      c.env.DB.prepare('SELECT online, last_seen_at FROM users WHERE id = ?').bind(COACH_ID).first(),
+      c.env.DB.prepare(`SELECT count(*) AS n FROM reports WHERE status = 'open'`).first()
     ]);
     const { results: onlineList } = await c.env.DB.prepare(`SELECT id, name, country FROM users WHERE online = 1 AND role = 'member' AND deleted_at IS NULL ORDER BY last_seen_at DESC LIMIT 12`).all();
     return c.json({
       at: t, onlineNow: online.n, onlineList, messagesToday: msgs.n, callsToday: calls.n,
-      supportOpen: support.n || 0, supportUnread: support.unread || 0, badgeRequests: reqs.n, appeals: appeals.n,
+      supportOpen: support.n || 0, supportUnread: support.unread || 0, badgeRequests: reqs.n, appeals: appeals.n, reports: reports.n,
       coach: { online: !!(coach && coach.online), lastSeenAt: coach ? coach.last_seen_at : null }
     });
   });
@@ -637,7 +640,8 @@ export function registerAdmin(app, h) {
       if (e.video_key) ex.set(e.video_key, { id: e.id, name: e.name, part: 'video' });
       if (e.cover_key) ex.set(e.cover_key, { id: e.id, name: e.name, part: 'cover' });
     }
-    return { users, avatars, ex };
+    const forum = new Map((await env.DB.prepare('SELECT id, username FROM forum_users').all()).results.map((f) => [f.id, '@' + f.username]));
+    return { users, avatars, ex, forum };
   }
   function catOf(key, ct, ctx) {
     if (key.startsWith('x/')) return 'library';
@@ -647,6 +651,8 @@ export function registerAdmin(app, h) {
     if (key.startsWith('p/')) return 'posts';
     if (key.startsWith('st/')) return 'stories';
     if (key.startsWith('v/')) return 'reels';
+    if (key.startsWith('dm/')) return 'dms';
+    if (key.startsWith('fa/')) return 'avatars';
     if (key.startsWith('m/')) {
       if (ctx.avatars.has(key)) return 'avatars';
       if (ct.startsWith('video/')) return 'videos';
@@ -695,6 +701,7 @@ export function registerAdmin(app, h) {
       if (o.key.startsWith('m/')) { const u = ctx.users.get(o.key.split('/')[1]); owner = u ? u.name : o.key.split('/')[1]; }
       if (o.key.startsWith('x/')) { const e = ctx.ex.get(o.key); label = e ? `${e.name}${e.part === 'cover' ? ' (الغلاف)' : ''}` : 'غير مرتبط بتمرين'; owner = 'الكابتن'; }
       if (o.key.startsWith('s/')) owner = 'الدعم';
+      if (/^(p|st|v|dm|fa)\//.test(o.key)) { const fid = o.key.split('/')[1]; owner = fid === 'founder' ? 'المؤسس' : (ctx.forum.get(fid) || fid); }
       items.push({ key: o.key, size: o.size, uploadedAt: new Date(o.uploaded).getTime(), type: ct, cat, owner, label, url: await signMedia(c.env, origin(c), o.key, DAY) });
     }
     return c.json({ items });
@@ -703,6 +710,12 @@ export function registerAdmin(app, h) {
     const b = await c.req.json().catch(() => ({}));
     const key = String(b.key || '');
     if (!/^[a-z]{1,2}\/[a-z0-9/]+$/.test(key)) return err(c, 400, 'bad_key', 'ملف غير صحيح');
+    if (/^(p|st|v)\//.test(key)) {
+      // ملفات المنتدى: نحذف المحتوى نفسه حتى ما يبقى منشور بدون ملف
+      const p = await c.env.DB.prepare(`SELECT * FROM posts WHERE media LIKE ? AND deleted_at IS NULL`).bind(`%${key}%`).first(); if (p) await deletePost(c.env, p);
+      const st = await c.env.DB.prepare('SELECT * FROM stories WHERE media_key = ?').bind(key).first(); if (st) await deleteStory(c.env, st);
+      const r = await c.env.DB.prepare('SELECT * FROM reels WHERE (video_key = ? OR cover_key = ?) AND deleted_at IS NULL').bind(key, key).first(); if (r) await deleteReel(c.env, r);
+    }
     // المكتبة مهمة: ما تنحذف إلا بكتابة «مسح»
     if (key.startsWith('x/') && String(b.confirm || '').trim() !== 'مسح') return err(c, 400, 'confirm', 'اكتب كلمة «مسح» حتى تأكد حذف ملف من المكتبة');
     const head = await c.env.MEDIA.head(key);
@@ -719,6 +732,178 @@ export function registerAdmin(app, h) {
     }
     await log(c, 'file_delete', key, String(head.size));
     return c.json({ ok: true });
+  });
+
+
+  // ---------- المنتدى وومضات ----------
+  const jj = (v, d) => { try { return JSON.parse(v || ''); } catch { return d; } };
+  async function forumAuthors(env, ids) {
+    const list = [...new Set(ids)].filter(Boolean);
+    const map = new Map();
+    if (!list.length) return map;
+    const { results } = await env.DB.prepare(`SELECT id, user_id, username, name, kind, avatar_key FROM forum_users WHERE id IN (${list.map(() => '?').join(',')})`).bind(...list).all();
+    for (const r of results) map.set(r.id, r);
+    return map;
+  }
+  async function contentPreview(c, type, id) {
+    if (type === 'post') { const p = await c.env.DB.prepare('SELECT * FROM posts WHERE id = ?').bind(id).first(); if (!p) return null; const m = jj(p.media, []); return { text: p.body, deleted: !!p.deleted_at, media: await Promise.all(m.map(async (x) => ({ type: x.type, url: await signMedia(c.env, origin(c), x.key, DAY) }))), author: p.author_id, at: p.created_at }; }
+    if (type === 'reel') { const r = await c.env.DB.prepare('SELECT * FROM reels WHERE id = ?').bind(id).first(); if (!r) return null; return { text: r.caption, deleted: !!r.deleted_at, media: r.deleted_at ? [] : [{ type: 'video', url: await signMedia(c.env, origin(c), r.video_key, DAY) }], author: r.author_id, at: r.created_at }; }
+    if (type === 'story') { const s = await c.env.DB.prepare('SELECT * FROM stories WHERE id = ?').bind(id).first(); if (!s) return { text: '', deleted: true, media: [] }; return { text: jj(s.layers, []).filter((l) => l.type === 'text').map((l) => l.text).join(' · '), media: [{ type: s.kind, url: await signMedia(c.env, origin(c), s.media_key, DAY) }], author: s.author_id, at: s.created_at }; }
+    if (type === 'comment') { const x = await c.env.DB.prepare('SELECT * FROM comments WHERE id = ?').bind(id).first(); if (!x) return null; return { text: x.body, deleted: !!x.deleted_at, media: [], author: x.author_id, at: x.created_at, parent: { type: x.target_type, id: x.target_id } }; }
+    if (type === 'dm') { const x = await c.env.DB.prepare('SELECT * FROM dm_messages WHERE id = ?').bind(id).first(); if (!x) return null; return { text: x.body, deleted: !!x.deleted_at, media: x.media_key && !x.deleted_at ? [{ type: (jj(x.media_meta, {}).type) || 'image', url: await signMedia(c.env, origin(c), x.media_key, DAY) }] : [], author: x.sender, at: x.created_at }; }
+    if (type === 'user') { const u = await c.env.DB.prepare('SELECT * FROM forum_users WHERE id = ?').bind(id).first(); if (!u) return null; return { text: `${u.name} @${u.username}\n${u.bio || ''}`, media: u.avatar_key ? [{ type: 'image', url: await signMedia(c.env, origin(c), u.avatar_key, DAY) }] : [], author: u.id, at: u.created_at }; }
+    return null;
+  }
+  async function deleteContent(env, type, id) {
+    if (type === 'post') { const p = await env.DB.prepare('SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL').bind(id).first(); if (p) await deletePost(env, p); return !!p; }
+    if (type === 'reel') { const r = await env.DB.prepare('SELECT * FROM reels WHERE id = ? AND deleted_at IS NULL').bind(id).first(); if (r) await deleteReel(env, r); return !!r; }
+    if (type === 'story') { const st = await env.DB.prepare('SELECT * FROM stories WHERE id = ?').bind(id).first(); if (st) await deleteStory(env, st); return !!st; }
+    if (type === 'comment') {
+      const x = await env.DB.prepare('SELECT * FROM comments WHERE id = ? AND deleted_at IS NULL').bind(id).first();
+      if (!x) return false;
+      await env.DB.batch([env.DB.prepare('UPDATE comments SET deleted_at = ? WHERE id = ?').bind(now(), id), env.DB.prepare(`UPDATE ${x.target_type === 'reel' ? 'reels' : 'posts'} SET comment_count = max(0, comment_count - 1) WHERE id = ?`).bind(x.target_id)]);
+      return true;
+    }
+    if (type === 'dm') { const x = await env.DB.prepare('SELECT * FROM dm_messages WHERE id = ?').bind(id).first(); if (!x) return false; if (x.media_key) await env.MEDIA.delete(x.media_key); await env.DB.prepare(`UPDATE dm_messages SET deleted_at = ?, body = '' WHERE id = ?`).bind(now(), id).run(); return true; }
+    return false;
+  }
+  admin.get('/forum/reports', need('forum'), async (c) => {
+    const status = c.req.query('status') || 'open';
+    const { results } = await c.env.DB.prepare(`SELECT * FROM reports ${status === 'all' ? '' : 'WHERE status = ?'} ORDER BY created_at DESC LIMIT 200`).bind(...(status === 'all' ? [] : [status])).all();
+    const au = await forumAuthors(c.env, results.flatMap((r) => [r.reporter, r.target_author]));
+    const items = [];
+    for (const r of results) {
+      const a = au.get(r.target_author), rp = au.get(r.reporter);
+      items.push({ id: r.id, type: r.target_type, targetId: r.target_id, reason: r.reason, note: r.note, status: r.status, at: r.created_at, handledAt: r.handled_at,
+        reporter: rp ? { id: rp.id, name: rp.name, username: rp.username } : null, author: a ? { id: a.id, name: a.name, username: a.username, userId: a.user_id } : null,
+        content: await contentPreview(c, r.target_type, r.target_id) });
+    }
+    return c.json({ items });
+  });
+  admin.post('/forum/reports/:rid', need('forum'), async (c) => {
+    const r = await c.env.DB.prepare('SELECT * FROM reports WHERE id = ?').bind(c.req.param('rid')).first();
+    if (!r) return err(c, 404, 'not_found', 'البلاغ غير موجود');
+    const b = await c.req.json().catch(() => ({}));
+    if (b.action === 'delete' || b.action === 'delete_ban') await deleteContent(c.env, r.target_type, r.target_id);
+    if (b.action === 'delete_ban' && r.target_author) {
+      const days = Number(b.days) > 0 ? Math.min(Number(b.days), 3650) : 3650;
+      await c.env.DB.prepare('UPDATE forum_users SET post_ban_until = ?, post_ban_reason = ? WHERE id = ?').bind(now() + days * DAY, clip(b.reason, 200) || r.reason, r.target_author).run();
+    }
+    // كل البلاغات على نفس المحتوى تنقفل سوية
+    await c.env.DB.prepare(`UPDATE reports SET status = 'done', handled_by = ?, handled_at = ? WHERE target_type = ? AND target_id = ? AND status = 'open'`).bind(c.get('staff').id, now(), r.target_type, r.target_id).run();
+    await log(c, 'report_' + (b.action || 'dismiss'), r.target_id, r.target_type);
+    return c.json({ ok: true });
+  });
+  admin.get('/forum/content', need('forum'), async (c) => {
+    const type = ['posts', 'reels', 'stories', 'comments'].includes(c.req.query('type')) ? c.req.query('type') : 'posts';
+    const q = clip(c.req.query('q'), 60);
+    const where = type === 'stories' ? '1=1' : 'deleted_at IS NULL';
+    const textCol = { posts: 'body', reels: 'caption', comments: 'body', stories: 'layers' }[type];
+    const { results } = await c.env.DB.prepare(`SELECT * FROM ${type} WHERE ${where} ${q ? `AND ${textCol} LIKE ?` : ''} ORDER BY created_at DESC LIMIT 150`).bind(...(q ? [`%${q}%`] : [])).all();
+    const au = await forumAuthors(c.env, results.map((r) => r.author_id));
+    const single = { posts: 'post', reels: 'reel', stories: 'story', comments: 'comment' }[type];
+    const items = [];
+    for (const r of results) {
+      const a = au.get(r.author_id);
+      const pv = await contentPreview(c, single, r.id);
+      items.push({ id: r.id, type: single, text: pv ? pv.text : '', media: pv ? pv.media : [], at: r.created_at, alias: r.as_alias || null, likes: r.like_count || 0, comments: r.comment_count || 0, views: r.views || r.view_count || 0,
+        author: a ? { id: a.id, name: a.name, username: a.username, userId: a.user_id } : null, expiresAt: type === 'stories' ? r.expires_at : null, deleteAt: type === 'posts' ? r.created_at + KEEP_DAYS * DAY : type === 'stories' ? r.expires_at + KEEP_DAYS * DAY : null });
+    }
+    return c.json({ items });
+  });
+  admin.post('/forum/content/delete', need('forum'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (!(await deleteContent(c.env, String(b.type), String(b.id)))) return err(c, 404, 'not_found', 'غير موجود');
+    await log(c, 'forum_delete', b.id, b.type);
+    return c.json({ ok: true });
+  });
+  admin.get('/forum/users', need('forum'), async (c) => {
+    const q = clip(c.req.query('q'), 60).replace(/^@/, '');
+    const { results } = await c.env.DB.prepare(`SELECT f.*, (SELECT count(*) FROM posts WHERE author_id = f.id AND deleted_at IS NULL) AS posts, (SELECT count(*) FROM reels WHERE author_id = f.id AND deleted_at IS NULL) AS reels, (SELECT count(*) FROM reports WHERE target_author = f.id) AS reported FROM forum_users f ${q ? 'WHERE f.username LIKE ? OR f.name LIKE ?' : ''} ORDER BY f.created_at DESC LIMIT 300`).bind(...(q ? [`%${q.toLowerCase()}%`, `%${q}%`] : [])).all();
+    const t = now();
+    const items = [];
+    for (const f of results) items.push({ id: f.id, userId: f.user_id, kind: f.user_id === COACH_ID ? 'coach' : f.kind, username: f.username, name: f.name, email: f.email, avatarUrl: f.avatar_key ? await signMedia(c.env, origin(c), f.avatar_key, DAY) : null,
+      createdAt: f.created_at, lastSeenAt: f.last_seen_at, posts: f.posts, reels: f.reels, reported: f.reported, featured: !!f.featured,
+      postBan: f.post_ban_until && f.post_ban_until > t ? { until: f.post_ban_until, reason: f.post_ban_reason || '' } : null,
+      priority: f.priority_until && f.priority_until > t ? { until: f.priority_until > 8e15 ? null : f.priority_until, scope: f.priority_scope } : null });
+    return c.json({ items });
+  });
+  admin.patch('/forum/users/:fid', need('forum'), async (c) => {
+    const f = await c.env.DB.prepare('SELECT * FROM forum_users WHERE id = ?').bind(c.req.param('fid')).first();
+    if (!f) return err(c, 404, 'not_found', 'الحساب غير موجود');
+    const b = await c.req.json().catch(() => ({}));
+    const t = now();
+    let banUntil = f.post_ban_until, banReason = f.post_ban_reason, pUntil = f.priority_until, pScope = f.priority_scope, featured = f.featured, pass = f.pass_hash;
+    if (b.postBanDays !== undefined) { const d = Number(b.postBanDays); banUntil = d > 0 ? t + Math.min(d, 3650) * DAY : d < 0 ? t + 3650 * DAY : null; banReason = banUntil ? clip(b.postBanReason, 200) : null; }
+    if (b.priorityDays !== undefined) { const d = Number(b.priorityDays); pUntil = d > 0 ? t + Math.min(d, 3650) * DAY : d < 0 ? 9000000000000000 : null; pScope = pUntil ? (['posts', 'comments', 'stories', 'reels', 'all'].includes(b.priorityScope) ? b.priorityScope : 'all') : null; }
+    if (b.featured !== undefined) featured = b.featured ? 1 : 0;
+    if (b.password) {
+      if (String(b.password).length < 8) return err(c, 400, 'weak', 'كلمة السر 8 أحرف على الأقل');
+      pass = await forumHash(String(b.password));
+      await c.env.DB.prepare('DELETE FROM forum_sessions WHERE forum_id = ?').bind(f.id).run();
+    }
+    await c.env.DB.prepare('UPDATE forum_users SET post_ban_until = ?, post_ban_reason = ?, priority_until = ?, priority_scope = ?, featured = ?, pass_hash = ? WHERE id = ?').bind(banUntil, banReason, pUntil, pScope, featured, pass, f.id).run();
+    await log(c, 'forum_user', f.id, Object.keys(b).filter((k) => k !== 'password').concat(b.password ? ['password_reset'] : []).join(','));
+    return c.json({ ok: true });
+  });
+  admin.get('/forum/settings', need('forum'), async (c) => {
+    const s = (await getSetting(c.env, 'forum_settings', {})) || {};
+    return c.json({ rules: Array.isArray(s.rules) && s.rules.length ? s.rules : DEFAULT_RULES, supportEmail: s.supportEmail || '' });
+  });
+  admin.put('/forum/settings', need('forum'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const rules = (Array.isArray(b.rules) ? b.rules : []).map((r) => clip(r, 300)).filter(Boolean).slice(0, 20);
+    const email = clip(b.supportEmail, 120);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err(c, 400, 'email', 'البريد غير صحيح');
+    await setSetting(c.env, 'forum_settings', { rules, supportEmail: email });
+    await log(c, 'forum_settings', null, '');
+    return c.json({ ok: true });
+  });
+  // المؤسس ينشر من اللوحة: باسمه وشارته، أو بهوية مخفية باسم يختاره
+  admin.post('/forum/founder/upload/:kind{post|story}', need('owner'), async (c) => {
+    const ct = (c.req.header('content-type') || '').split(';')[0].trim();
+    if (!['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'].includes(ct)) return err(c, 415, 'bad_type', 'نوع الملف غير مدعوم');
+    const key = `${c.req.param('kind') === 'story' ? 'st' : 'p'}/founder/${newId()}`;
+    const obj = await c.env.MEDIA.put(key, c.req.raw.body, { httpMetadata: { contentType: ct } });
+    if (!obj || obj.size > 40 * 1024 * 1024) { await c.env.MEDIA.delete(key); return err(c, 413, 'too_large', 'الملف كبير (الحد 40 ميغا)'); }
+    return c.json({ key, type: ct.startsWith('video/') ? 'video' : 'image' }, 201);
+  });
+  admin.post('/forum/founder/:what{post|story|comment}', need('owner'), async (c) => {
+    await ensureFounder(c.env);
+    const b = await c.req.json().catch(() => ({}));
+    const alias = b.hidden ? clip(b.alias, 40) || 'فريق عراق فيت' : null;
+    const t = now();
+    const what = c.req.param('what');
+    if (what === 'post') {
+      const media = [];
+      for (const m of (Array.isArray(b.media) ? b.media : []).slice(0, 10)) { if (String(m.key || '').startsWith('p/founder/')) media.push({ key: m.key, type: m.type === 'video' ? 'video' : 'image' }); }
+      const body = clip(b.body, 3000);
+      if (!body && !media.length) return err(c, 400, 'empty', 'المنشور فارغ');
+      const id = newId();
+      await c.env.DB.prepare('INSERT INTO posts (id, author_id, body, media, comments_locked, as_alias, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, 'founder', body, JSON.stringify(media), b.commentsLocked ? 1 : 0, alias, t).run();
+      await log(c, 'founder_post', id, alias || '');
+      return c.json({ id }, 201);
+    }
+    if (what === 'story') {
+      if (!String(b.key || '').startsWith('st/founder/')) return err(c, 400, 'bad_media', 'ارفع صورة أو فيديو');
+      const layers = b.text ? [{ type: 'text', text: clip(b.text, 200), x: 0.5, y: 0.8, size: 28, color: '#FFFFFF', bg: '#000000', rot: 0, scale: 1 }] : [];
+      const id = newId();
+      await c.env.DB.prepare('INSERT INTO stories (id, author_id, media_key, kind, layers, protected, as_alias, created_at, expires_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)').bind(id, 'founder', b.key, b.type === 'video' ? 'video' : 'image', JSON.stringify(layers), alias, t, t + DAY).run();
+      await log(c, 'founder_story', id, alias || '');
+      return c.json({ id }, 201);
+    }
+    const table = b.type === 'reel' ? 'reels' : 'posts';
+    const row = await c.env.DB.prepare(`SELECT id, author_id FROM ${table} WHERE id = ? AND deleted_at IS NULL`).bind(String(b.id || '')).first();
+    if (!row) return err(c, 404, 'not_found', 'المنشور غير موجود');
+    const body = clip(b.body, 1000);
+    if (!body) return err(c, 400, 'empty', 'التعليق فارغ');
+    const id = newId();
+    await c.env.DB.batch([
+      c.env.DB.prepare('INSERT INTO comments (id, target_type, target_id, author_id, body, as_alias, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, b.type === 'reel' ? 'reel' : 'post', row.id, 'founder', body, alias, t),
+      c.env.DB.prepare(`UPDATE ${table} SET comment_count = comment_count + 1 WHERE id = ?`).bind(row.id)
+    ]);
+    await log(c, 'founder_comment', row.id, alias || '');
+    return c.json({ id }, 201);
   });
 
   // ---------- السجل ----------
