@@ -18,6 +18,36 @@ export async function logEvent(env, memberId, type, detail) {
   } catch {}
 }
 
+// سلسلة الالتزام: أيام التمرين المتتالية. أيام الراحة بالجدول ما تكسر السلسلة، واليوم الحالي ما يكسرها قبل ما يخلص.
+// بدون جدول: أي يوم فات بدون تمرين يكسرها.
+export function workoutStreak(days, plan, today, weekday) {
+  const hasPlan = isTrainingPlan(plan);
+  const sorted = [...days].sort();
+  const dayMs = 86400000;
+  const toMs = (d) => Date.parse(d + 'T12:00:00Z');
+  const wdOf = (d) => (weekday + Math.round((toMs(d) - toMs(today)) / dayMs) % 7 + 7) % 7;
+  const counts = (d) => !hasPlan || (plan[wdOf(d)] && !plan[wdOf(d)].rest);
+  // الحالية: نرجع من اليوم للخلف
+  let current = 0;
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(toMs(today) - i * dayMs).toISOString().slice(0, 10);
+    if (days.has(d)) { current++; continue; }
+    if (i === 0) continue; // اليوم ما خلص بعد
+    if (!counts(d)) continue; // يوم راحة
+    break;
+  }
+  // الأفضل: نمشي على كل الأيام من أول تمرين
+  let best = 0, run = 0;
+  if (sorted.length) {
+    for (let t = toMs(sorted[0]); t <= toMs(today); t += dayMs) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      if (days.has(d)) { run++; best = Math.max(best, run); }
+      else if (d !== today && counts(d)) run = 0;
+    }
+  }
+  return { current, best: Math.max(best, current) };
+}
+
 export function fmtWhen(t) {
   try {
     return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
@@ -294,8 +324,9 @@ export function registerFeatures(app, coach, h) {
     const today = baghdadDay();
     const { weekday } = baghdadParts();
     const plan = parsePlan(u.week_plan);
-    const { results: recent } = await c.env.DB.prepare('SELECT day FROM workouts WHERE member_id = ? ORDER BY day DESC LIMIT 60').bind(u.id).all();
+    const { results: recent } = await c.env.DB.prepare('SELECT day FROM workouts WHERE member_id = ? ORDER BY day DESC LIMIT 400').bind(u.id).all();
     const days = new Set(recent.map((r) => r.day));
+    const streak = workoutStreak(days, plan, today, weekday);
     // سلسلة الأسبوع: كم يوم تمرين من الأسبوع الحالي (يبدأ السبت)
     const startOffset = (weekday + 1) % 7;
     const week = Array.from({ length: 7 }, (_, i) => {
@@ -309,7 +340,7 @@ export function registerFeatures(app, coach, h) {
       WHERE m.member_id = ? AND m.kind = 'survey' AND s.closed_at IS NULL AND m.created_at > ?
       AND NOT EXISTS (SELECT 1 FROM survey_responses r WHERE r.survey_id = s.id AND r.member_id = ?) ORDER BY m.created_at DESC LIMIT 1`).bind(u.id, now() - 30 * DAY, u.id).first();
     return c.json({
-      today, weekday, plan: plan[weekday] || null, hasPlan: isTrainingPlan(plan), done: days.has(today), week,
+      today, weekday, plan: plan[weekday] || null, hasPlan: isTrainingPlan(plan), done: days.has(today), week, streak,
       nextAppointment: next ? apptOut(next) : null,
       lastCheckin: ck ? checkinOut(ck) : null,
       survey: survey ? { id: survey.id, title: survey.title } : null
