@@ -1,0 +1,97 @@
+# يبني نسخة الآيفون للمحاكي ويشغّلها على محاكي آيفون حقيقي (iOS 26) مع خادم محلي، ويحفظ الصور بفرع e2e-ios
+name: iOS simulator test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  e2e:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      CI: '1'
+      IQF_E2E: '1'
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:8788
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            server/package-lock.json
+
+      - name: Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Server (local)
+        working-directory: server
+        run: |
+          npm ci
+          printf 'COACH_PASSWORD=coach-test-pass\nREVIEW_CODE=REVIEW1\nOWNER_PASSWORD=owner-test-pass\nALLOW_TEST_HEADERS=1\n' > .dev.vars
+          nohup npx wrangler dev --port 8788 --ip 0.0.0.0 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+          for i in $(seq 1 90); do grep -q "Ready on" "$RUNNER_TEMP/wrangler.log" && break; sleep 1; done
+          curl -sf http://127.0.0.1:8788/app/config > /dev/null && echo server-ok
+
+      - name: Seed
+        run: node e2e/seed.mjs | tee -a "$GITHUB_ENV"
+
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          best=None
+          for rt,devs in d.items():
+            if 'iOS' not in rt: continue
+            v=tuple(int(x) for x in rt.split('iOS-')[1].split('-'))
+            for x in devs:
+              if 'Pro Max' in x['name'] and (best is None or v>best[0]): best=(v,x['udid'],x['name'])
+          print(best[1]); print(best, file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Install app deps
+        working-directory: app
+        run: npm ci
+
+      - name: Build for simulator (release)
+        working-directory: app
+        run: |
+          echo "EXPO_PUBLIC_RELEASE_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          npx expo prebuild --platform ios --clean
+          WS=$(ls -d ios/*.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -5
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
+
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run on simulator
+        run: ./e2e/run-ios.sh "$APP" "$UDID"
+
+      - name: Publish results
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/res" && cp -r e2e-out/* "$RUNNER_TEMP/res/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/wrangler.log" "$RUNNER_TEMP/res/" 2>/dev/null || true
+          cd "$RUNNER_TEMP/res"
+          git init -q -b e2e-ios
+          git config user.name "iraqfit-ci"; git config user.email "ci@users.noreply.github.com"
+          echo "commit: $GITHUB_SHA" > RUN.txt; date -u >> RUN.txt
+          git add -A && git commit -qm "e2e-ios ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" e2e-ios

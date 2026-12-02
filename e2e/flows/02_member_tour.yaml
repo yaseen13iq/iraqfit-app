@@ -14,6 +14,18 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/${MODE}_10_home
 - scroll
 - takeScreenshot: shots/${MODE}_11_home_scrolled
+- tapOn:
+    text: "جدولي"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_20_schedule
+- scroll
+- takeScreenshot: shots/${MODE}_21_schedule_scrolled
+- tapOn:
+    text: "تقدّمي"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_22_progress
 - runFlow:
     when:
       visible: "isn't responding"
