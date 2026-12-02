@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Card, Button, Empty, inputStyle } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';

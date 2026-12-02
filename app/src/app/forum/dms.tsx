@@ -2,7 +2,7 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar, FName } from '@/components/forum/FAvatar';

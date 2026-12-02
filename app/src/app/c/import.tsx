@@ -4,7 +4,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import { T, Card, Button, inputStyle } from '@/components/ui';
 import { PlanPicker } from '@/components/SubscriptionSheet';

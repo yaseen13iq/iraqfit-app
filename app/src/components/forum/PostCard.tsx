@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from '../ui';
 import { FAvatar, FName } from './FAvatar';
 import { ActionSheet, ReportSheet, type SheetItem } from './Sheet';

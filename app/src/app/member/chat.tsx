@@ -7,7 +7,7 @@ import { CallChoiceSheet } from '@/components/CallChoiceSheet';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { ChatView, ChatHeader } from '@/components/chat';
 import { RequestCallSheet } from '@/components/RequestCallSheet';
 import { Avatar } from '@/components/ui';

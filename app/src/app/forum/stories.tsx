@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvent } from 'expo';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from '@/components/ui';
 import { FAvatar, FName } from '@/components/forum/FAvatar';
 import { ActionSheet, ReportSheet } from '@/components/forum/Sheet';

@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } f
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Chip, Empty, inputStyle } from './ui';
 import { api, type Exercise } from '@/lib/api';
 import { colors, chev } from '@/lib/theme';

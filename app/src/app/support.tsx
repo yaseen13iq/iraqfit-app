@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Linking, Platform, Pressable, TextInput, V
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';

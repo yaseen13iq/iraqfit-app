@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Card } from './ui';
 import { colors, fmtDate } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';

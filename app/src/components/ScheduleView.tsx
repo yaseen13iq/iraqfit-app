@@ -2,7 +2,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Card, Button, Empty, Tag } from './ui';
 import { ExerciseRow } from './ExercisePicker';
 import { RequestCallSheet } from './RequestCallSheet';

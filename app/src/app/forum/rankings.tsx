@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { T, Button } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar, FName, CROWN } from '@/components/forum/FAvatar';

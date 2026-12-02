@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } f
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Card, Empty, Tag } from '@/components/ui';
 import { api, type Exercise } from '@/lib/api';
 import { useSession } from '@/lib/session';

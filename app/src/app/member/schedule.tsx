@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { ScheduleView } from '@/components/ScheduleView';
 import { LargeTitle, T } from '@/components/ui';
 import { colors } from '@/lib/theme';

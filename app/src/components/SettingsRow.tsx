@@ -1,7 +1,7 @@
 // سطر إعدادات بأيقونة ملوّنة
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from './ui';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';

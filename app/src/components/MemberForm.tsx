@@ -1,7 +1,7 @@
 // حقول بيانات المشترك (للإضافة والتعديل)
 import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, inputStyle } from './ui';
 import { tagColors } from '@/lib/tags';
 import { colors } from '@/lib/theme';

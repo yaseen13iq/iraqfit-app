@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NameBadge } from '@/components/BadgeIcon';
 import { T, Avatar } from './ui';
 import { TagPill } from './TagPill';

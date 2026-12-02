@@ -2,7 +2,7 @@
 import React from 'react';
 import { Pressable } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from './ui';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';

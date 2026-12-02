@@ -4,7 +4,7 @@ import { ActivityIndicator, PanResponder, Pressable, ScrollView, View, useWindow
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Empty } from '@/components/ui';
 import { api, type Message } from '@/lib/api';
 import { colors, fmtDate, arNum, ltr } from '@/lib/theme';

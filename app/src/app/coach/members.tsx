@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Card, Avatar, Chip, Empty, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
 import { api, type InboxItem } from '@/lib/api';

@@ -5,7 +5,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { NameBadge } from '@/components/BadgeIcon';
 import { T, Card, Avatar, Tag, Button, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';

@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Button, inputStyle } from './ui';
 import { WhenPicker, fmtWhen } from './WhenPicker';
 import { api } from '@/lib/api';

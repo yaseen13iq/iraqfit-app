@@ -2,7 +2,7 @@
 // مشغّل البصمة: تشغيل، تقديم بالسحب على الموجة، وتسريع ×1 ×1.5 ×2
 import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';

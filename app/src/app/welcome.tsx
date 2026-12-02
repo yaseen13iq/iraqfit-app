@@ -8,7 +8,7 @@ import Animated, { FadeIn, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValu
 import * as WebBrowser from 'expo-web-browser';
 import * as Clipboard from 'expo-clipboard';
 import Svg, { Path } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { useFeatures, visible as fVisible } from '@/lib/features';
 import { T, Button } from '@/components/ui';
 import { Press } from '@/components/Press';

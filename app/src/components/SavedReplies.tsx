@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Modal } from '@/components/Modal';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Button, inputStyle } from './ui';
 import { api, type Message } from '@/lib/api';
 import { confirm, notice } from '@/lib/confirm';

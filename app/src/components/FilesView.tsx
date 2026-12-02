@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View, useWind
 import { Modal } from '@/components/Modal';
 import { useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import * as WebBrowser from 'expo-web-browser';
 import { T, Card, Chip, Empty, Tag } from './ui';
 import { api, type Message } from '@/lib/api';

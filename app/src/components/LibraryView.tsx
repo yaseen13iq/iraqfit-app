@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Chip, Empty, inputStyle } from './ui';
 import { api, type Exercise } from '@/lib/api';
 import { colors, arNum, dir } from '@/lib/theme';

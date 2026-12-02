@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { ChatView, ChatHeader } from '@/components/chat';
 import { SavedReplies } from '@/components/SavedReplies';
 import { Avatar } from '@/components/ui';

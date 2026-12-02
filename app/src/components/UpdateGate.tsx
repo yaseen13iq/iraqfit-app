@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Button } from './ui';
 import { APP_VERSION, type AppUpdate } from '@/lib/api';
 import { colors } from '@/lib/theme';

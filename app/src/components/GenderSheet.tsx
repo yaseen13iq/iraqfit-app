@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from './ui';
 import { Modal } from './Modal';
 import { api } from '@/lib/api';

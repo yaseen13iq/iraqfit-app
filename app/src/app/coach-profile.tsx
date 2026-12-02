@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Avatar } from '@/components/ui';
 import { Press } from '@/components/Press';
 import { BadgeIcon, BADGE_INFO, BadgesSheet } from '@/components/BadgeIcon';

@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { T } from './ui';
 import { fmtDuration } from '@/lib/theme';
 import { Scrubber, useVideoClock } from './chat/MediaViewer';

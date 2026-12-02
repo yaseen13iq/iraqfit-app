@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } fro
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T, Card, Button, inputStyle } from '@/components/ui';
 import { FHeader } from '@/components/forum/Header';
 import { FAvatar } from '@/components/forum/FAvatar';

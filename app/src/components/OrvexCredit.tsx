@@ -2,7 +2,7 @@
 import React from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from './ui';
 import { OrvexMark, ORVEX } from './OrvexMark';
 import { colors } from '@/lib/theme';

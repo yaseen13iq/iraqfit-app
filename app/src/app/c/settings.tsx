@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } fro
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import * as WebBrowser from 'expo-web-browser';
 import { T, Card, Button, inputStyle } from '@/components/ui';
 import { SettingsRow } from '@/components/SettingsRow';

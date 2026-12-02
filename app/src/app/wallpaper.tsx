@@ -3,7 +3,7 @@ import React from 'react';
 import { Platform, Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import * as ImagePicker from 'expo-image-picker';
 import { T, Card } from '@/components/ui';
 import { WallArt } from '@/components/chat/Wallpaper';

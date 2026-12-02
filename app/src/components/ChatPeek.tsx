@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
 import { Modal } from '@/components/Modal';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { T, Avatar } from './ui';
 import { colors, fmtTime } from '@/lib/theme';

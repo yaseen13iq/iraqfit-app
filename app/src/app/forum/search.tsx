@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Platform, Pressable, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from '@/components/ui';
 import { FAvatar, FName } from '@/components/forum/FAvatar';
 import { colors, chev } from '@/lib/theme';

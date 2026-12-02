@@ -1,7 +1,7 @@
 // شاشة بدل الميزة الموقوفة عن الحساب: السبب ولحد متى
 import React from 'react';
 import { View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from './ui';
 import { colors, fmtDate } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';

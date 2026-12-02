@@ -4,7 +4,7 @@ import { ActionSheetIOS, Linking, Platform, Pressable, View } from 'react-native
 import { mapApps } from '@/lib/maps';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@/components/Icon';
 import { T } from './ui';
 import type { Message } from '@/lib/api';
 import { colors, radius, fmtTime, fmtDuration, arNum } from '@/lib/theme';
