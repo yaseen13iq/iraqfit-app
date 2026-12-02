@@ -504,7 +504,7 @@ export function registerAdmin(app, h) {
     const id = newId();
     await c.env.DB.prepare('INSERT INTO badges (id, user_id, type, show_chat, show_forum, note, granted_by, granted_at, expires_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, u.id, b.type, b.showChat === false ? 0 : 1, b.showForum === false ? 0 : 1, clip(b.note, 300), c.get('staff').id, t, days ? t + days * DAY : null, t).run();
-    await notifyBadge(c.env, u.id, `حصلت على ${BADGE_MAP[b.type].label} 🎉`);
+    await notifyBadge(c.env, u.id, `حصلت على ${BADGE_MAP[b.type].label} 🎉`, ['حصلت على {0} 🎉', { t: BADGE_MAP[b.type].label }]);
     await log(c, 'badge_grant', u.id, { type: b.type, days });
     return c.json({ id }, 201);
   });
@@ -554,13 +554,13 @@ export function registerAdmin(app, h) {
       await c.env.DB.prepare('INSERT INTO badges (id, user_id, type, granted_by, request_id, granted_at, expires_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(newId(), r.user_id, r.type, c.get('staff').id, r.id, t, days ? t + days * DAY : null, t).run();
     }
-    await notifyBadge(c.env, r.user_id, approve ? `تم قبول طلبك وحصلت على ${BADGE_MAP[r.type].label} 🎉` : 'تمت مراجعة طلب التوثيق');
+    await notifyBadge(c.env, r.user_id, approve ? `تم قبول طلبك وحصلت على ${BADGE_MAP[r.type].label} 🎉` : 'تمت مراجعة طلب التوثيق', approve ? ['تم قبول طلبك وحصلت على {0} 🎉', { t: BADGE_MAP[r.type].label }] : ['تمت مراجعة طلب التوثيق']);
     await log(c, approve ? 'badge_approve' : 'badge_reject', r.user_id, { type: r.type });
     return c.json({ ok: true });
   });
-  async function notifyBadge(env, userId, body) {
+  async function notifyBadge(env, userId, body, bodyKey) {
     await hubPush(env, userId, { type: 'badges' });
-    await sendPush(env, [userId], { title: 'عراق فيت', body, data: { type: 'badges' } });
+    await sendPush(env, [userId], { title: 'عراق فيت', body, tk: { title: ['عراق فيت'], body: bodyKey }, data: { type: 'badges' } });
   }
 
   // ---------- صفحة المؤسس وحساب المالك ----------
@@ -738,7 +738,7 @@ export async function runBadgeExpiry(env) {
     await env.DB.prepare('UPDATE badges SET expiry_notified = 1 WHERE id = ?').bind(b.id).run();
     const label = (BADGE_MAP[b.type] || {}).label || 'الشارة';
     await hubPush(env, b.user_id, { type: 'badges' });
-    await sendPush(env, [b.user_id], { title: 'عراق فيت', body: `انتهت صلاحية ${label}، تقدر تقدّم طلب تجديد`, data: { type: 'badges' } });
+    await sendPush(env, [b.user_id], { title: 'عراق فيت', body: `انتهت صلاحية ${label}، تقدر تقدّم طلب تجديد`, tk: { title: ['عراق فيت'], body: ['انتهت صلاحية {0}، تقدر تقدّم طلب تجديد', { t: label }] }, data: { type: 'badges' } });
   }
   // تنظيف الجلسات المنتهية للوحة
   await env.DB.prepare('DELETE FROM staff_sessions WHERE expires_at < ?').bind(t).run();

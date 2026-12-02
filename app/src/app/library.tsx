@@ -9,10 +9,14 @@ import { T } from '@/components/ui';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { useFeatures } from '@/lib/features';
+import { FeatureLocked } from '@/components/FeatureLocked';
 
 export default function Library() {
   useTheme();
   const insets = useSafeAreaInsets();
+  const feature = useFeatures();
+  if (!feature('library').on) return <FeatureLocked f={feature('library')} title={tr('مكتبة التمارين')} />;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8 }}>

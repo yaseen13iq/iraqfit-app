@@ -12,17 +12,23 @@ import { api } from '@/lib/api';
 import { colors } from '@/lib/theme';
 import { ThemeProvider, useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { UpdateGate } from '@/components/UpdateGate';
 
 function Gate() {
   const { rtl, lang } = useTheme();
-  const { ready, me, refresh } = useSession();
+  const { ready, me, refresh, config, refreshConfig } = useSession();
   const segments = useSegments();
 
   // نوجّه المستخدم حسب حالته: غير مسجّل، مشترك، أو مدرب
   useEffect(() => {
     if (!ready) return;
     const first = segments[0] as string | undefined;
+    // الدعم وصفحة المؤسس مفتوحين للكل، حتى قبل الدخول وللمحظور
+    if (first === 'support' || first === 'founder') return;
     const publicRoute = first === 'welcome' || first === 'coach-login' || first === 'invite' || (!me && first === 'language');
+    const banned = !!(me && me.ban && me.ban.scope === 'app');
+    if (banned) { if (first !== 'banned') router.replace('/banned'); return; }
+    if (me && first === 'banned') { router.replace(me.role === 'coach' ? '/coach' : '/member'); return; }
     if (!me) {
       if (!publicRoute) router.replace('/welcome');
     } else if (me.role === 'coach') {
@@ -44,7 +50,9 @@ function Gate() {
     if (ev.type === 'call.incoming' && role) {
       router.push({ pathname: '/call/[id]', params: { id: ev.call.id, kind: ev.call.kind, ...(role === 'coach' ? { name: ev.call.memberName || tr('مشترك') } : {}) } });
     } else if (ev.type === 'permissions') refresh();
-  }), [role, refresh]);
+    // تغييرات من لوحة التحكم: حظر، ميزات، شارات
+    else if (ev.type === 'banned' || ev.type === 'unbanned' || ev.type === 'features' || ev.type === 'badges') { refresh(); refreshConfig(); }
+  }), [role, refresh, refreshConfig]);
 
   // الضغط على إشعار
   useEffect(() => {
@@ -55,26 +63,34 @@ function Gate() {
       else if (data.type === 'message') {
         if (me.role === 'coach' && data.memberId) router.push({ pathname: '/c/chat/[id]', params: { id: data.memberId } });
         else router.push('/member/chat');
-      } else if (me.role === 'member' && data.type === 'schedule') router.push('/member/schedule');
+      } else if (data.type === 'support') router.push('/support');
+      else if (data.type === 'badges') router.push('/verify');
+      else if (data.type === 'appeal') refresh();
+      else if (me.role === 'member' && data.type === 'schedule') router.push('/member/schedule');
       else if (me.role === 'member' && data.type === 'progress') router.push('/member/progress');
       else if (me.role === 'coach' && (data.type === 'appointment' || data.type === 'followup' || data.type === 'expiring')) router.push('/coach/followup');
     };
     Notifications.getLastNotificationResponseAsync().then((r) => r && open(r.notification.request.content.data)).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification.request.content.data));
     return () => sub.remove();
-  }, [me]);
+  }, [me, refresh]);
 
   if (!ready) {
     return <View style={{ flex: 1, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View>;
   }
   return (
+    <>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: rtl ? 'slide_from_left' : 'slide_from_right' }}>
       <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
       <Stack.Screen name="member" options={{ animation: 'fade' }} />
       <Stack.Screen name="coach" options={{ animation: 'fade' }} />
       <Stack.Screen name="call/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="c/add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="banned" options={{ animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="founder" options={{ animation: 'fade' }} />
     </Stack>
+    <UpdateGate update={config?.update} />
+    </>
   );
 }
 

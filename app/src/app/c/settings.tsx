@@ -118,6 +118,8 @@ export default function CoachSettings() {
               <SettingsRow icon="color-palette" color="#8B5CF6" label={tr('المظهر')} onPress={() => router.push('/appearance')} />
               <SettingsRow icon="lock-closed" color="#0EA5E9" label={tr('الخصوصية والمحادثة')} onPress={() => router.push('/privacy')} />
               <SettingsRow icon="pie-chart" color="#10B981" label={tr('التخزين والبيانات')} onPress={() => router.push('/storage')} />
+              <SettingsRow icon="shield-checkmark" color="#1D9BF0" label={tr('شاراتي')} onPress={() => router.push('/verify')} />
+              <SettingsRow icon="headset" color="#4F46E5" label={tr('الدعم المباشر')} value={tr('محادثة')} onPress={() => router.push('/support')} />
               <SettingsRow icon="globe-outline" color="#2563EB" label={tr('صفحة التطبيق')} value="app.iraqfit.com" onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com')} />
               <SettingsRow icon="shield-checkmark" color="#6E6E76" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync('https://app.iraqfit.com/privacy')} />
               <SettingsRow icon="information-circle" color="#6E6E76" label={tr('حول التطبيق')} value={tr('الإصدار {0}', appVersion())} onPress={() => router.push('/about')} last />

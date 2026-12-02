@@ -5,6 +5,7 @@ import { Animated, PanResponder, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { NameBadge } from '@/components/BadgeIcon';
 import { T, Avatar } from './ui';
 import { TagPill } from './TagPill';
 import { colors, arNum, fmtRelative } from '@/lib/theme';
@@ -71,6 +72,7 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
           <View style={{ flex: 1, gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <T w={item.unread ? 'bold' : 'semibold'} size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</T>
+              <NameBadge badges={item.badges} size={15} />
               {item.muted ? <Ionicons name="volume-mute" size={14} color={colors.faint} /> : null}
               {item.tags.slice(0, 1).map((t) => <TagPill key={t} tag={t} />)}
               {item.isNew ? <View style={{ backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 8 }}><T w="semibold" size={11} color={colors.accent} style={{ lineHeight: 19 }}>{tr('جديد')}</T></View> : null}

@@ -5,6 +5,7 @@ import { Modal } from '@/components/Modal';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { NameBadge } from '@/components/BadgeIcon';
 import { T, Card, Avatar, Tag, Button, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
 import { InviteCard } from '@/components/InviteCard';
@@ -98,7 +99,7 @@ export default function MemberProfile() {
           <Pressable onPress={async () => { if (await pickAvatar(`/coach/members/${id}/avatar`)) load(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير صورة المشترك')}>
             <Avatar name={m.name} uri={m.avatarUrl} size={88} online={m.online} />
           </Pressable>
-          <T w="bold" size={24}>{m.name}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="bold" size={24}>{m.name}</T><NameBadge badges={m.badges} size={21} /></View>
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>{m.tags.map((t: string) => <TagPill key={t} tag={t} />)}</View>
           {meta ? <T size={14} color={colors.muted}>{meta}</T> : null}
           {m.goal ? <T size={14} color={colors.text2} style={{ textAlign: 'center' }}>{tr('الهدف: {0}', m.goal)}</T> : null}

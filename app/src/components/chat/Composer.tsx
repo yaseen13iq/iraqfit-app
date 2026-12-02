@@ -11,11 +11,12 @@ import * as Location from 'expo-location';
 import { useAudioRecorder, RecordingPresets, AudioModule, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { T, inputStyle } from '../ui';
 import { colors, fmtDuration, chev } from '@/lib/theme';
-import type { Message } from '@/lib/api';
+import type { Message, FeatureKey, FeatureState } from '@/lib/api';
 import type { Outgoing } from '@/lib/useChat';
 import { kindLabel } from '../MessageCards';
 import { ExercisePicker } from '../ExercisePicker';
 import { notice, confirm } from '@/lib/confirm';
+import { useFeatures, visible as fVisible, allow } from '@/lib/features';
 import { StickerSheet } from './Stickers';
 import { AttachSheet, MAX_MEDIA_MB, type PickedMedia } from './AttachSheet';
 import { Wave } from './VoicePlayer';
@@ -51,6 +52,10 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   const [editText, setEditText] = useState<{ id: string; text: string } | null>(null);
   const editValue = editing ? (editText && editText.id === editing.id ? editText.text : editing.body) : '';
   const hasText = !!text.trim();
+  // ميزات تتحكم بيها لوحة التحكم (للمشترك بس)
+  const feature = useFeatures();
+  const fm = (k: FeatureKey): FeatureState => (mode === 'member' ? feature(k) : { on: true });
+  const micHidden = !!fm('voice').hidden;
 
   // ---------- البصمة ----------
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000, isMeteringEnabled: true });
@@ -72,7 +77,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   const locked = useRef(false);
 
   // الإرسال يظهر مكان المايك بحركة ناعمة
-  useEffect(() => { Animated.spring(swap, { toValue: hasText || editing ? 1 : 0, useNativeDriver: true, damping: 16, stiffness: 260 }).start(); }, [hasText, editing, swap]);
+  useEffect(() => { Animated.spring(swap, { toValue: hasText || editing || micHidden ? 1 : 0, useNativeDriver: true, damping: 16, stiffness: 260 }).start(); }, [hasText, editing, micHidden, swap]);
 
   useEffect(() => {
     if (rs !== 'holding' && rs !== 'locked') return;
@@ -99,6 +104,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
   }, [rs, pulse]);
 
   const startRecording = async () => {
+    if (!fm('voice').on) { setRec('idle'); allow(fm('voice')); return false; }
     const p = await AudioModule.getRecordingPermissionsAsync().catch(() => null);
     if (!p || !p.granted) {
       const r = await AudioModule.requestRecordingPermissionsAsync().catch(() => null);
@@ -181,6 +187,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
 
   // ---------- المرفقات ----------
   const sendMedia = (items: PickedMedia[]) => {
+    if (!allow(fm('media'))) return;
     for (const a of items) {
       if (a.size && a.size > MAX_MEDIA_MB * 1024 * 1024) { notice(tr('الملف كبير'), tr('أقصى حجم {0} ميغا للملف الواحد', MAX_MEDIA_MB)); continue; }
       onSend({ kind: a.type, uri: a.uri, contentType: a.mimeType || (a.type === 'video' ? 'video/mp4' : 'image/jpeg'), width: a.width, height: a.height, duration: a.duration, replyTo: replyTo?.id, name: a.name }).catch((e) => notice(tr('ما انرسلت'), e.message));
@@ -188,6 +195,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     onCancelReply();
   };
   const pickFile = async () => {
+    if (!allow(fm('files'))) return;
     const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
     if (r.canceled || !r.assets?.length) return;
     const a = r.assets[0];
@@ -286,8 +294,8 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
                   placeholder={tr('رسالة')} placeholderTextColor={colors.faint} multiline {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
                   style={[inputStyle, { flex: 1, fontSize: 17, textAlign: isRTL() ? 'right' : 'left', paddingHorizontal: 10, paddingTop: Platform.OS === 'ios' ? 9 : 7, paddingBottom: Platform.OS === 'ios' ? 9 : 7, maxHeight: 136 }]}
                   accessibilityLabel={tr('اكتب رسالة')} />
-                {!editing ? (
-                  <Pressable onPress={() => setStickers(true)} accessibilityRole="button" accessibilityLabel={tr('ملصقات')} hitSlop={6} style={{ width: 36, height: 38, alignItems: 'center', justifyContent: 'center' }}>
+                {!editing && fVisible(fm('stickers')) ? (
+                  <Pressable onPress={() => allow(fm('stickers')) && setStickers(true)} accessibilityRole="button" accessibilityLabel={tr('ملصقات')} hitSlop={6} style={{ width: 36, height: 38, alignItems: 'center', justifyContent: 'center' }}>
                     <MaterialCommunityIcons name="sticker-emoji" size={24} color={colors.faint} />
                   </Pressable>
                 ) : null}
@@ -296,13 +304,13 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
           )}
           {/* المايك / الإرسال */}
           <View style={{ width: 48, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-            <Animated.View pointerEvents={hasText || editing ? 'auto' : 'none'} style={{ position: 'absolute', opacity: swap, transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+            <Animated.View pointerEvents={hasText || editing || micHidden ? 'auto' : 'none'} style={{ position: 'absolute', opacity: swap, transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
               <Pressable onPress={editing ? saveEdit : sendText} accessibilityRole="button" accessibilityLabel={editing ? tr('حفظ التعديل') : tr('إرسال')}
                 style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
                 <Ionicons name={editing ? 'checkmark' : 'arrow-up'} size={22} color="#fff" />
               </Pressable>
             </Animated.View>
-            <Animated.View pointerEvents={hasText || editing ? 'none' : 'auto'} style={{ position: 'absolute', opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }] }}>
+            {micHidden ? null : <Animated.View pointerEvents={hasText || editing ? 'none' : 'auto'} style={{ position: 'absolute', opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }] }}>
               <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={tr('اضغط مطولاً لتسجيل بصمة')} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
                 {holding ? (
                   <Animated.View style={{ position: 'absolute', width: 86, height: 86, borderRadius: 43, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: drag.x }, { translateY: drag.y }, { scale: micScale }], shadowColor: colors.accent, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
@@ -310,7 +318,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
                   </Animated.View>
                 ) : <Ionicons name="mic-outline" size={27} color={colors.muted} />}
               </View>
-            </Animated.View>
+            </Animated.View>}
           </View>
         </View>
       )}

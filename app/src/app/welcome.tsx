@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import Svg, { Path } from 'react-native-svg';
+import { useFeatures, visible as fVisible } from '@/lib/features';
 import { T, Button } from '@/components/ui';
 import { LogoMark } from '@/components/Logo';
 import { useSession } from '@/lib/session';
@@ -21,6 +22,7 @@ export default function Welcome() {
   useTheme();
   const { redeem } = useSession();
   const insets = useSafeAreaInsets();
+  const feature = useFeatures();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +43,19 @@ export default function Welcome() {
             <LogoMark />
             <T w="bold" size={18}>{tr('عراق فيت')}</T>
           </View>
-          <Pressable onPress={() => router.push('/language')} accessibilityRole="button" accessibilityLabel={tr('اللغة')}
-            style={({ pressed }) => ({ position: 'absolute', top: insets.top + 22, ...dir.end(20), flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, height: 34, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name="language" size={16} color={colors.accent} />
-            <T w="semibold" size={13}>{LANGS.find((l) => l.code === getLang())?.native}</T>
-          </Pressable>
+          <View style={{ position: 'absolute', top: insets.top + 22, ...dir.end(20), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {fVisible(feature('support')) ? (
+              <Pressable onPress={() => router.push('/support')} accessibilityRole="button" accessibilityLabel={tr('الدعم المباشر')}
+                style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+                <Ionicons name="headset" size={17} color={colors.accent} />
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => router.push('/language')} accessibilityRole="button" accessibilityLabel={tr('اللغة')}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, height: 34, opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons name="language" size={16} color={colors.accent} />
+              <T w="semibold" size={13}>{LANGS.find((l) => l.code === getLang())?.native}</T>
+            </Pressable>
+          </View>
           <View style={[{ position: 'absolute', top: insets.top + 90, ...dir.start(24), width: 236, backgroundColor: colors.card, borderRadius: 22, ...dir.bottomEnd(8), paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, shadow]}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><T w="bold" size={14} color="#fff" style={{ lineHeight: 20 }}>{tr('ع')}</T></View>
             <T size={14} style={{ flex: 1 }}>{tr('أرسلت لك برنامج الأسبوع الجديد')}</T>

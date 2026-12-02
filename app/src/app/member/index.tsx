@@ -1,16 +1,20 @@
 // الرئيسية للمشترك
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Haptics from 'expo-haptics';
+import { NameBadge } from '@/components/BadgeIcon';
+import { GenderSheet } from '@/components/GenderSheet';
+import { newer } from '@/components/UpdateGate';
+import { useFeatures, visible as fVisible, allow } from '@/lib/features';
 import { T, Card, Avatar, Tag } from '@/components/ui';
 import { fmtWhen } from '@/components/WhenPicker';
 import { useSession } from '@/lib/session';
 import { useNow } from '@/lib/useNow';
-import { api, type Appointment, type Checkin, type DayPlan } from '@/lib/api';
+import { api, APP_VERSION, type Appointment, type Checkin, type DayPlan } from '@/lib/api';
 import { notice } from '@/lib/confirm';
 import { colors, radius, arNum, fmtDate, fmtDay, fmtRelative, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
@@ -41,6 +45,18 @@ export default function MemberHome() {
   const [refreshing, setRefreshing] = useState(false);
   const [today, setToday] = useState<Today | null>(null);
   const [busy, setBusy] = useState(false);
+  const feature = useFeatures();
+  // سؤال الجنس مرة وحدة (اختياري) بعد ما تفتح الرئيسية
+  const [askGender, setAskGender] = useState(false);
+  // ما نسأل والشاشة مغطاة بشاشة التحديث
+  const { config } = useSession();
+  const updating = !!(config?.update && newer(config.update.version, APP_VERSION));
+  const needGender = me?.role === 'member' && me.gender === null && !updating;
+  useEffect(() => {
+    if (!needGender) return;
+    const t = setTimeout(() => setAskGender(true), 1500);
+    return () => clearTimeout(t);
+  }, [needGender]);
   const now = useNow();
   const loadToday = useCallback(() => api<Today>('/today').then(setToday).catch(() => {}), []);
   useFocusEffect(useCallback(() => { refresh(); loadToday(); }, [refresh, loadToday]));
@@ -78,7 +94,7 @@ export default function MemberHome() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Avatar name={me.coach?.name} uri={me.coach?.avatarUrl} size={48} bg={colors.accent} color="#fff" online={me.coach?.online} />
             <View style={{ flex: 1 }}>
-              <T w="semibold" size={17} color="#fff">{me.coach?.name || tr('المدرب')}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="semibold" size={17} color="#fff">{me.coach?.name || tr('المدرب')}</T><NameBadge badges={me.coach?.badges} size={16} /></View>
               <T size={13} color="#A1A1AA">
                 {me.unread ? tr('{0}{1}', me.unread === 1 ? tr('رسالة جديدة') : me.unread === 2 ? tr('رسالتين جديدة') : arNum(me.unread) + tr(' رسائل جديدة'), last ? ' · ' + fmtRelative(last.at) : '') : me.coach?.online ? tr('متصل الآن') : last ? tr('آخر رسالة ') + fmtRelative(last.at) : tr('ابدأ المحادثة')}
               </T>
@@ -93,7 +109,7 @@ export default function MemberHome() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Quick icon="chatbubble-outline" label={tr('رسالة')} onPress={() => router.push('/member/chat')} />
             <Quick icon="scale-outline" label={tr('وزني')} onPress={() => router.push('/member/progress')} />
-            <Quick icon="play-circle-outline" label={tr('التمارين')} onPress={() => router.push('/library')} />
+            {fVisible(feature('library')) ? <Quick icon="play-circle-outline" label={tr('التمارين')} onPress={() => allow(feature('library')) && router.push('/library')} /> : null}
           </View>
         </Card>
       </Pressable>
@@ -219,6 +235,7 @@ export default function MemberHome() {
           <Ionicons name={chev.next} size={20} color={colors.faint} />
         </Card>
       </Pressable>
+    <GenderSheet visible={askGender} first onClose={() => setAskGender(false)} />
     </ScrollView>
   );
 }

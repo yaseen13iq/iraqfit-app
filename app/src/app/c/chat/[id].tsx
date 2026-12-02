@@ -44,7 +44,7 @@ export default function CoachChat() {
       memberId={String(id)}
       onCallBack={call}
       header={({ openSearch, typing }) => (
-        <ChatHeader title={title} subtitle={typing ? tr('يكتب الآن…') : subtitle} subtitleColor={typing ? colors.success : subColor} onBack={() => (router.canGoBack() ? router.back() : router.replace('/coach'))}
+        <ChatHeader badges={member?.badges} title={title} subtitle={typing ? tr('يكتب الآن…') : subtitle} subtitleColor={typing ? colors.success : subColor} onBack={() => (router.canGoBack() ? router.back() : router.replace('/coach'))}
           onPressTitle={() => router.push({ pathname: '/c/member/[id]', params: { id: String(id) } })}
           avatar={<Avatar name={title} uri={member?.avatarUrl} size={40} online={!!presence?.online} />}
           right={

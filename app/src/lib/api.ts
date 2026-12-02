@@ -2,6 +2,11 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { tr } from './i18n';
+import appJson from '../../app.json';
+
+// نخبر الخادم بنوع الجهاز وإصدار التطبيق (للإحصائيات ولشاشة التحديث)
+export const APP_VERSION: string = appJson.expo.version;
+const clientHeaders = (): Record<string, string> => ({ 'x-app-platform': Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web', 'x-app-version': APP_VERSION });
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8788').replace(/\/+$/, '');
 const TOKEN_KEY = 'iqf_session';
@@ -36,9 +41,12 @@ export class ApiError extends Error {
 
 let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
+// لما الخادم يگول «محظور» أو «الميزة موقوفة» نحدّث حالة الحساب
+let onBanned: (() => void) | null = null;
+export const setBannedHandler = (fn: () => void) => { onBanned = fn; };
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: any } = {}): Promise<T> {
-  const headers: Record<string, string> = { accept: 'application/json' };
+export async function api<T = any>(path: string, opts: { method?: string; body?: any; headers?: Record<string, string> } = {}): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json', ...clientHeaders(), ...(opts.headers || {}) };
   if (token) headers.authorization = `Bearer ${token}`;
   if (opts.body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
@@ -50,6 +58,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
+    if (res.status === 403 && (data.error === 'banned' || data.error === 'feature_off') && onBanned) onBanned();
     throw new ApiError(res.status, data.error || 'error', data.message || tr('صار خطأ، جرّب مرة ثانية'));
   }
   return data as T;
@@ -58,7 +67,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 // رفع ملف (صورة، فيديو، بصمة، PDF) من رابط محلي على الجهاز
 export async function uploadFile(path: string, uri: string, contentType: string, name?: string): Promise<{ key: string; url: string; size: number }> {
   const blob = await (await fetch(uri)).blob();
-  const headers: Record<string, string> = { 'content-type': contentType };
+  const headers: Record<string, string> = { 'content-type': contentType, ...clientHeaders() };
   if (token) headers.authorization = `Bearer ${token}`;
   if (name) headers['x-filename'] = encodeURIComponent(name);
   let res: Response;
@@ -180,11 +189,19 @@ export type Checkin = { id: string; at: number; weight: number | null; waist: nu
 export type DayPlan = { rest: boolean; title: string; note: string; exercises: string[] };
 export type Exercise = { id: string; name: string; muscle: string; type: string; sets: string; description?: string; hasVideo: boolean; videoSize?: number; coverUrl?: string | null; videoUrl?: string };
 export type Appointment = { id: string; memberId: string; memberName?: string; at: number; kind: 'audio' | 'video'; note: string; status: 'requested' | 'scheduled' | 'done' | 'cancelled'; requestedBy: string; createdAt: number };
+export type Badge = { id?: string; type: string; label?: string; color?: string; status?: string; showChat?: boolean; showForum?: boolean; grantedAt?: number; expiresAt?: number | null; expired?: boolean };
+export type FeatureKey = 'calls' | 'voice' | 'media' | 'files' | 'stickers' | 'appointments' | 'library' | 'progress' | 'schedule' | 'badgeRequests' | 'support' | 'forum' | 'stories' | 'reels';
+export type FeatureState = { on: boolean; hidden?: boolean; blocked?: boolean; reason?: string; until?: number | null };
+export type Features = Partial<Record<FeatureKey, FeatureState>>;
+export type Ban = { scope: 'app' | 'forum'; reason: string; until: number | null; at: number | null };
+export type AppUpdate = { version: string; title: string; notes: string; imageUrl: string | null; forced: boolean; iosUrl: string; androidUrl: string; publishedAt: number | null };
+export type AppConfig = { update: AppUpdate | null; features: Features; ban: Ban | null };
 export type Me = {
   id: string; role: 'coach' | 'member'; name: string; instagram?: string; createdAt: number;
-  subscription?: Subscription | null; coach?: { name: string; online: boolean; avatarUrl?: string | null }; unread?: number; avatarUrl?: string | null;
+  subscription?: Subscription | null; coach?: { name: string; online: boolean; avatarUrl?: string | null; badges?: Badge[] }; unread?: number; avatarUrl?: string | null;
   lastMessage?: { at: number; preview: string; fromCoach: boolean } | null; pinned?: Message | null; settings?: { lockMode: string };
   privacy?: Privacy; prefs?: Prefs; permissions?: { canCall: boolean; canSaveMedia: boolean };
+  features?: Features; badges?: Badge[]; ban?: Ban | null; gender?: 'm' | 'f' | 'x' | null;
 };
 export type PhotoVis = 'everyone' | 'friends' | 'coach';
 export type Privacy = { lastSeen: boolean; online: boolean; readReceipts: boolean; photo?: PhotoVis };
@@ -195,5 +212,6 @@ export type InboxItem = {
   id: string; name: string; tags: string[]; instagram?: string; avatarUrl?: string | null; lastMessageAt: number | null; preview: string | null; lastFromCoach: boolean;
   unread: number; needsReply: boolean; isNew: boolean; pinned?: boolean; muted?: boolean; mutedUntil?: number | null; subscription: { plan: string; planLabel: string; endsAt: number; state: string; daysLeft: number } | null;
   flags: { type: 'expiring' | 'expired' | 'silent'; days?: number }[];
+  badges?: Badge[];
 };
 export type Call = { id: string; memberId: string; kind: 'audio' | 'video'; status: string; caller?: 'coach' | 'member'; createdAt: number; answeredAt?: number; endedAt?: number; duration?: number; memberName?: string; avatarUrl?: string | null };

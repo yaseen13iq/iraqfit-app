@@ -40,3 +40,15 @@ export async function registerPush() {
 export async function unregisterPush() {
   return lastToken;
 }
+
+// رمز الإشعارات بدون حساب (للزائر اللي يكلم الدعم قبل الدخول)
+export async function visitorPushToken(): Promise<string | null> {
+  if (Platform.OS === 'web' || !Device.isDevice) return null;
+  try {
+    let { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
+    if (status !== 'granted') return null;
+    const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? (Constants as any)?.easConfig?.projectId;
+    return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+  } catch { return null; }
+}

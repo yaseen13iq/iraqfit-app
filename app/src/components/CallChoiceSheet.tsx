@@ -26,8 +26,8 @@ function Row({ icon, mci, title, sub, onPress, onClose, color = colors.accent }:
   );
 }
 
-export function CallChoiceSheet({ visible, canCall, coachName, onClose, onCall, onSchedule }: {
-  visible: boolean; canCall: boolean; coachName: string; onClose: () => void; onCall: (k: 'audio' | 'video') => void; onSchedule: () => void;
+export function CallChoiceSheet({ visible, canCall, canSchedule = true, coachName, onClose, onCall, onSchedule }: {
+  visible: boolean; canCall: boolean; canSchedule?: boolean; coachName: string; onClose: () => void; onCall: (k: 'audio' | 'video') => void; onSchedule: () => void;
 }) {
   useTheme();
   const insets = useSafeAreaInsets();
@@ -48,7 +48,7 @@ export function CallChoiceSheet({ visible, canCall, coachName, onClose, onCall, 
             <T size={13} color={colors.warn} style={{ flex: 1 }}>{tr('الاتصال المباشر مقفول حالياً من المدرب، تقدر تحجز موعد مكالمة.')}</T>
           </View>
         )}
-        <Row onClose={onClose} mci="calendar-clock" title={tr('تحديد موعد مكالمة')} sub={tr('اختر اليوم والوقت المناسب لك')} onPress={onSchedule} />
+        {canSchedule ? <Row onClose={onClose} mci="calendar-clock" title={tr('تحديد موعد مكالمة')} sub={tr('اختر اليوم والوقت المناسب لك')} onPress={onSchedule} /> : null}
       </View>
     </Modal>
   );

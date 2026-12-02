@@ -7,10 +7,14 @@ import { realtime } from '@/lib/realtime';
 import { arNum, colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { useFeatures } from '@/lib/features';
 
 export default function MemberTabs() {
   useTheme();
   const { me, refresh } = useSession();
+  const feature = useFeatures();
+  // المخفية عن الكل تختفي من الشريط، والموقوفة عن الحساب تبين وتشرح السبب
+  const tabHidden = (k: 'schedule' | 'progress') => !!feature(k).hidden;
   // الشارة = غير المقروء من الخادم + اللي وصل لحظياً، وتختفي داخل المحادثة
   const [extra, setExtra] = useState(0);
   const [onChat, setOnChat] = useState(false);
@@ -33,8 +37,8 @@ export default function MemberTabs() {
       tabBar={(p) => <TabBar {...p} badges={{ chat: unread ? arNum(unread) : null }} />}>
       <Tabs.Screen name="index" options={{ title: tr('الرئيسية'), tabBarIconName: 'home' } as any} />
       <Tabs.Screen name="chat" options={{ title: tr('المدرب'), tabBarIconName: 'chat' } as any} />
-      <Tabs.Screen name="schedule" options={{ title: tr('جدولي'), tabBarIconName: 'calendar' } as any} />
-      <Tabs.Screen name="progress" options={{ title: tr('تقدّمي'), tabBarIconName: 'progress' } as any} />
+      <Tabs.Screen name="schedule" options={{ title: tr('جدولي'), tabBarIconName: 'calendar', ...(tabHidden('schedule') ? { href: null } : {}) } as any} />
+      <Tabs.Screen name="progress" options={{ title: tr('تقدّمي'), tabBarIconName: 'progress', ...(tabHidden('progress') ? { href: null } : {}) } as any} />
       <Tabs.Screen name="account" options={{ title: tr('حسابي'), tabBarIconName: 'account' } as any} />
       <Tabs.Screen name="files" options={{ title: tr('ملفاتي'), href: null } as any} />
     </Tabs>

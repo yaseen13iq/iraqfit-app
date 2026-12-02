@@ -63,7 +63,7 @@ export function activeBan(u, t = now()) {
   return { scope: u.ban_scope, reason: u.ban_reason || '', until: u.ban_until || null, at: u.banned_at || null };
 }
 // المسارات اللي يقدر يوصلها المحظور (حتى يشوف السبب ويقدّم طعن أو يكلم الدعم)
-export const BAN_ALLOWED = [/^\/me\/ban$/, /^\/appeals$/, /^\/auth\/logout$/, /^\/support(\/|$)/, /^\/app\/config$/, /^\/push-token$/, /^\/founder$/];
+export const BAN_ALLOWED = [/^\/me$/, /^\/me\/ban$/, /^\/appeals$/, /^\/auth\/logout$/, /^\/support(\/|$)/, /^\/app\/config$/, /^\/push-token$/, /^\/founder$/];
 
 // ---------- الشارات ----------
 export const BADGES = [

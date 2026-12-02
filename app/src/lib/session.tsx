@@ -1,6 +1,7 @@
 // حالة الدخول: من هو المستخدم الحالي (مشترك أو مدرب)
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, clearToken, loadToken, saveToken, setUnauthorizedHandler, type Me } from './api';
+import { AppState } from 'react-native';
+import { api, clearToken, loadToken, saveToken, setUnauthorizedHandler, setBannedHandler, type Me, type AppConfig } from './api';
 import { realtime } from './realtime';
 import { registerPush, unregisterPush } from './push';
 
@@ -12,6 +13,9 @@ type Ctx = {
   coachLogin: (password: string) => Promise<void>;
   logout: () => Promise<void>;
   setMe: (m: Me | null) => void;
+  // إعدادات من لوحة التحكم: شاشة التحديث والميزات (تشتغل حتى قبل الدخول)
+  config: AppConfig | null;
+  refreshConfig: () => Promise<void>;
 };
 const SessionCtx = createContext<Ctx>(null as any);
 export const useSession = () => useContext(SessionCtx);
@@ -19,10 +23,25 @@ export const useSession = () => useContext(SessionCtx);
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
+  const [config, setConfig] = useState<AppConfig | null>(null);
 
   const refresh = useCallback(async () => {
-    try { setMe(await api<Me>('/me')); } catch (e: any) { if (e.status === 401) setMe(null); }
+    try { setMe(await api<Me>('/me')); } catch (e: any) {
+      if (e.status === 401) setMe(null);
+      // المحظور: /me ما يرجع، فنقرأ الحظر من الإعدادات العامة
+      if (e.code === 'banned') { try { const c = await api<AppConfig>('/app/config'); setConfig(c); setMe((m) => (m ? { ...m, ban: c.ban } : m)); } catch {} }
+    }
   }, []);
+  const refreshConfig = useCallback(async () => {
+    try { setConfig(await api<AppConfig>('/app/config')); } catch {}
+  }, []);
+
+  // كل ما يرجع التطبيق للواجهة نحدّث الإعدادات (التحديث، الميزات، الحظر)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') { refreshConfig(); } });
+    return () => sub.remove();
+  }, [refreshConfig]);
+  useEffect(() => { setBannedHandler(() => { refresh(); refreshConfig(); }); }, [refresh, refreshConfig]);
 
   const afterLogin = useCallback(async (token: string, user: Me) => {
     await saveToken(token);
@@ -44,6 +63,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setUnauthorizedHandler(() => { realtime.stop(); clearToken(); setMe(null); });
     (async () => {
       const t = await loadToken();
+      const cfg = api<AppConfig>('/app/config').then(setConfig).catch(() => {});
       if (t) {
         try {
           setMe(await api<Me>('/me'));
@@ -51,8 +71,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           registerPush().catch(() => {});
         } catch (e: any) {
           if (e.status === 401) await clearToken();
+          if (e.code === 'banned') {
+            // محظور: نعرض شاشة الحظر بحساب مختصر
+            try { const c = await api<AppConfig>('/app/config'); setConfig(c); setMe({ id: '', role: 'member', name: '', createdAt: 0, ban: c.ban }); realtime.start(); } catch {}
+          }
         }
       }
+      await cfg;
       setReady(true);
     })();
   }, []);
@@ -67,5 +92,5 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     await afterLogin(r.token, r.user);
   }, [afterLogin]);
 
-  return <SessionCtx.Provider value={{ ready, me, refresh, redeem, coachLogin, logout, setMe }}>{children}</SessionCtx.Provider>;
+  return <SessionCtx.Provider value={{ ready, me, refresh, redeem, coachLogin, logout, setMe, config, refreshConfig }}>{children}</SessionCtx.Provider>;
 }

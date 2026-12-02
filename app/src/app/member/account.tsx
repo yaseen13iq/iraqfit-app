@@ -9,6 +9,9 @@ import * as WebBrowser from 'expo-web-browser';
 import { T, Card, Avatar, Tag, Button, LargeTitle } from '@/components/ui';
 import { SettingsRow } from '@/components/SettingsRow';
 import { OrvexCredit } from '@/components/OrvexCredit';
+import { NameBadge } from '@/components/BadgeIcon';
+import { GenderSheet, GENDER_LABEL } from '@/components/GenderSheet';
+import { useFeatures, visible as fVisible } from '@/lib/features';
 import { appVersion } from '@/lib/buildInfo';
 import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
@@ -24,6 +27,8 @@ export default function Account() {
   const { me, logout, refresh } = useSession();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [gender, setGender] = useState(false);
+  const feature = useFeatures();
   if (!me) return null;
   const sub = me.subscription;
 
@@ -49,7 +54,7 @@ export default function Account() {
             <Ionicons name="camera" size={14} color="#fff" />
           </View>
         </Pressable>
-        <T w="bold" size={20}>{me.name}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="bold" size={20}>{me.name}</T><NameBadge badges={me.badges} size={19} /></View>
         <T size={13} color={colors.muted}>{tr('مشترك منذ {0}', fmtDate(me.createdAt, true).split(' ').slice(1).join(' '))}</T>
         {me.instagram ? <T size={13} color={colors.faint}>@{me.instagram}</T> : null}
       </Card>
@@ -77,10 +82,12 @@ export default function Account() {
 
       <Card style={{ paddingVertical: 4 }}>
         <SettingsRow icon="folder-open" color="#0E7C66" label={tr('ملفاتي')} onPress={() => router.push('/member/files')} />
-        <SettingsRow icon="play-circle" color="#9333EA" label={tr('مكتبة التمارين')} onPress={() => router.push('/library')} />
+        {fVisible(feature('library')) ? <SettingsRow icon="play-circle" color="#9333EA" label={tr('مكتبة التمارين')} onPress={() => router.push('/library')} /> : null}
+        {fVisible(feature('badgeRequests')) ? <SettingsRow icon="shield-checkmark" color="#1D9BF0" label={tr('التوثيق والشارات')} onPress={() => router.push('/verify')} /> : null}
         <SettingsRow icon="call" color={colors.success} label={tr('سجل المكالمات')} onPress={() => router.push('/calls')} last />
       </Card>
       <Card style={{ paddingVertical: 4 }}>
+        <SettingsRow icon="person" color="#EC4899" label={tr('الجنس')} value={tr(GENDER_LABEL[me.gender || 'x'])} onPress={() => setGender(true)} />
         <SettingsRow icon="language" color="#0EA5E9" label={tr('اللغة')} value={LANGS.find((l) => l.code === getLang())?.native} onPress={() => router.push('/language')} />
         <SettingsRow icon="color-palette" color="#8B5CF6" label={tr('المظهر')} onPress={() => router.push('/appearance')} />
         <SettingsRow icon="lock-closed" color="#0EA5E9" label={tr('الخصوصية والمحادثة')} onPress={() => router.push('/privacy')} />
@@ -88,13 +95,14 @@ export default function Account() {
         <SettingsRow icon="notifications" color="#FF3B30" label={tr('الإشعارات')} value={tr('إعدادات الجهاز')} onPress={() => Linking.openSettings().catch(() => {})} />
         <SettingsRow icon="shield-checkmark" color="#2563EB" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />
         <SettingsRow icon="document-text" color="#6E6E76" label={tr('الشروط والأحكام')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/terms')} />
-        <SettingsRow icon="help-circle" color={colors.accent} label={tr('المساعدة والدعم')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/support')} />
+        {fVisible(feature('support')) ? <SettingsRow icon="headset" color={colors.accent} label={tr('الدعم المباشر')} value={tr('محادثة')} onPress={() => router.push('/support')} /> : null}
         <SettingsRow icon="information-circle" color="#6E6E76" label={tr('حول التطبيق')} value={tr('الإصدار {0}', appVersion())} onPress={() => router.push('/about')} last />
       </Card>
 
       <Button title={tr('تسجيل الخروج')} kind="light" onPress={async () => { if (await confirm(tr('تسجيل الخروج'), tr('تقدر ترجع تدخل بكود جديد من المدرب.'), tr('خروج'))) logout(); }} />
       <Button title={tr('حذف الحساب نهائياً')} kind="danger" loading={busy} onPress={del} />
       <OrvexCredit />
+      <GenderSheet visible={gender} onClose={() => setGender(false)} />
     </ScrollView>
   );
 }

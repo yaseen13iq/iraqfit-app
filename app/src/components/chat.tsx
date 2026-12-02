@@ -8,10 +8,11 @@ import { Image } from 'expo-image';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
+import { NameBadge } from '@/components/BadgeIcon';
 import { T, Avatar, inputStyle } from './ui';
 import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
-import type { Message } from '@/lib/api';
+import type { Message, Badge } from '@/lib/api';
 import { useChat } from '@/lib/useChat';
 import { useSession } from '@/lib/session';
 import { CallPill, SystemCard, LocationCard, ExerciseCard, SurveyCard, CheckinCard, kindLabel } from './MessageCards';
@@ -452,8 +453,8 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
   );
 }
 
-export function ChatHeader({ title, subtitle, subtitleColor, onBack, avatar, right, onPressTitle }: {
-  title: string; subtitle?: string; subtitleColor?: string; onBack?: () => void; avatar: React.ReactNode; right?: React.ReactNode; onPressTitle?: () => void;
+export function ChatHeader({ title, subtitle, subtitleColor, onBack, avatar, right, onPressTitle, badges }: {
+  badges?: Badge[] | null; title: string; subtitle?: string; subtitleColor?: string; onBack?: () => void; avatar: React.ReactNode; right?: React.ReactNode; onPressTitle?: () => void;
 }) {
   useTheme();
   const insets = useSafeAreaInsets();
@@ -467,7 +468,7 @@ export function ChatHeader({ title, subtitle, subtitleColor, onBack, avatar, rig
       <Pressable onPress={onPressTitle} disabled={!onPressTitle} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {avatar}
         <View style={{ flex: 1 }}>
-          <T w="semibold" size={16} numberOfLines={1}>{title}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}><T w="semibold" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T><NameBadge badges={badges} size={15} /></View>
           {subtitle ? <T size={12} color={subtitleColor || colors.muted} numberOfLines={1}>{subtitle}</T> : null}
         </View>
       </Pressable>
