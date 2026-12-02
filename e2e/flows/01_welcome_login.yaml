@@ -10,16 +10,6 @@ appId: com.iraqfit.app
     when:
       visible: "isn't responding"
     commands:
-      - runFlow:
-    when:
-      visible: "isn't responding"
-    commands:
-      - tapOn: "Wait"
-- tapOn: "Wait"
-- runFlow:
-    when:
-      visible: "isn't responding"
-    commands:
       - tapOn: "Wait"
 - tapOn: "7K2Q9M"
 - takeScreenshot: shots/02_welcome_keyboard
@@ -30,12 +20,7 @@ appId: com.iraqfit.app
     when:
       visible: "isn't responding"
     commands:
-      - runFlow:
-    when:
-      visible: "isn't responding"
-    commands:
       - tapOn: "Wait"
-- tapOn: "Wait"
 - tapOn:
     text: "متابعة"
     index: 0
@@ -45,12 +30,7 @@ appId: com.iraqfit.app
     when:
       visible: "isn't responding"
     commands:
-      - runFlow:
-    when:
-      visible: "isn't responding"
-    commands:
       - tapOn: "Wait"
-- tapOn: "Wait"
 - tapOn:
     text: "(Allow|السماح)"
     optional: true
@@ -59,12 +39,7 @@ appId: com.iraqfit.app
     when:
       visible: "isn't responding"
     commands:
-      - runFlow:
-    when:
-      visible: "isn't responding"
-    commands:
       - tapOn: "Wait"
-- tapOn: "Wait"
 - tapOn:
     text: "(لاحقاً|تخطي|أنثى)"
     optional: true
