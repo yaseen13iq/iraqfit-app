@@ -15,6 +15,7 @@ import { colors, arNum, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import { useTheme } from '@/lib/appearance';
 import { tr, weekdays, weekdaysShort, months } from '@/lib/i18n';
+import { useTabBarSpace } from '@/components/TabBar';
 
 
 
@@ -31,6 +32,7 @@ const addMonth = (m: string, d: number) => { const [y, mo] = m.split('-').map(Nu
 const dayOf = (t: number) => new Date(t + 3 * 3600000).toISOString().slice(0, 10);
 
 export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boolean; memberId?: string; top?: number; header?: React.ReactNode }) {
+  const tabSpace = useTabBarSpace();
   useTheme();
   const base = coach ? `/coach/members/${memberId}` : '';
   const [month, setMonth] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function ScheduleView({ coach, memberId, top = 0, header }: { coach?: boo
   const upcoming = (s?.appointments || []).filter((a) => ['requested', 'scheduled'].includes(a.status) && a.at > now - 3600000).sort((a, b) => a.at - b.at);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40 + (coach ? 0 : tabSpace), gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(month); setRefreshing(false); }} />}>
       {header}
       {!s ? (error ? <Empty title={tr('تعذّر تحميل الجدول')} body={error} /> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />) : (

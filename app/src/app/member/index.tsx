@@ -19,6 +19,7 @@ import { notice } from '@/lib/confirm';
 import { colors, radius, arNum, fmtDate, fmtDay, fmtRelative, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr, weekdaysLetter } from '@/lib/i18n';
+import { useTabBarSpace } from '@/components/TabBar';
 
 type Today = {
   today: string; weekday: number; plan: DayPlan | null; hasPlan: boolean; done: boolean;
@@ -39,6 +40,7 @@ function Quick({ icon, label, onPress }: { icon: any; label: string; onPress: ()
 }
 
 export default function MemberHome() {
+  const tabSpace = useTabBarSpace();
   useTheme();
   const { me, refresh } = useSession();
   const insets = useSafeAreaInsets();
@@ -78,7 +80,7 @@ export default function MemberHome() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30, gap: 14 }}
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 30 + tabSpace, gap: 14 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([refresh(), loadToday()]); setRefreshing(false); }} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View>

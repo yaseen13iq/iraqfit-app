@@ -19,10 +19,12 @@ import { confirm, notice } from '@/lib/confirm';
 import { colors, fmtDate, arNum } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { LANGS, getLang, tr } from '@/lib/i18n';
+import { useTabBarSpace } from '@/components/TabBar';
 
 const SITE = 'https://app.iraqfit.com';
 
 export default function Account() {
+  const tabSpace = useTabBarSpace();
   useTheme();
   const { me, logout, refresh } = useSession();
   const insets = useSafeAreaInsets();
@@ -45,7 +47,7 @@ export default function Account() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: insets.top + 14, paddingHorizontal: 18, paddingBottom: 40 + tabSpace, gap: 14 }}>
       <LargeTitle title={tr('حسابي')} />
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
         <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير الصورة الشخصية')}>

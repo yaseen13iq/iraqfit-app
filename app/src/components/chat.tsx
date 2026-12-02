@@ -2,6 +2,7 @@
 // شاشة المحادثة المشتركة بين المشترك والمدرب
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, FlatList, Platform, Pressable, TextInput, View } from 'react-native';
+import Reanimated, { FadeInDown } from 'react-native-reanimated';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -386,8 +387,9 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
             const newDay = !older || new Date(older.createdAt + 3 * 3600000).toDateString() !== new Date(item.createdAt + 3 * 3600000).toDateString();
             const mine = mineOf(item);
             const sameAsNext = data[index - 1] && mineOf(data[index - 1]) === mine && data[index - 1].kind !== 'call' && data[index - 1].kind !== 'system';
+            // أحدث رسالة تدخل بحركة ناعمة من الأسفل مثل تيليجرام (القائمة مقلوبة، فالحركة تبدو صعوداً)
             return (
-              <View style={{ marginBottom: sameAsNext ? 0 : 5 }}>
+              <Reanimated.View entering={index === 0 ? FadeInDown.springify().damping(18).stiffness(220).mass(0.7) : undefined} style={{ marginBottom: sameAsNext ? 0 : 5 }}>
                 {newDay ? (
                   <View style={{ alignSelf: 'center', marginVertical: 10, backgroundColor: walled ? 'rgba(0,0,0,0.28)' : colors.bubble, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
                     <T w="semibold" size={12} color={walled ? '#fff' : colors.muted}>{fmtDay(item.createdAt)}</T>
@@ -396,7 +398,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
                 <Bubble m={item} mine={mine} quoted={item.replyTo ? byId.get(item.replyTo) : null} read={mine && chat.peerReadAt >= item.createdAt} receipts={chat.receipts} highlight={chat.highlight === item.id}
                   onLong={(m) => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); setMenu(m); }} onOpen={setViewer} onRetry={chat.retry} onCallBack={onCallBack}
                   onDouble={(m) => react(m, quick)} onReact={(m, e) => { if (m.reactions?.[side] === e) react(m, e); }} />
-              </View>
+              </Reanimated.View>
             );
           }}
         />

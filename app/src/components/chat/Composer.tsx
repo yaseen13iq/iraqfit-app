@@ -18,6 +18,7 @@ import { ExercisePicker } from '../ExercisePicker';
 import { notice, confirm } from '@/lib/confirm';
 import { useFeatures, visible as fVisible, allow } from '@/lib/features';
 import { StickerSheet } from './Stickers';
+import { Press } from '../Press';
 import { AttachSheet, MAX_MEDIA_MB, type PickedMedia } from './AttachSheet';
 import { Wave } from './VoicePlayer';
 import { Glass, hasLiquidGlass } from '../Glass';
@@ -32,10 +33,10 @@ const tap = (s: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light)
 function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { icon: any; label: string; onPress: () => void; color?: string; size?: number }) {
   useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
-      style={({ pressed }) => ({ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+    <Press onPress={onPress} scale={0.86} haptic="light" accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
+      style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={icon} size={size} color={color} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -298,9 +299,9 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
                   style={[inputStyle, { flex: 1, fontSize: 17, textAlign: isRTL() ? 'right' : 'left', paddingHorizontal: 10, paddingTop: Platform.OS === 'ios' ? 9 : 7, paddingBottom: Platform.OS === 'ios' ? 9 : 7, maxHeight: 136 }]}
                   accessibilityLabel={tr('اكتب رسالة')} />
                 {!editing && fVisible(fm('stickers')) ? (
-                  <Pressable onPress={() => allow(fm('stickers')) && setStickers(true)} accessibilityRole="button" accessibilityLabel={tr('ملصقات')} hitSlop={6} style={{ width: 36, height: 38, alignItems: 'center', justifyContent: 'center' }}>
+                  <Press onPress={() => allow(fm('stickers')) && setStickers(true)} scale={0.84} haptic="light" accessibilityRole="button" accessibilityLabel={tr('ملصقات')} hitSlop={6} style={{ width: 36, height: 38, alignItems: 'center', justifyContent: 'center' }}>
                     <MaterialCommunityIcons name="sticker-emoji" size={24} color={colors.faint} />
-                  </Pressable>
+                  </Press>
                 ) : null}
               </View>
             </>
@@ -308,10 +309,10 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
           {/* المايك / الإرسال */}
           <View style={{ width: 48, height: 42, alignItems: 'center', justifyContent: 'center' }}>
             <Animated.View pointerEvents={hasText || editing || micHidden ? 'auto' : 'none'} style={{ position: 'absolute', opacity: swap, transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
-              <Pressable onPress={editing ? saveEdit : sendText} accessibilityRole="button" accessibilityLabel={editing ? tr('حفظ التعديل') : tr('إرسال')}
-                style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+              <Press onPress={editing ? saveEdit : sendText} scale={0.86} haptic={false} accessibilityRole="button" accessibilityLabel={editing ? tr('حفظ التعديل') : tr('إرسال')}
+                style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={editing ? 'checkmark' : 'arrow-up'} size={22} color="#fff" />
-              </Pressable>
+              </Press>
             </Animated.View>
             {micHidden ? null : <Animated.View pointerEvents={hasText || editing ? 'none' : 'auto'} style={{ position: 'absolute', opacity: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: swap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] }) }] }}>
               <View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityLabel={tr('اضغط مطولاً لتسجيل رسالة صوتية')} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
@@ -437,10 +438,10 @@ function LockedRecorder({ state, elapsed, liveBars, levels, previewUri, previewD
             ) : null}
           </View>
         ) : <T size={12} color={colors.muted}>{tr('استمع إليها، ثم أرسلها إن أعجبتك')}</T>}
-        <Pressable onPress={onSend} accessibilityRole="button" accessibilityLabel={tr('إرسال الرسالة الصوتية')}
-          style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+        <Press onPress={onSend} scale={0.86} haptic="light" accessibilityRole="button" accessibilityLabel={tr('إرسال الرسالة الصوتية')}
+          style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="arrow-up" size={23} color="#fff" />
-        </Pressable>
+        </Press>
       </View>
     </View>
   );

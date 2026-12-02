@@ -3,7 +3,7 @@
     "name": "عراق فيت",
     "slug": "iraqfit-app",
     "owner": "iraqfit",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "scheme": "iraqfit",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

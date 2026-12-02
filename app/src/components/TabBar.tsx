@@ -24,6 +24,15 @@ export const ICONS: Record<string, string> = {
   community: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M14.5 15.3c.5-.2 1-.3 1.5-.3 2.8 0 5.2 1.8 6 5'
 };
 const FILLABLE = new Set(['home', 'chat', 'files', 'account']);
+// التبويبات اللي محتواها يمر تحت الشريط الزجاجي (حتى يبين الزجاج فعلاً)، والباقي (المحادثة والمجتمع) الشريط تحتها
+const OVERLAY = new Set(['index', 'schedule', 'progress', 'account', 'members', 'followup', 'more']);
+const barPad = (bottom: number) => Math.max(bottom - 6, 8);
+
+// المسافة اللي تحتاجها الشاشة أسفل المحتوى حتى ما يختفي آخره تحت الشريط العائم
+export function useTabBarSpace() {
+  const insets = useSafeAreaInsets();
+  return hasLiquidGlass() ? 64 + barPad(insets.bottom) + 16 : 0;
+}
 
 export function TabBar({ state, descriptors, navigation, emitter, navigateToTab, badges = {} }: any) {
   useTheme();
@@ -61,9 +70,12 @@ export function TabBar({ state, descriptors, navigation, emitter, navigateToTab,
           </Pressable>
         );
       });
+  const overlay = floating && OVERLAY.has(state.routes[state.index]?.name);
   return floating ? (
-    <View style={{ backgroundColor: colors.bg, paddingHorizontal: 14, paddingTop: 6, paddingBottom: Math.max(insets.bottom - 6, 8) }}>
-      <Glass interactive style={{ flexDirection: 'row', borderRadius: 32, paddingVertical: 7, paddingHorizontal: 4 }}>{items}</Glass>
+    <View pointerEvents="box-none" style={overlay
+      ? { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingBottom: barPad(insets.bottom) }
+      : { backgroundColor: colors.bg, paddingHorizontal: 14, paddingTop: 6, paddingBottom: barPad(insets.bottom) }}>
+      <Glass interactive style={{ flexDirection: 'row', borderRadius: 32, paddingVertical: 7, paddingHorizontal: 4, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>{items}</Glass>
     </View>
   ) : (
     <View style={{ flexDirection: 'row', backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>{items}</View>
