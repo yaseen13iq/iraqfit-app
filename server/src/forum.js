@@ -154,17 +154,36 @@ export function registerForum(app, h) {
     const { results } = await env.DB.prepare(`SELECT target_id FROM likes WHERE target_type = ? AND user_id = ? AND target_id IN (${ids.map(() => '?').join(',')})`).bind(type, meId, ...ids).all();
     return new Set(results.map((r) => r.target_id));
   }
+  // الاستطلاع: الخيارات وعدد الأصوات وصوتي
+  async function pollsOut(env, rows, meId) {
+    const ids = rows.filter((p) => p.poll).map((p) => p.id);
+    const out = new Map();
+    if (!ids.length) return out;
+    const ph = ids.map(() => '?').join(',');
+    const counts = (await env.DB.prepare(`SELECT post_id, option, count(*) AS n FROM poll_votes WHERE post_id IN (${ph}) GROUP BY post_id, option`).bind(...ids).all()).results;
+    const mine = meId ? (await env.DB.prepare(`SELECT post_id, option FROM poll_votes WHERE user_id = ? AND post_id IN (${ph})`).bind(meId, ...ids).all()).results : [];
+    for (const p of rows) {
+      if (!p.poll) continue;
+      const poll = j(p.poll, null);
+      if (!poll || !Array.isArray(poll.options)) continue;
+      const votes = poll.options.map((_, i) => (counts.find((x) => x.post_id === p.id && x.option === i) || { n: 0 }).n);
+      const my = mine.find((x) => x.post_id === p.id);
+      out.set(p.id, { options: poll.options.map((t, i) => ({ text: t, votes: votes[i] })), total: votes.reduce((a, b) => a + b, 0), mine: my ? my.option : null, endsAt: poll.endsAt, closed: now() > poll.endsAt });
+    }
+    return out;
+  }
   async function postsOut(c, rows, rel) {
     const me = c.get('fme');
     const au = await authors(c, rows.map((p) => p.author_id), { rel });
     const liked = await likedSet(c.env, 'post', rows.map((p) => p.id), me && me.id);
+    const polls = await pollsOut(c.env, rows, me && me.id);
     const out = [];
     for (const p of rows) {
       out.push({
         id: p.id, body: p.body, media: await mediaOut(c.env, origin(c), j(p.media, [])), createdAt: p.created_at,
         author: p.as_alias ? aliasAuthor(p.as_alias) : au.get(p.author_id), mine: !!(me && p.author_id === me.id),
         likes: p.like_count, comments: p.comment_count, liked: liked.has(p.id), commentsLocked: !!p.comments_locked,
-        priority: !!p._prio, expiresAt: p.created_at + KEEP_DAYS * DAY
+        priority: !!p._prio, expiresAt: p.created_at + KEEP_DAYS * DAY, poll: polls.get(p.id) || null
       });
     }
     return out;
@@ -368,10 +387,32 @@ export function registerForum(app, h) {
     const body = clip(b.body, 3000);
     const media = await ownMedia(c.env, me, b.media, 'p', 10);
     if (media === null) return R(c, 400, 'bad_media', 'ملف غير صالح، ارفعه من جديد');
+    // استطلاع: من خيارين لأربعة، ومدته يوم أو 3 أيام أو أسبوع
+    let poll = null;
+    if (b.poll) {
+      const opts = (Array.isArray(b.poll.options) ? b.poll.options : []).map((o) => clip(o, 60)).filter(Boolean);
+      if (opts.length < 2 || opts.length > 4 || new Set(opts).size !== opts.length) return R(c, 400, 'bad_poll', 'الاستطلاع يحتاج من خيارين لأربعة خيارات مختلفة');
+      if (!body) return R(c, 400, 'empty', 'اكتب سؤال الاستطلاع');
+      const days = [1, 3, 7].includes(Number(b.poll.days)) ? Number(b.poll.days) : 1;
+      poll = JSON.stringify({ options: opts, endsAt: now() + days * DAY });
+    }
     if (!body && !media.length) return R(c, 400, 'empty', 'المنشور فارغ');
     const id = newId();
-    await c.env.DB.prepare('INSERT INTO posts (id, author_id, body, media, comments_locked, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, me.id, body, JSON.stringify(media), b.commentsLocked ? 1 : 0, now()).run();
+    await c.env.DB.prepare('INSERT INTO posts (id, author_id, body, media, comments_locked, poll, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, me.id, body, JSON.stringify(media), b.commentsLocked ? 1 : 0, poll, now()).run();
     return c.json((await postsOut(c, [await c.env.DB.prepare('SELECT * FROM posts WHERE id = ?').bind(id).first()]))[0], 201);
+  });
+  f.post('/posts/:id/vote', async (c) => {
+    const no = need(c); if (no) return no;
+    const me = c.get('fme');
+    const p = await c.env.DB.prepare('SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL').bind(c.req.param('id')).first();
+    const poll = p && j(p.poll, null);
+    if (!poll) return R(c, 404, 'not_found', 'الاستطلاع غير موجود');
+    if (now() > poll.endsAt) return R(c, 409, 'closed', 'انتهى الاستطلاع');
+    const b = await c.req.json().catch(() => ({}));
+    const opt = Number(b.option);
+    if (!Number.isInteger(opt) || opt < 0 || opt >= poll.options.length) return R(c, 400, 'bad_option', 'اختر خياراً');
+    await c.env.DB.prepare('INSERT OR IGNORE INTO poll_votes (post_id, user_id, option, created_at) VALUES (?, ?, ?, ?)').bind(p.id, me.id, opt, now()).run();
+    return c.json((await pollsOut(c.env, [p], me.id)).get(p.id));
   });
   async function postOr404(c) {
     const p = await c.env.DB.prepare('SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL').bind(c.req.param('id')).first();
@@ -1049,6 +1090,7 @@ export async function purgeForumAccount(env, me) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM comments WHERE author_id = ?').bind(id),
     env.DB.prepare('DELETE FROM likes WHERE user_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM poll_votes WHERE user_id = ?').bind(id),
     env.DB.prepare('DELETE FROM story_views WHERE viewer_id = ?').bind(id),
     env.DB.prepare('DELETE FROM follows WHERE follower = ? OR followee = ?').bind(id, id),
     env.DB.prepare('DELETE FROM friends WHERE a = ? OR b = ?').bind(id, id),

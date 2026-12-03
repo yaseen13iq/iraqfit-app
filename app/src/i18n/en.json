@@ -1540,5 +1540,16 @@
 "كل محتواك بالمجتمع ينحذف وما ينسترجع.": "All your community content will be deleted and cannot be recovered.",
 "انحذف حساب المجتمع": "Community account deleted",
 "تغيّر اسم المستخدم": "Username changed",
-"قام المشرف بتغيير اسم المستخدم الخاص بك من @{0} إلى @{1}.": "The admin changed your username from @{0} to @{1}."
+"قام المشرف بتغيير اسم المستخدم الخاص بك من @{0} إلى @{1}.": "The admin changed your username from @{0} to @{1}.",
+"يوم واحد": "1 day",
+"الخيار {0}": "Option {0}",
+"إضافة خيار": "Add option",
+"المدة": "Duration",
+"3 أيام": "3 days",
+"استطلاع": "Poll",
+"تعذّر التصويت": "Couldn't vote",
+"انتهى الاستطلاع": "Poll ended",
+"باقي {0} ساعة": "{0} hours left",
+"باقي أقل من ساعة": "Less than an hour left",
+"{0} صوت": "{0} votes"
 }

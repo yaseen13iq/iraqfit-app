@@ -10,6 +10,7 @@ export const COLUMNS = [
   ['messages', 'client_id', 'TEXT'],
   ['messages', 'delivered_at', 'INTEGER'],
   ['forum_users', 'username_notice', 'TEXT'],
+  ['posts', 'poll', 'TEXT'],
   ['messages', 'read_at', 'INTEGER'],
   ['users', 'privacy', `TEXT NOT NULL DEFAULT '{}'`],
   ['users', 'prefs', `TEXT NOT NULL DEFAULT '{}'`],
@@ -41,7 +42,9 @@ function hash(s) {
   return h.toString(36);
 }
 const AFTER_COLUMNS = [
-  'CREATE INDEX IF NOT EXISTS idx_messages_client ON messages(member_id, client_id)'
+  'CREATE INDEX IF NOT EXISTS idx_messages_client ON messages(member_id, client_id)',
+  // تصويت الاستطلاعات بالمجتمع: صوت واحد لكل شخص
+  'CREATE TABLE IF NOT EXISTS poll_votes (post_id TEXT NOT NULL, user_id TEXT NOT NULL, option INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))'
 ];
 const VERSION = hash(schemaSql + JSON.stringify(COLUMNS) + JSON.stringify(AFTER_COLUMNS));
 let ready = null;

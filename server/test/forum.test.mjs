@@ -242,6 +242,25 @@ r = await req('GET', '/forum/reels', { token: B.t, ft: Bt });
 ok(r.status === 200, 'وومضات تبقى إذا ظاهرة');
 await req('PUT', '/admin/api/features', { cookie: owner, body: { forum: { hidden: true }, stories: { hidden: true }, reels: { hidden: true } } });
 
+console.log('الاستطلاعات');
+{
+  await req('PUT', '/admin/api/features', { cookie: owner, body: { forum: { hidden: false }, stories: { hidden: false }, reels: { hidden: false } } });
+  let x = await req('POST', '/forum/posts', { token: A.t, ft: At2, body: { body: 'شنو الموضوع اللي تريدون فيديو عنه؟', poll: { options: ['التغذية', 'التغذية'] } } });
+  ok(x.status === 400, 'خيارات مكررة تنرفض', x.status);
+  x = await req('POST', '/forum/posts', { token: A.t, ft: At2, body: { body: 'شنو الموضوع اللي تريدون فيديو عنه؟', poll: { options: ['التغذية', 'تمارين البيت', 'المكملات'], days: 3 } } });
+  ok(x.status === 201 && x.data.poll && x.data.poll.options.length === 3 && x.data.poll.total === 0 && x.data.poll.mine === null, 'نشر استطلاع', x.data);
+  const pid = x.data.id;
+  x = await req('POST', `/forum/posts/${pid}/vote`, { token: B.t, ft: Bt, body: { option: 1 } });
+  ok(x.status === 200 && x.data.options[1].votes === 1 && x.data.mine === 1 && x.data.total === 1, 'التصويت', x.data);
+  x = await req('POST', `/forum/posts/${pid}/vote`, { token: B.t, ft: Bt, body: { option: 2 } });
+  ok(x.data.mine === 1 && x.data.total === 1, 'صوت واحد لكل شخص', x.data);
+  x = await req('POST', `/forum/posts/${pid}/vote`, { token: A.t, ft: At2, body: { option: 9 } });
+  ok(x.status === 400, 'خيار غير موجود ينرفض');
+  x = await req('GET', `/forum/posts/${pid}`, { token: A.t, ft: At2 });
+  const pp = (x.data.post || x.data).poll;
+  ok(pp && pp.options[1].votes === 1 && pp.total === 1 && pp.mine === null && pp.endsAt > Date.now() + 2 * 86400000, 'النتائج بالمنشور ومدة 3 أيام', pp);
+}
+
 console.log('حذف حساب المجتمع وتغيير اسم المستخدم');
 {
   await req('PUT', '/admin/api/features', { cookie: owner, body: { forum: { hidden: false }, stories: { hidden: false }, reels: { hidden: false } } });

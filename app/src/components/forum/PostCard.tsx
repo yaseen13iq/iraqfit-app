@@ -11,9 +11,10 @@ import { MediaViewer, type ViewerItem } from '../chat/MediaViewer';
 import { colors } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { fapi, ago, count, type FPost, at } from '@/lib/forum';
+import { fapi, ago, count, type FPost, type FPoll, at } from '@/lib/forum';
 import { confirm, notice } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
+import { useNow } from '@/lib/useNow';
 
 export function openProfile(a: { id: string | null; kind?: string } | null | undefined) {
   if (!a) return;
@@ -43,6 +44,53 @@ function Media({ post, width, onOpen }: { post: FPost; width: number; onOpen: (v
           {post.media.map((_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === page ? colors.accent : colors.line }} />)}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// الاستطلاع: قبل التصويت أزرار، وبعده نسب بأشرطة تتعبّى بنعومة
+function Poll({ post, onChange }: { post: FPost; onChange: (p: FPost) => void }) {
+  useTheme();
+  const poll = post.poll as FPoll;
+  const [busy, setBusy] = useState<number | null>(null);
+  const [anim] = useState(() => new Animated.Value(poll.mine !== null || poll.closed ? 1 : 0));
+  const show = poll.mine !== null || poll.closed;
+  const vote = async (i: number) => {
+    if (busy !== null || show) return;
+    setBusy(i); haptic.select();
+    try {
+      const r = await fapi<FPoll>(`/posts/${post.id}/vote`, { method: 'POST', body: { option: i } });
+      onChange({ ...post, poll: r });
+      anim.setValue(0);
+      Animated.spring(anim, { toValue: 1, useNativeDriver: false, damping: 18, stiffness: 140 }).start();
+      haptic.success();
+    } catch (e: any) { notice(tr('تعذّر التصويت'), e.message); } finally { setBusy(null); }
+  };
+  const nowMs = useNow();
+  const left = Math.max(0, poll.endsAt - nowMs);
+  const leftLabel = poll.closed ? tr('انتهى الاستطلاع') : left > 86400000 ? tr('باقي {0} يوم', Math.ceil(left / 86400000)) : left > 3600000 ? tr('باقي {0} ساعة', Math.ceil(left / 3600000)) : tr('باقي أقل من ساعة');
+  return (
+    <View style={{ paddingHorizontal: 14, marginTop: 10, gap: 8 }}>
+      {poll.options.map((o, i) => {
+        const pct = poll.total ? Math.round((o.votes / poll.total) * 100) : 0;
+        const mine = poll.mine === i;
+        return show ? (
+          <View key={i} accessible accessibilityLabel={`${o.text} ${pct}%`} style={{ height: 42, borderRadius: 12, backgroundColor: colors.field, overflow: 'hidden', justifyContent: 'center' }}>
+            <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, backgroundColor: mine ? colors.accent + '40' : colors.line, width: anim.interpolate({ inputRange: [0, 1], outputRange: ['0%', pct + '%'] }) }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 6 }}>
+              <T w={mine ? 'bold' : 'medium'} size={15} style={{ flex: 1 }} numberOfLines={1}>{o.text}</T>
+              {mine ? <Ionicons name="checkmark-circle" size={17} color={colors.accent} /> : null}
+              <T w="bold" size={14} color={mine ? colors.accent : colors.muted}>{pct}%</T>
+            </View>
+          </View>
+        ) : (
+          <Pressable key={i} onPress={() => vote(i)} accessibilityRole="button" accessibilityLabel={o.text}
+            style={({ pressed }) => ({ height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed || busy === i ? colors.accentSoft : 'transparent' })}>
+            <T w="semibold" size={15} color={colors.accent} numberOfLines={1}>{o.text}</T>
+          </Pressable>
+        );
+      })}
+      <T size={12} color={colors.muted}>{tr('{0} صوت', poll.total)} · {leftLabel}</T>
     </View>
   );
 }
@@ -93,6 +141,7 @@ export function PostCard({ post, onChange, onRemoved, full }: { post: FPost; onC
           <Ionicons name="heart" size={96} color="#fff" style={{ textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: 12 }} />
         </Animated.View>
       </Pressable>
+      {post.poll ? <Poll post={post} onChange={onChange} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginTop: 4 }}>
         <Pressable onPress={() => like()} accessibilityRole="button" accessibilityLabel={post.liked ? tr('إلغاء الإعجاب') : tr('إعجاب')} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, padding: 8 }}>
           <Ionicons name={post.liked ? 'heart' : 'heart-outline'} size={25} color={post.liked ? '#F43F5E' : colors.text} />
