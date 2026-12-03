@@ -42,10 +42,10 @@ appId: com.iraqfit.app
     start: 50%, 30%
     end: 50%, 85%
 - waitForAnimationToEnd
-- tapOn: "تقدّمي"
+- tapOn: ".*تقدّمي.*"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_22_progress
-- tapOn: "رجوع"
+- tapOn: ".*رجوع.*"
 - waitForAnimationToEnd
 - runFlow:
     when:
@@ -71,13 +71,13 @@ appId: com.iraqfit.app
 - tapOn: "الإعدادات"
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "المظهر"
+    element: ".*المظهر.*"
     direction: DOWN
-- tapOn: "المظهر"
+- tapOn: ".*المظهر.*"
 - waitForAnimationToEnd
-- tapOn: "داكن"
+- tapOn: "داكن.*"
 - waitForAnimationToEnd
-- tapOn: "رجوع"
+- tapOn: ".*رجوع.*"
 - waitForAnimationToEnd
 - tapOn: "المدرب"
 - waitForAnimationToEnd
@@ -89,9 +89,9 @@ appId: com.iraqfit.app
 - tapOn: "الإعدادات"
 - waitForAnimationToEnd
 - scrollUntilVisible:
-    element: "المظهر"
+    element: ".*المظهر.*"
     direction: DOWN
-- tapOn: "المظهر"
+- tapOn: ".*المظهر.*"
 - waitForAnimationToEnd
-- tapOn: "تلقائي"
-- tapOn: "رجوع"
+- tapOn: "تلقائي.*"
+- tapOn: ".*رجوع.*"
