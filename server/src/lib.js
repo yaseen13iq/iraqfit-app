@@ -75,6 +75,16 @@ export async function signMedia(env, origin, key, ttlMs = 7 * DAY) {
   const sig = await hmac(await mediaSecret(env), `${key}:${exp}`);
   return `${origin}/media/${key}?exp=${exp}&sig=${sig}`;
 }
+// تسجيل محاولات الوصول بدون صلاحية (رابط مزوّر أو مسار مو إله). محدود حتى ما يتعبّى الجدول من نفس الشخص
+export async function securityEvent(c, kind, detail) {
+  try {
+    const ip = c.req.header('cf-connecting-ip') || 'local';
+    const ipHash = (await sha256('sec:' + ip)).slice(0, 16);
+    if (!(await rateLimit(c.env, 'seclog:' + ipHash, 30, 3600000))) return;
+    await c.env.DB.prepare('INSERT INTO security_events (id, kind, detail, user_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(newId(), kind, clip(typeof detail === 'string' ? detail : JSON.stringify(detail || ''), 300), (c.get && c.get('user') ? c.get('user').id : null) || null, ipHash, now()).run();
+  } catch {}
+}
 export async function verifyMedia(env, key, exp, sig) {
   if (!exp || !sig || Number(exp) < now()) return false;
   return safeEqual(sig, await hmac(await mediaSecret(env), `${key}:${exp}`));

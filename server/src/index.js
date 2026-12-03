@@ -5,8 +5,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import {
   COACH_ID, DAY, now, newId, newCode, newToken, sha256, safeEqual, getSetting, setSetting,
-  signMedia, verifyMedia, rateLimit, coachAway, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts
-} from './lib.js';
+  signMedia, verifyMedia, rateLimit, coachAway, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts, securityEvent } from './lib.js';
 import { registerFeatures, logEvent, runFeatureCron } from './features.js';
 import { ensureSchema } from './schema.js';
 import { registerChatPlus } from './chatplus.js';
@@ -77,7 +76,11 @@ const auth = (role) => async (c, next) => {
   const h = c.req.header('authorization') || '';
   const user = await userFromToken(c.env, h.startsWith('Bearer ') ? h.slice(7) : '');
   if (!user) return err(c, 401, 'unauthorized', 'سجّل الدخول من جديد');
-  if (role && user.role !== role) return err(c, 403, 'forbidden', 'ليس لديك صلاحية');
+  if (role && user.role !== role) {
+    c.set('user', user);
+    await securityEvent(c, 'forbidden_route', `${c.req.method} ${c.req.path.replace(/\/[a-z0-9]{12,}/g, '/:id')}`);
+    return err(c, 403, 'forbidden', 'ليس لديك صلاحية');
+  }
   // الحظر: المحظور يشوف سبب الحظر ويقدّم طعن أو يكلم الدعم بس
   const ban = activeBan(user);
   if (ban && ban.scope === 'app' && !BAN_ALLOWED.some((r) => r.test(c.req.path))) return c.json({ error: 'banned', message: 'حسابك محظور', ban }, 403);
@@ -656,7 +659,12 @@ app.post('/media', auth('member'), async (c) => {
 app.get('/media/*', async (c) => {
   const key = c.req.path.slice('/media/'.length);
   if (!/^m\/[a-z0-9]+\/[a-z0-9]+$/.test(key) && !/^[rxuf]\/[a-z0-9]+$/.test(key) && !/^(s|p|st|v|dm|fa|k)\/[a-z0-9]+\/[a-z0-9]+$/.test(key)) return err(c, 404, 'not_found', 'غير موجود');
-  if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) return err(c, 403, 'expired_link', 'الرابط منتهي');
+  if (!(await verifyMedia(c.env, key, c.req.query('exp'), c.req.query('sig')))) {
+    // الرابط المنتهي طبيعي (رابط قديم محفوظ). التوقيع الغلط وهو بعده ما منتهي = محاولة تزوير
+    const exp = Number(c.req.query('exp'));
+    if (!exp || exp > Date.now()) await securityEvent(c, 'bad_media_link', key.split('/')[0] + '/…');
+    return err(c, 403, 'expired_link', 'الرابط منتهي');
+  }
   const range = c.req.header('range');
   let opts = {};
   if (range) {

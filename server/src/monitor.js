@@ -5,7 +5,7 @@ const H = 3600000;
 
 export async function computeMonitor(env) {
   const t = now();
-  const [members, subs, convs, lastWorkout, lastCheckin, coachFiles, openSupport, appeals, badgeReqs, reports, followups] = await Promise.all([
+  const [members, subs, convs, lastWorkout, lastCheckin, coachFiles, openSupport, appeals, badgeReqs, reports, followups, security] = await Promise.all([
     env.DB.prepare(`SELECT id, name, avatar_key, last_seen_at, week_plan, created_at FROM users WHERE role = 'member' AND deleted_at IS NULL AND id != 'review'`).all(),
     env.DB.prepare('SELECT * FROM subscriptions').all(),
     env.DB.prepare('SELECT member_id, last_message_at, last_sender, coach_read_at FROM conversations').all(),
@@ -16,7 +16,8 @@ export async function computeMonitor(env) {
     env.DB.prepare(`SELECT count(*) AS n, min(created_at) AS oldest FROM appeals WHERE status = 'pending'`).first(),
     env.DB.prepare(`SELECT count(*) AS n, min(created_at) AS oldest FROM badge_requests WHERE status = 'pending'`).first(),
     env.DB.prepare(`SELECT count(*) AS n, min(created_at) AS oldest FROM reports WHERE status = 'open'`).first().catch(() => ({ n: 0 })),
-    getSetting(env, 'followups', {})
+    getSetting(env, 'followups', {}),
+    env.DB.prepare('SELECT kind, detail, user_id, ip_hash, created_at FROM security_events WHERE created_at > ? ORDER BY created_at DESC LIMIT 30').bind(t - 7 * DAY).all().catch(() => ({ results: [] }))
   ]);
   const byMember = (rows) => new Map(rows.results.map((r) => [r.member_id, r]));
   const conv = byMember(convs), wk = byMember(lastWorkout), ck = byMember(lastCheckin), files = byMember(coachFiles);
@@ -76,8 +77,9 @@ export async function computeMonitor(env) {
     counts: {
       subAttention: subAttention.length, noProgram: noProgram.length, coachLate: coachLate.length, supportLate: supportLate.length,
       risk: risk.length, riskHigh: risk.filter((r) => r.level === 'high').length,
-      appeals: appeals.n || 0, badgeRequests: badgeReqs.n || 0, reports: (reports && reports.n) || 0
+      appeals: appeals.n || 0, badgeRequests: badgeReqs.n || 0, reports: (reports && reports.n) || 0, security: security.results.length
     },
+    security: security.results.map((e) => ({ kind: e.kind, label: e.kind === 'bad_media_link' ? 'رابط ملف مزوّر أو معدّل' : 'محاولة دخول لمكان بدون صلاحية', detail: e.detail, userId: e.user_id, source: e.ip_hash, at: e.created_at })),
     subAttention: subAttention.slice(0, 50), noProgram: noProgram.slice(0, 50), coachLate: coachLate.slice(0, 50), supportLate: supportLate.slice(0, 50), risk: risk.slice(0, 80),
     queues: { appeals: { n: appeals.n || 0, oldest: appeals.oldest || null }, badgeRequests: { n: badgeReqs.n || 0, oldest: badgeReqs.oldest || null }, reports: { n: (reports && reports.n) || 0, oldest: (reports && reports.oldest) || null } }
   };

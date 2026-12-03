@@ -57,7 +57,10 @@ const AFTER_COLUMNS = [
   'CREATE TABLE IF NOT EXISTS poll_votes (post_id TEXT NOT NULL, user_id TEXT NOT NULL, option INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))',
   // إشعارات يدوية من اللوحة (فورية أو مجدولة)
   "CREATE TABLE IF NOT EXISTS admin_pushes (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, audience TEXT NOT NULL, user_id TEXT, route TEXT, send_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'scheduled', sent_at INTEGER, sent_count INTEGER, recipients INTEGER, created_by TEXT, created_at INTEGER NOT NULL)",
-  'CREATE INDEX IF NOT EXISTS idx_admin_pushes_due ON admin_pushes(status, send_at)'
+  'CREATE INDEX IF NOT EXISTS idx_admin_pushes_due ON admin_pushes(status, send_at)',
+  // محاولات الوصول المرفوضة (روابط مزوّرة، مسارات بدون صلاحية)
+  'CREATE TABLE IF NOT EXISTS security_events (id TEXT PRIMARY KEY, kind TEXT NOT NULL, detail TEXT, user_id TEXT, ip_hash TEXT, created_at INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS idx_security_events_at ON security_events(created_at)'
 ];
 const VERSION = hash(schemaSql + JSON.stringify(COLUMNS) + JSON.stringify(AFTER_COLUMNS));
 let ready = null;

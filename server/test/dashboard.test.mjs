@@ -131,6 +131,20 @@ ok(r.status === 200 && r.data.items.length === 0, 'اللوحة تنهي كل أ
 r = await req('GET', '/me', { token: t2 });
 ok(r.status === 401, 'بعد إنهاء الكل يطلع من كل الأجهزة');
 
+console.log('حماية المحتوى');
+const t3 = (await req('POST', '/auth/redeem', { body: { code: (await req('POST', `/admin/api/users/${mid}/invite`, { cookie: owner })).data.code } })).data.token;
+r = await req('GET', '/coach/members', { token: t3 });
+ok(r.status === 403, 'المشترك ما يدخل مسارات المدرب');
+r = await req('GET', '/media/m/abc123/def456?exp=' + (Date.now() + 3600000) + '&sig=forged');
+ok(r.status === 403, 'رابط ملف مزوّر ينرفض');
+r = await req('GET', '/admin/api/monitor', { cookie: owner });
+ok(r.data.security && r.data.security.some((x) => x.kind === 'forbidden_route' && x.userId === mid) && r.data.security.some((x) => x.kind === 'bad_media_link'), 'المحاولات تنسجل بشاشة المراقبة', r.data.security);
+const badBefore = r.data.security.filter((x) => x.kind === 'bad_media_link').length;
+r = await req('GET', '/media/m/abc123/def456?exp=1000&sig=old');
+ok(r.status === 403, 'الرابط المنتهي ينرفض');
+r = await req('GET', '/admin/api/monitor', { cookie: owner });
+ok(r.data.security.filter((x) => x.kind === 'bad_media_link').length === badBefore, 'الرابط المنتهي العادي ما ينسجل كمحاولة');
+
 console.log('الحذف النهائي');
 r = await req('DELETE', `/admin/api/users/${mid}`, { cookie: viewer });
 ok(r.status === 403, 'الحذف للمالك فقط');
