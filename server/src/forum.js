@@ -238,6 +238,13 @@ export function registerForum(app, h) {
       .bind(id, u.id, username, name, email, await hashPassword(String(b.password)), coach ? 1 : 0, coach ? 9000000000000000 : null, coach ? 'all' : null, now()).run();
     return c.json({ token: await newSession(c.env, id), me: await meOut(c, await c.env.DB.prepare('SELECT * FROM forum_users WHERE id = ?').bind(id).first()) }, 201);
   });
+  // حساب واحد: حساب المجتمع مربوط بحساب التطبيق، فإذا دخل من جهاز جديد يرجع لحسابه بدون ما يكتب كلمة المرور
+  f.post('/resume', async (c) => {
+    const u = c.get('user');
+    const row = await c.env.DB.prepare(`SELECT * FROM forum_users WHERE user_id = ? AND kind = 'user'`).bind(u.id).first();
+    if (!row) return R(c, 404, 'no_account', 'ماكو حساب مجتمع مربوط بحسابك');
+    return c.json({ token: await newSession(c.env, row.id), me: await meOut(c, row) });
+  });
   f.post('/login', async (c) => {
     const u = c.get('user');
     if (!(await rateLimit(c.env, 'flogin:' + u.id, 10, 3600000))) return R(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر ساعة');

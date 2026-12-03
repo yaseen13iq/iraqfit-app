@@ -3,8 +3,10 @@ import { releaseLocal } from './cleanup';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { secureGet, secureSet, secureDel } from './secure';
+import { kv } from './kv';
 import { api, API_URL, getToken, ApiError, APP_VERSION, type Badge } from './api';
 import { tr } from './i18n';
+const OUT_KEY = 'forum-signed-out';
 
 const KEY = 'iqf_forum';
 export type FAuthor = { id: string | null; username: string | null; name: string; avatarUrl: string | null; kind: 'user' | 'coach' | 'founder' | 'alias'; featured: boolean; badges: Badge[]; rank: number | null };
@@ -70,6 +72,15 @@ export async function forumUpload(purpose: 'post' | 'story' | 'reel' | 'dm' | 'a
 export async function refreshForum() {
   try {
     const [m, cfg] = await Promise.all([fapi<{ me: FMe | null; hasAccount?: string | null }>('/me'), fapi<FConfig>('/config')]);
+    // حساب واحد: إذا عنده حساب مجتمع مربوط وما طلع منه بنفسه، يرجع له تلقائياً (جهاز جديد أو بعد إعادة التثبيت)
+    if (!m.me && m.hasAccount && !kv.get(OUT_KEY)) {
+      try {
+        const r = await fapi<{ token: string; me: FMe }>('/resume', { method: 'POST' });
+        await setForumToken(r.token);
+        set({ ready: true, me: r.me, hasAccount: r.me.username, config: cfg });
+        return;
+      } catch {}
+    }
     set({ ready: true, me: m.me, hasAccount: m.hasAccount || null, config: cfg });
   } catch {
     set({ ready: true });
@@ -78,11 +89,14 @@ export async function refreshForum() {
 export async function forumLogin(path: '/signup' | '/login', body: any) {
   const r = await fapi<{ token: string; me: FMe }>(path, { method: 'POST', body });
   await setForumToken(r.token);
+  kv.del(OUT_KEY);
   set({ me: r.me, hasAccount: r.me.username });
   return r.me;
 }
 export async function forumLogout() {
   try { await fapi('/logout', { method: 'POST' }); } catch {}
+  // طلع بنفسه: ما نرجّعه تلقائياً لحد ما يسجّل دخول
+  kv.set(OUT_KEY, '1');
   await setForumToken(null);
   set({ me: null });
 }
