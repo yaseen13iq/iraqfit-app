@@ -189,7 +189,7 @@ export type Message = {
   kind: 'text' | 'image' | 'video' | 'audio' | 'file' | 'call' | 'system' | 'location' | 'exercise' | 'survey' | 'checkin' | 'sticker';
   body: string; replyTo: string | null; createdAt: number; editedAt?: number | null; broadcast?: boolean; mediaUrl?: string; deleted?: boolean; reactions?: { coach?: string; member?: string };
   media?: {
-    type?: string; size?: number; name?: string; duration?: number; width?: number; height?: number; status?: string; kind?: string;
+    type?: string; size?: number; name?: string; duration?: number; transcript?: string; width?: number; height?: number; status?: string; kind?: string;
     lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; sticker?: string; caption?: string; color?: string; outline?: boolean; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
     weight?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; arm?: number | null; thigh?: number | null; bodyFat?: number | null; prevWeight?: number | null; note?: string;
   };

@@ -8,3 +8,4 @@ web-build/
 .DS_Store
 demo/node_modules
 demo/dist
+wrangler.local.jsonc

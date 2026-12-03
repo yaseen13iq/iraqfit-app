@@ -215,7 +215,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
         <View pointerEvents="none" style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
       </View>
     );
-  } else if (m.kind === 'audio') content = <VoicePlayer id={m.id} url={m.mediaUrl} duration={m.media?.duration} mine={mine} />;
+  } else if (m.kind === 'audio') content = <VoicePlayer id={m.id} url={m.mediaUrl} duration={m.media?.duration} mine={mine} transcript={m.media?.transcript} />;
   else if (m.kind === 'file') {
     open = () => m.mediaUrl && shareFile(m.mediaUrl, m.media?.type, m.media?.name).catch(() => {});
     content = (

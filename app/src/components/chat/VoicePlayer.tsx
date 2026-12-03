@@ -1,13 +1,16 @@
 /* eslint-disable react-hooks/refs -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // مشغّل البصمة: تشغيل، تقديم بالسحب على الموجة، وتسريع ×1 ×1.5 ×2
 import React, { useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, View } from 'react-native';
+import { ActivityIndicator, PanResponder, Pressable, View } from 'react-native';
 import { Ionicons } from '@/components/Icon';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { T } from '../ui';
 import { colors, fmtDuration } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
+import { api } from '@/lib/api';
+import { notice } from '@/lib/confirm';
+import { haptic } from '@/lib/haptics';
 
 const RATES = [1, 1.5, 2];
 let current: { pause: () => void } | null = null; // بصمة وحدة تشتغل بنفس الوقت
@@ -36,12 +39,25 @@ export function Wave({ bars, progress, fg, bg, height = 26 }: { bars: number[]; 
   );
 }
 
-export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: string; duration?: number; mine: boolean }) {
+export function VoicePlayer({ id, url, duration, mine, transcript: saved, canTranscribe = true }: { id: string; url?: string; duration?: number; mine: boolean; transcript?: string; canTranscribe?: boolean }) {
   useTheme();
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
   const [loaded, setLoaded] = useState(false);
   const [rate, setRate] = useState(1);
+  // تحويل البصمة لنص: مرة وحدة وتنحفظ
+  const [text, setText] = useState<string | null>(saved ?? null);
+  const [busy, setBusy] = useState(false);
+  const transcribe = async () => {
+    if (busy) return;
+    if (text !== null) { setText(null); return; }
+    setBusy(true); haptic.tap();
+    try {
+      const r = await api<{ text: string }>(`/messages/${id}/transcribe`, { method: 'POST' });
+      setText(r.text || '');
+      haptic.success();
+    } catch (e: any) { haptic.error(); notice(tr('تعذّر التحويل لنص'), e?.message || tr('حاول مرة أخرى')); } finally { setBusy(false); }
+  };
   const width = useRef(1);
   const bars = useMemo(() => waveFor(id), [id]);
   const total = status.duration || duration || 0;
@@ -83,7 +99,8 @@ export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: str
   const bg = mine ? 'rgba(255,255,255,0.38)' : colors.accent + '40';
   const showTime = status.playing || (status.currentTime && status.currentTime < total) ? status.currentTime : total;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 236, direction: 'ltr' }}>
+    <View style={{ width: 236, gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, direction: 'ltr' }}>
       <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={status.playing ? tr('إيقاف الرسالة الصوتية') : tr('تشغيل الرسالة الصوتية')}
         style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, backgroundColor: mine ? '#FFFFFF' : colors.accent, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
         <Ionicons name={status.playing ? 'pause' : 'play'} size={20} color={mine ? colors.accent : '#fff'} style={{ marginLeft: status.playing ? 0 : 2 }} />
@@ -94,14 +111,26 @@ export function VoicePlayer({ id, url, duration, mine }: { id: string; url?: str
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T size={11} color={mine ? 'rgba(255,255,255,0.85)' : colors.muted}>{fmtDuration(showTime || 0)}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {canTranscribe && !id.startsWith('tmp-') ? (
+            <Pressable onPress={transcribe} hitSlop={8} accessibilityRole="button" accessibilityLabel={text !== null ? tr('إخفاء النص') : tr('تحويل لنص')}
+              style={{ height: 20, minWidth: 28, paddingHorizontal: 6, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: text !== null ? (mine ? 'rgba(255,255,255,0.32)' : colors.accent + '30') : mine ? 'rgba(255,255,255,0.18)' : colors.accentSoft }}>
+              {busy ? <ActivityIndicator size="small" color={mine ? '#fff' : colors.accent} style={{ transform: [{ scale: 0.7 }] }} /> : <T w="bold" size={11} color={mine ? '#fff' : colors.accent}>Aa</T>}
+            </Pressable>
+          ) : null}
           {status.playing || rate !== 1 ? (
             <Pressable onPress={cycleRate} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr('السرعة {0}x', rate)}
               style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999, backgroundColor: mine ? 'rgba(255,255,255,0.22)' : colors.accentSoft }}>
               <T w="bold" size={11} color={mine ? '#fff' : colors.accent}>{rate}x</T>
             </Pressable>
           ) : null}
+          </View>
         </View>
       </View>
+    </View>
+    {text !== null ? (
+      <T size={14} color={mine ? '#fff' : colors.text} selectable style={{ lineHeight: 21 }}>{text || tr('ما انسمع كلام واضح بالرسالة.')}</T>
+    ) : null}
     </View>
   );
 }

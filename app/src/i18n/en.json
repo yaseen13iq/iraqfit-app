@@ -1516,5 +1516,9 @@
 "سجل المشترك": "Member's log",
 "الاشتراك": "Subscription",
 "التعديلات": "Changes",
-"لا يوجد شي بالسجل.": "Nothing in the log yet."
+"لا يوجد شي بالسجل.": "Nothing in the log yet.",
+"تعذّر التحويل لنص": "Couldn't convert to text",
+"إخفاء النص": "Hide text",
+"تحويل لنص": "Convert to text",
+"ما انسمع كلام واضح بالرسالة.": "No clear speech was heard in this message."
 }

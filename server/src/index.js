@@ -523,6 +523,40 @@ app.delete('/messages/:mid', auth('member'), async (c) => {
   return removeMessage(c, msg);
 });
 
+// الرسالة الصوتية تصير نص (ذكاء Cloudflare، ضمن الحصة المجانية اليومية). النتيجة تنحفظ بالرسالة حتى ما تنعاد
+const TRANSCRIBE_MODEL = '@cf/openai/whisper-large-v3-turbo';
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+app.post('/messages/:id/transcribe', auth(), async (c) => {
+  const u = c.get('user');
+  const m = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ? AND deleted_at IS NULL').bind(c.req.param('id')).first();
+  if (!m || (u.role === 'member' && m.member_id !== u.id)) return err(c, 404, 'not_found', 'الرسالة غير موجودة');
+  if (m.kind !== 'audio' || !m.media_key) return err(c, 400, 'not_audio', 'هذي مو رسالة صوتية');
+  let meta = {};
+  try { meta = JSON.parse(m.media_meta || '{}') || {}; } catch {}
+  if (typeof meta.transcript === 'string') return c.json({ text: meta.transcript, cached: true });
+  if (!c.env.AI) return err(c, 503, 'unavailable', 'تحويل الصوت لنص غير متوفر حالياً');
+  if (!(await rateLimit(c.env, `stt:${u.id}`, 80, DAY))) return err(c, 429, 'rate_limited', 'وصلت للحد اليومي لتحويل الصوت لنص');
+  const obj = await c.env.MEDIA.get(m.media_key);
+  if (!obj) return err(c, 404, 'not_found', 'الملف الصوتي غير موجود');
+  if (obj.size > 8 * 1024 * 1024) return err(c, 413, 'too_large', 'الرسالة الصوتية طويلة جداً للتحويل');
+  let text = '';
+  try {
+    const r = await c.env.AI.run(TRANSCRIBE_MODEL, { audio: toBase64(await obj.arrayBuffer()), vad_filter: true });
+    text = clip((r && r.text) || '', 4000);
+  } catch (e) {
+    console.log('transcribe failed', String(e && e.message || e));
+    return err(c, 502, 'failed', 'تعذّر تحويل الصوت لنص، حاول بعدين');
+  }
+  meta.transcript = text;
+  await c.env.DB.prepare('UPDATE messages SET media_meta = ? WHERE id = ?').bind(JSON.stringify(meta), m.id).run();
+  return c.json({ text });
+});
+
 app.post('/messages/read', auth('member'), async (c) => {
   const u = c.get('user');
   const t = now();

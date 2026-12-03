@@ -249,6 +249,20 @@ console.log('خارج أوقات الرد');
   await req('PUT', '/coach/settings', { token: coach, body: { workHours: { enabled: false } } });
 }
 
+console.log('الصوت إلى نص');
+{
+  const up = await req('POST', '/media', { token: sara, raw: new Uint8Array(2000) });
+  const res = await fetch(API + '/media', { method: 'POST', headers: { authorization: 'Bearer ' + sara, 'content-type': 'audio/mp4' }, body: new Uint8Array(3000) });
+  const key = (await res.json()).key;
+  r = await req('POST', '/messages', { token: sara, body: { kind: 'audio', mediaKey: key, duration: 3 } });
+  const aid = r.data.id;
+  r = await req('POST', `/messages/${aid}/transcribe`, { token: sara });
+  ok(r.status === 503 || r.status === 200, 'بدون ذكاء محلياً: رد واضح بدل خطأ', r.status);
+  r = await req('POST', '/messages', { token: sara, body: { body: 'نص عادي' } });
+  r = await req('POST', `/messages/${r.data.id}/transcribe`, { token: sara });
+  ok(r.status === 400, 'الرسالة النصية ما تتحول', r.status);
+}
+
 cws.ws.close(); mws.ws.close();
 await wait(300);
 r = await req('GET', `/coach/members/${sid}/presence`, { token: coach });

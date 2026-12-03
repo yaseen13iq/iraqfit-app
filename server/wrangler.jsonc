@@ -25,6 +25,8 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["UserHub"] }
   ],
+  // ذكاء Cloudflare: تحويل الرسالة الصوتية لنص — ضمن الحصة المجانية اليومية بالخطة المجانية (بدون أي دفع)
+  "ai": { "binding": "AI" },
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": { "COACH_NAME": "عراق محمد" }
 }

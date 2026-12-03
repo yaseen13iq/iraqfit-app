@@ -37,7 +37,7 @@ jobs:
         run: |
           npm ci
           printf 'COACH_PASSWORD=coach-test-pass\nREVIEW_CODE=REVIEW1\nOWNER_PASSWORD=owner-test-pass\nALLOW_TEST_HEADERS=1\n' > .dev.vars
-          nohup npx wrangler dev --port 8788 --ip 0.0.0.0 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
+          node local-config.mjs && nohup npx wrangler dev -c wrangler.local.jsonc --port 8788 --ip 0.0.0.0 > "$RUNNER_TEMP/wrangler.log" 2>&1 &
           for i in $(seq 1 90); do grep -q "Ready on" "$RUNNER_TEMP/wrangler.log" && break; sleep 1; done
           curl -sf http://127.0.0.1:8788/app/config > /dev/null && echo server-ok
 
