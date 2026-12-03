@@ -1129,6 +1129,28 @@
           } }, 'إرسال')))),
       h('div', { class: 'card' }, h('h3', null, 'الإشعارات السابقة والمجدولة'), list)));
     paintWho(); preview(); loadList();
+    // الإشعارات التلقائية حسب الحدث
+    try {
+      const ev = await api('/events');
+      const card = (k, titleText, hint, hasDays, daysLabel) => {
+        const x = ev[k];
+        const t = h('input', { class: 'input', value: x.title, maxlength: '80', oninput: (e) => { x.title = e.target.value; } });
+        const bd = h('textarea', { class: 'input', rows: '2', maxlength: '240', oninput: (e) => { x.body = e.target.value; } }); bd.value = x.body;
+        return h('div', { class: 'card', style: { padding: '14px', display: 'grid', gap: '10px' } },
+          h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, titleText), h('div', { class: 'small muted' }, hint + (ev.stats[k] ? ` · انرسل ${ev.stats[k]} مرة آخر 30 يوم` : ''))), sw(x.on, (v) => { x.on = v; }, titleText)),
+          hasDays ? h('div', { class: 'row' }, h('span', { class: 'small' }, daysLabel), h('input', { class: 'input num', type: 'number', min: '1', max: '60', value: String(x.days), style: { width: '80px' }, oninput: (e) => { x.days = Number(e.target.value); } }), h('span', { class: 'small' }, 'يوم')) : null,
+          field('العنوان', t), field('النص', bd, hasDays ? '{days} يتبدل بعدد الأيام' : null));
+      };
+      const hourSel = h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => { ev.hour = Number(e.target.value); } }, Array.from({ length: 24 }, (_, i) => h('option', { value: String(i), selected: ev.hour === i ? true : null }, `${String(i).padStart(2, '0')}:00`)));
+      main.append(h('div', { class: 'card', style: { marginTop: '16px' } }, h('h3', null, ic('bell'), 'الإشعارات التلقائية حسب الحدث'),
+        h('p', { class: 'hint' }, 'تنرسل لحالها لما يصير الحدث، وكل مشترك ياخذ كل إشعار مرة وحدة للحدث نفسه.'),
+        h('div', { class: 'grid g2' },
+          card('welcome', 'الترحيب', 'أول ما يفعّل المشترك حسابه بالكود'),
+          card('expiring', 'قرب نهاية الاشتراك', 'للمشترك نفسه', true, 'قبل النهاية بـ'),
+          card('noCheckin', 'ما سجّل وزنه', 'تذكير للمشترك اللي انقطع عن التسجيل', true, 'إذا مرّت')),
+        h('div', { class: 'row', style: { marginTop: '12px' } }, h('span', { class: 'small' }, 'وقت الإرسال اليومي (بغداد)'), hourSel, h('span', { class: 'sp' }),
+          h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/events', { method: 'PUT', body: ev }); toast('انحفظت الإشعارات التلقائية'); } catch (e) { fail(e); } } }, 'حفظ'))));
+    } catch {}
   }
 
   // ---------- المراقبة والإنذارات المبكرة ----------

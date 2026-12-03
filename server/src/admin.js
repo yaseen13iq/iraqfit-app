@@ -7,6 +7,7 @@ import {
 } from './lib.js';
 import { hubPush, sendPush } from './notify.js';
 import { computeMonitor } from './monitor.js';
+import { eventsConfig, saveEventsConfig, eventStats, runDailyEvents } from './events.js';
 import { AUDIENCES, audienceUsers, pushInput, createPush, pushOut } from './pushes.js';
 import { madarConfig, saveMadarConfig, madarUsage, suggestReply, summarize, CATEGORIES } from './madar.js';
 import { ensureFounder, deletePost, deleteStory, deleteReel, purgeForumAccount, USERNAME_RE, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
@@ -306,6 +307,16 @@ export function registerAdmin(app, h) {
     await log(c, 'followup', u.id, note);
     return c.json({ ok: true, followup: fu[u.id] });
   });
+
+  // ---------- مركز الإشعارات حسب الحدث ----------
+  admin.get('/events', need('notify'), async (c) => c.json({ ...(await eventsConfig(c.env)), stats: await eventStats(c.env) }));
+  admin.put('/events', need('notify'), async (c) => {
+    const next = await saveEventsConfig(c.env, await c.req.json().catch(() => ({})));
+    await log(c, 'events', null, Object.keys(next).filter((k) => next[k] && next[k].on).join(','));
+    return c.json({ ...next, stats: await eventStats(c.env) });
+  });
+  // تشغيل يدوي للإشعارات اليومية (للتجربة من اللوحة)
+  admin.post('/events/run', need('owner'), async (c) => c.json(await runDailyEvents(c.env, true)));
 
   // ---------- الإشعارات اليدوية ----------
   admin.get('/pushes', need('notify'), async (c) => {

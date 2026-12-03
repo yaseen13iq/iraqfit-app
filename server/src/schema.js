@@ -60,7 +60,9 @@ const AFTER_COLUMNS = [
   'CREATE INDEX IF NOT EXISTS idx_admin_pushes_due ON admin_pushes(status, send_at)',
   // محاولات الوصول المرفوضة (روابط مزوّرة، مسارات بدون صلاحية)
   'CREATE TABLE IF NOT EXISTS security_events (id TEXT PRIMARY KEY, kind TEXT NOT NULL, detail TEXT, user_id TEXT, ip_hash TEXT, created_at INTEGER NOT NULL)',
-  'CREATE INDEX IF NOT EXISTS idx_security_events_at ON security_events(created_at)'
+  'CREATE INDEX IF NOT EXISTS idx_security_events_at ON security_events(created_at)',
+  // الإشعارات التلقائية حسب الحدث: كل حدث ينرسل مرة وحدة
+  'CREATE TABLE IF NOT EXISTS event_log (user_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, kind, ref))'
 ];
 const VERSION = hash(schemaSql + JSON.stringify(COLUMNS) + JSON.stringify(AFTER_COLUMNS));
 let ready = null;

@@ -12,6 +12,7 @@ import { registerChatPlus } from './chatplus.js';
 import { hubPush, isOnline, sendPush, notifyMessage, markDelivered, markRead } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
 import { madarConfig, coachSuggest, coachSummary } from './madar.js';
+import { onActivated } from './events.js';
 import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf, clientInfo } from './platform.js';
 import { registerAdmin, runBadgeExpiry } from './admin.js';
 import { registerForum, runForumCleanup } from './forum.js';
@@ -148,6 +149,8 @@ app.post('/auth/redeem', async (c) => {
   const r = await c.env.DB.prepare('UPDATE invites SET used_at = ? WHERE code = ? AND used_at IS NULL').bind(now(), code).run();
   if (!r.meta.changes) return err(c, 410, 'used_code', 'هذا الكود مستخدم من قبل');
   const token = await createSession(c.env, inv.user_id, b.device, c);
+  // إشعار الترحيب (مركز الإشعارات): بعد ثواني حتى يلحك الجهاز يسجّل رمز الإشعارات
+  try { c.executionCtx.waitUntil(new Promise((r) => setTimeout(r, 20000)).then(() => onActivated(c.env, inv.user_id))); } catch {}
   return c.json({ token, user: await publicUser(c.env, inv.user_id) });
 });
 

@@ -101,6 +101,20 @@ const s1 = r.data.items.find((x) => x.id === sched);
 ok(s1 && s1.status === 'sent' && s1.recipients === 1, 'المهام المجدولة ترسل الإشعار بوقته', s1);
 ok(r.data.items.some((x) => x.status === 'cancelled'), 'الملغي يبقى بالقائمة كملغي');
 
+console.log('الإشعارات التلقائية حسب الحدث');
+r = await req('GET', '/admin/api/events', { cookie: owner });
+ok(r.status === 200 && r.data.welcome.on && r.data.expiring.days === 3 && r.data.noCheckin.on === false, 'القيم الافتراضية', r.data);
+r = await req('PUT', '/admin/api/events', { cookie: owner, body: { expiring: { on: true, days: 60 }, noCheckin: { on: false }, hour: 25 } });
+ok(r.status === 200 && r.data.expiring.days === 60 && r.data.hour === 18, 'الحفظ، والساعة الغلط ما تنقبل', r.data);
+r = await req('POST', '/admin/api/members', { cookie: owner, body: { name: 'تذكير', plan: 'vip' } });
+await req('POST', '/auth/redeem', { body: { code: r.data.invite.code } });
+r = await req('POST', '/admin/api/events/run', { cookie: owner });
+ok(r.status === 200 && r.data.sent >= 1, 'تذكير نهاية الاشتراك ينرسل', r.data);
+r = await req('POST', '/admin/api/events/run', { cookie: owner });
+ok(r.status === 200 && r.data.sent === 0, 'وما يتكرر لنفس الاشتراك', r.data);
+r = await req('PUT', '/admin/api/events', { cookie: viewer, body: {} });
+ok(r.status === 403, 'التعديل يحتاج صلاحية الإشعارات');
+
 console.log('شاشة المراقبة');
 r = await req('GET', '/admin/api/monitor', { cookie: owner });
 ok(r.status === 200 && r.data.counts && Array.isArray(r.data.risk) && Array.isArray(r.data.subAttention) && r.data.queues, 'شاشة المراقبة ترجع كل الأقسام', Object.keys(r.data));
