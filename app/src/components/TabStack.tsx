@@ -1,7 +1,7 @@
 // عناوين آيفون الأصلية داخل كل تبويب (الرقم 2 بالخطة): عنوان كبير يصغر لما تنزل بالصفحة، وشريط علوي زجاجي من النظام نفسه.
 // على أندرويد ما في عناوين كبيرة أصلية، فنعرض نفس العنوان داخل الصفحة.
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from './Icon';
@@ -9,13 +9,10 @@ import { Press } from './Press';
 import { LargeTitle, T } from './ui';
 import { colors, fonts } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
-import { isRTL } from '@/lib/i18n';
-import { getLocales } from 'expo-localization';
 
-// العنوان الأصلي يطلع معكوس (حروفه بالمقلوب) إذا لغة الآيفون إنكليزي والتطبيق عربي، لأن شريط النظام يتبع لغة الجهاز.
-// فنستخدمه بس لما اتجاه لغة الجهاز يطابق اتجاه التطبيق، وغير هيچ نعرض العنوان داخل الصفحة مثل أندرويد
-const systemRTL = (() => { try { return getLocales()[0]?.textDirection === 'rtl'; } catch { return false; } })();
-export const NATIVE_TITLES = Platform.OS === 'ios' && systemRTL === isRTL();
+// العنوان الكبير الأصلي للآيفون يطلع معكوس (حروفه بالمقلوب وعلى اليسار) بالتطبيق العربي، سواء لغة الجهاز عربي أو إنكليزي
+// (تأكدنا بمحاكي آيفون بالحالتين). فنعرض العنوان داخل الصفحة مثل أندرويد، وتبقى الخاصية جاهزة لو انصلحت بنسخة جاية من المكتبة
+export const NATIVE_TITLES = false as boolean;
 
 export function TabStack() {
   const { scheme } = useTheme();
