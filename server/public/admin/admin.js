@@ -35,6 +35,8 @@
     scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3.5 3.5 0 0 0 6 0zM18 7l-3 7a3.5 3.5 0 0 0 6 0z',
     toggle: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     update: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+    bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+    pulse: 'M3 12h4l3-8 4 16 3-8h4',
     sparkle: 'M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
     megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
     disk: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
@@ -131,6 +133,8 @@
   }
   const SUB = { active: ['فعّال', 'ok'], expired: ['منتهي', 'bad'], paused: ['موقوف', 'warn'], upcoming: ['قادم', 'info'], none: ['بدون اشتراك', ''], coach: ['الكابتن', 'accent'] };
   const subTag = (s) => { const [l, c] = SUB[s.state] || [s.state, '']; return h('span', { class: 'tag ' + c }, l, s.state === 'active' ? [' · ', h('span', { class: 'num' }, String(s.daysLeft)), ' يوم'] : null); };
+  const PLAN_OPTS = [['3m', '3 أشهر'], ['6m', '6 أشهر'], ['12m', 'سنة'], ['vip', 'VIP (شهر)']];
+  const PLAN_LABEL = Object.fromEntries(PLAN_OPTS);
   const PLAT = { ios: 'آيفون', android: 'أندرويد', web: 'المتصفح', unknown: 'غير معروف' };
   const LANG = { ar: 'العربية', en: 'English', ckb: 'سوراني', kmr: 'بادیني' };
   const GEN = { m: 'ذكر', f: 'أنثى', unknown: 'غير محدد', x: 'غير محدد' };
@@ -282,6 +286,7 @@
   const NAV = [
     ['home', 'الرئيسية', 'home', 'overview'],
     ['users', 'المستخدمين', 'users', 'users'],
+    ['monitor', 'المراقبة والإنذارات', 'pulse', 'monitor'],
     ['support', 'الدعم المباشر', 'chat', 'support'],
     ['badges', 'التوثيق والشارات', 'badge', 'badges'],
     ['appeals', 'الطعون', 'scale', 'appeals'],
@@ -289,6 +294,7 @@
     ['forum', 'المنتدى وومضات', 'forum', 'forum'],
     ['update', 'شاشة التحديث', 'update', 'update'],
     ['announce', 'الإعلانات', 'megaphone', 'update'],
+    ['notify', 'الإشعارات', 'bell', 'notify'],
     ['storage', 'التخزين', 'disk', 'storage'],
     'sep',
     ['founder', 'حساب المؤسس', 'crown', 'owner'],
@@ -351,7 +357,7 @@
       h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'القائمة', onclick: () => side.classList.toggle('open') }, ic('menu')),
       h('div', { class: 'grow' }, h('h2', null, title)));
     main.append(top);
-    const views = { forum: viewForum, home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, announce: viewAnnounce, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
+    const views = { forum: viewForum, home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, announce: viewAnnounce, notify: viewNotify, monitor: viewMonitor, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
     (views[S.view] || viewHome)(main, top);
     paintCounts();
   }
@@ -435,7 +441,8 @@
     const chips = h('div', { class: 'chips' });
     const list = h('div', { class: 'list' }, h('div', { class: 'empty' }, '...'));
     const count = h('span', { class: 'muted small' });
-    main.append(h('div', { class: 'card' }, h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { style: { flex: '1 1 260px' } }, search), count), chips, h('div', { class: 'sep' }), list));
+    const addBtn = can('users_edit') ? h('button', { class: 'btn', type: 'button', onclick: () => addMember(load) }, ic('plus'), 'إضافة مشترك') : null;
+    main.append(h('div', { class: 'card' }, h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { style: { flex: '1 1 260px' } }, search), count, addBtn), chips, h('div', { class: 'sep' }), list));
     const paintChips = () => chips.replaceChildren(...FILTERS.map(([k, l]) => h('button', { class: 'chip' + (filter === k ? ' on' : ''), type: 'button', onclick: () => { filter = k; paintChips(); load(); } }, l)));
     paintChips();
     let t;
@@ -454,6 +461,28 @@
     }
     load();
     every(15000, load);
+  }
+
+  // إضافة مشترك من اللوحة: يطلع كود الدعوة جاهز للنسخ
+  function addMember(onDone) {
+    const name = h('input', { class: 'input', placeholder: 'اسم المشترك' });
+    const phone = h('input', { class: 'input ltr', placeholder: '07xxxxxxxxx', inputmode: 'tel' });
+    const insta = h('input', { class: 'input ltr', placeholder: 'username' });
+    const plan = h('select', { class: 'input' }, PLAN_OPTS.map(([v, l]) => h('option', { value: v }, l)));
+    const out = h('div');
+    const body = h('div', { style: { padding: '16px', display: 'grid', gap: '14px' } },
+      field('الاسم', name), h('div', { class: 'grid g2' }, field('الهاتف (اختياري)', phone), field('انستغرام (اختياري)', insta)), field('الباقة', plan), out,
+      h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+        e.target.disabled = true;
+        try {
+          const r = await api('/members', { method: 'POST', body: { name: name.value.trim(), phone: phone.value.trim(), instagram: insta.value.trim().replace(/^@/, ''), plan: plan.value } });
+          out.replaceChildren(h('div', { class: 'card', style: { textAlign: 'center', background: 'var(--accent-soft)' } }, h('div', { class: 'small muted' }, 'كود الدعوة (يدخل بيه المشترك للتطبيق)'),
+            h('div', { class: 'num ltr', style: { fontSize: '30px', fontWeight: 800, letterSpacing: '6px', margin: '6px 0' } }, r.invite.code),
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { navigator.clipboard.writeText(r.invite.code).then(() => toast('انسخ الكود')); } }, 'نسخ الكود')));
+          toast('انضاف المشترك'); onDone && onDone();
+        } catch (er) { fail(er); e.target.disabled = false; }
+      } }, 'إضافة')));
+    drawer('إضافة مشترك', body);
   }
 
   async function openUser(id, onChange) {
@@ -480,6 +509,47 @@
           h('dt', null, 'الرسائل'), h('dd', null, num(u.counts.messages)),
           h('dt', null, 'تسجيلات الوزن'), h('dd', null, num(u.counts.checkins)),
           h('dt', null, 'المكالمات'), h('dd', null, num(u.counts.calls)))));
+
+      // بيانات المشترك واشتراكه (تعديل من اللوحة، وكل عملية تنسجل)
+      if (u.role === 'member' && can('users_edit')) {
+        const f = {};
+        const inp = (k, ph, cls) => { f[k] = h('input', { class: 'input' + (cls ? ' ' + cls : ''), value: u[k] || '', placeholder: ph || '' }); return f[k]; };
+        const note = h('textarea', { class: 'input', rows: '2', placeholder: 'ملاحظة داخلية' }); note.value = u.note || '';
+        sections.push(h('div', { class: 'card' }, h('h3', null, ic('users'), 'بيانات المشترك'),
+          h('div', { class: 'grid g2' }, field('الاسم', inp('name')), field('الهاتف', inp('phone', '07xxxxxxxxx', 'ltr')), field('انستغرام', inp('instagram', 'username', 'ltr')), field('المدينة', inp('city')), field('الهدف', inp('goal'))),
+          h('div', { style: { marginTop: '12px' } }, field('ملاحظة', note)),
+          h('div', { class: 'row end', style: { marginTop: '12px' } },
+            u.avatarUrl ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { if (!(await confirmBox({ title: 'شيل صورة الملف؟', ok: 'شيل' }))) return; try { await api('/users/' + u.id, { method: 'PATCH', body: { removeAvatar: true } }); toast('انشالت الصورة'); load(); } catch (e) { fail(e); } } }, 'شيل الصورة') : null,
+            h('button', { class: 'btn', type: 'button', onclick: async () => {
+              try { const r = await api('/users/' + u.id, { method: 'PATCH', body: { name: f.name.value.trim(), phone: f.phone.value.trim(), instagram: f.instagram.value.trim().replace(/^@/, ''), city: f.city.value.trim(), goal: f.goal.value.trim(), note: note.value } }); toast(Object.keys(r.changes).length ? 'انحفظت التعديلات' : 'ماكو تغيير'); load(); } catch (e) { fail(e); }
+            } }, 'حفظ'))));
+        const st = u.sub.state;
+        const act = async (body, msg) => { try { await api(`/users/${u.id}/subscription`, { method: 'POST', body }); toast(msg); load(); } catch (e) { fail(e); } };
+        const days = h('input', { class: 'input num', type: 'number', min: '1', max: '400', value: '7', style: { width: '90px' } });
+        const plan = h('select', { class: 'input', style: { width: 'auto' } }, PLAN_OPTS.map(([v, l]) => h('option', { value: v }, l)));
+        sections.push(h('div', { class: 'card' }, h('h3', null, ic('update'), 'الاشتراك'),
+          h('div', { class: 'row', style: { marginBottom: '12px' } }, subTag(u.sub), u.sub.endsAt ? h('span', { class: 'small muted' }, (st === 'expired' ? 'انتهى ' : 'ينتهي ') + date(u.sub.endsAt)) : null),
+          h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '8px' } },
+            st === 'active' || st === 'paused' ? [h('span', { class: 'small' }, 'تمديد'), days, h('span', { class: 'small' }, 'يوم'), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => act({ action: 'extend', days: Number(days.value) }, 'انمدّد الاشتراك') }, 'تمديد')] : null,
+            st === 'active' ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => act({ action: 'pause' }, 'انجمّد الاشتراك') }, 'تجميد') : null,
+            st === 'paused' ? h('button', { class: 'btn ok sm', type: 'button', onclick: () => act({ action: 'resume' }, 'رجع الاشتراك') }, 'استئناف') : null,
+            st === 'active' || st === 'paused' ? h('button', { class: 'btn soft-danger sm', type: 'button', onclick: async () => { if (await confirmBox({ title: 'إنهاء الاشتراك الآن؟', text: 'يبقى بالسجل وبالأرشيف، وتكدر تجدده بعدين.', ok: 'إنهاء', danger: true })) act({ action: 'end' }, 'انتهى الاشتراك'); } }, 'إنهاء') : null),
+          h('div', { class: 'sep' }),
+          h('div', { class: 'row', style: { gap: '8px' } }, h('span', { class: 'small' }, st === 'active' ? 'تجديد بعد نهايته بباقة' : 'تجديد بباقة'), plan, h('button', { class: 'btn sm', type: 'button', onclick: () => act({ plan: plan.value }, 'انجدد الاشتراك') }, 'تجديد')),
+          u.subscriptions.length ? [h('div', { class: 'sep' }), h('div', { class: 'small', style: { fontWeight: 700, marginBottom: '6px' } }, 'أرشيف الاشتراكات'),
+            h('div', { class: 'list' }, u.subscriptions.map((x, i) => h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 't' }, PLAN_LABEL[x.plan] || x.plan, i === 0 ? h('span', { class: 'tag accent', style: { marginInlineStart: '6px' } }, 'الحالي') : null), h('div', { class: 's' }, `${date(x.startsAt)} ← ${date(x.endsAt)}${x.pausedAt ? ' · مجمّد' : ''}`)))))] : null));
+        sections.push(h('div', { class: 'card' }, h('h3', null, ic('lock'), 'الدخول'),
+          h('p', { class: 'small muted', style: { marginTop: 0 } }, 'كود جديد يلغي أي كود قديم ما انستخدم. استخدمه إذا المشترك غيّر تلفونه.'),
+          h('div', { class: 'row end' }, h('button', { class: 'btn ghost', type: 'button', onclick: async (e) => {
+            try { const r = await api(`/users/${u.id}/invite`, { method: 'POST' }); e.target.replaceWith(h('div', { class: 'row' }, h('span', { class: 'num ltr', style: { fontSize: '22px', fontWeight: 800, letterSpacing: '4px' } }, r.code), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => navigator.clipboard.writeText(r.code).then(() => toast('انسخ الكود')) }, 'نسخ'))); } catch (er) { fail(er); }
+          } }, 'كود دخول جديد'))));
+        if (S.staff.kind === 'owner') sections.push(h('div', { class: 'card', style: { borderColor: 'var(--bad)' } }, h('h3', { style: { color: 'var(--bad)' } }, 'حذف الحساب نهائياً'),
+          h('p', { class: 'small muted', style: { marginTop: 0 } }, 'ينحذف المشترك من التطبيق كله: المحادثة والملفات والقياسات والتمارين. ما يرجع أبداً.'),
+          h('div', { class: 'row end' }, h('button', { class: 'btn soft-danger', type: 'button', onclick: async () => {
+            if (!(await confirmBox({ title: `حذف ${u.name} نهائياً؟`, text: 'كل بياناته تنحذف وما ترجع.', ok: 'حذف نهائي', danger: true, typeWord: 'حذف' }))) return;
+            try { await api('/users/' + u.id, { method: 'DELETE' }); toast('انحذف الحساب'); d.close(); onChange && onChange(); } catch (e) { fail(e); }
+          } }, 'حذف نهائي'))));
+      }
 
       // الشارات
       if (can('badges')) {
@@ -926,7 +996,7 @@
   // ---------- الميزات ----------
   async function viewFeatures(main) {
     const box = h('div', { class: 'card' }, h('div', { class: 'empty' }, '...'));
-    main.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'أي ميزة تخفيها تختفي من التطبيق فوراً. ميزات المشتركين ما تنخفي عن الكابتن، والمنتدى والقصص والفيديوهات السريعة تنخفي عن الكل لحد ما تظهرها.'), box);
+    main.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'أي ميزة تخفيها تختفي من التطبيق فوراً، إلا عن حسابات الوصول المبكر اللي تختارها للتجربة. ميزات المشتركين ما تنخفي عن الكابتن، والمنتدى والقصص والفيديوهات السريعة تنخفي عن الكل لحد ما تظهرها.'), box);
     let items;
     try { items = (await api('/features')).items; } catch (e) { return box.replaceChildren(h('div', { class: 'empty' }, e.message)); }
     const state = {};
@@ -934,7 +1004,21 @@
       state[k] = { hidden: f.hidden, reason: f.reason, days: 0 };
       const reason = h('input', { class: 'input', placeholder: 'السبب (اختياري)', value: f.reason || '', oninput: (e) => { state[k].reason = e.target.value; } });
       const days = h('select', { class: 'input', style: { width: '150px' }, onchange: (e) => { state[k].days = Number(e.target.value); } }, [['0', 'لحد ما أرجعها'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر'], ['60', 'شهرين']].map(([v, l]) => h('option', { value: v }, l)));
-      const extra = h('div', { class: 'row', style: { marginTop: '10px', width: '100%' }, hidden: !f.hidden }, h('div', { style: { flex: '1 1 200px' } }, reason), days);
+      const early = h('div', { style: { width: '100%' } });
+      const paintEarly = (eu) => {
+        const pick = h('input', { class: 'input', placeholder: 'ابحث باسم المشترك حتى تضيفه', style: { flex: '1 1 220px' } });
+        const res = h('div', { class: 'list' });
+        let tm;
+        pick.oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
+          const q = pick.value.trim(); if (q.length < 2) return res.replaceChildren();
+          try { const r = await api('/users?filter=all&q=' + encodeURIComponent(q)); res.replaceChildren(...r.items.slice(0, 5).map((x) => h('div', { class: 'li click', onclick: async () => { try { const rr = await api(`/features/${k}/early`, { method: 'POST', body: { userId: x.id } }); toast('انضاف للوصول المبكر'); paintEarly(rr.items[k].earlyUsers); } catch (e) { fail(e); } } }, avatar(x, 'sm'), h('div', { class: 'grow' }, x.name), h('span', { class: 'small muted' }, 'إضافة')))); } catch {}
+        }, 250); };
+        early.replaceChildren(h('div', { class: 'small', style: { fontWeight: 600, margin: '10px 0 6px' } }, 'وصول مبكر: حسابات تشوفها وهي مخفية عن الكل'),
+          eu.length ? h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '6px', marginBottom: '8px' } }, eu.map((x) => h('span', { class: 'tag accent' }, x.name, h('button', { type: 'button', 'aria-label': 'شيل ' + x.name, style: { marginInlineStart: '6px', background: 'none', border: 0, color: 'inherit', cursor: 'pointer' }, onclick: async () => { try { const rr = await api(`/features/${k}/early/${x.id}`, { method: 'DELETE' }); paintEarly(rr.items[k].earlyUsers); } catch (e) { fail(e); } } }, '×')))) : null,
+          h('div', { class: 'row' }, pick), res);
+      };
+      paintEarly(f.earlyUsers || []);
+      const extra = h('div', { class: 'row', style: { marginTop: '10px', width: '100%', flexWrap: 'wrap' }, hidden: !f.hidden }, h('div', { style: { flex: '1 1 200px' } }, reason), days, early);
       const label = h('span', { class: 'tag ' + (f.hidden ? 'bad' : 'ok') }, f.hidden ? 'مخفية' : 'ظاهرة');
       return h('div', { class: 'li', style: { flexWrap: 'wrap' } },
         h('div', { class: 'grow' }, h('div', { class: 't' }, f.label), h('div', { class: 's' }, (f.scope === 'all' ? 'للكل' : 'للمشتركين') + (f.hidden && f.until ? ` · لحد ${date(f.until, true)}` : ''))),
@@ -986,6 +1070,90 @@
             h('button', { class: 'btn ghost', type: 'button', onclick: async () => { try { await api('/update', { method: 'PUT', body: { ...st, showTo: 'none', forceFor: 'none' } }); toast('توقفت شاشة التحديث'); render(); } catch (e) { fail(e); } } }, 'إيقاف الشاشة'),
             h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/update', { method: 'PUT', body: st }); toast('انحفظت ونزلت للتطبيق'); render(); } catch (e) { fail(e); } } }, 'حفظ ونشر')))),
       h('div', { class: 'card' }, h('h3', null, 'المعاينة'), preview)));
+  }
+
+  // ---------- الإشعارات اليدوية ----------
+  async function viewNotify(main) {
+    const st = { audience: 'active', userId: null, userName: '' };
+    const title = h('input', { class: 'input', maxlength: '80', placeholder: 'مثلاً: تحدي ديسمبر بدأ 🔥' });
+    const body = h('textarea', { class: 'input', rows: '3', maxlength: '300', placeholder: 'نص الإشعار' });
+    const route = h('select', { class: 'input' }, [['', 'الرئيسية (بدون صفحة)'], ['/journey', 'رحلتي'], ['/progress', 'تقدّمي'], ['/member/schedule', 'جدولي'], ['/member/chat', 'المحادثة ويه المدرب'], ['/files', 'ملفاتي'], ['/support', 'الدعم المباشر']].map(([v, l]) => h('option', { value: v }, l)));
+    const when = h('input', { class: 'input ltr', type: 'datetime-local' });
+    const count = h('span', { class: 'small muted' });
+    const who = h('div');
+    const preview = async () => { try { const r = await api('/pushes/preview', { method: 'POST', body: { audience: st.audience, userId: st.userId } }); count.textContent = `يوصل لـ ${r.recipients} شخص`; } catch { count.textContent = ''; } };
+    const audSel = h('select', { class: 'input', onchange: (e) => { st.audience = e.target.value; paintWho(); preview(); } },
+      [['active', 'المشتركين الفعّالين'], ['members', 'كل المشتركين'], ['all', 'الكل (المشتركين والمدرب)'], ['today', 'المسجّلين اليوم (ترحيب)'], ['expiring', 'اللي اشتراكهم يخلص خلال أسبوع'], ['user', 'شخص واحد']].map(([v, l]) => h('option', { value: v }, l)));
+    function paintWho() {
+      if (st.audience !== 'user') return who.replaceChildren();
+      const q = h('input', { class: 'input', placeholder: 'ابحث باسم الشخص' });
+      const res = h('div', { class: 'list' });
+      let tm;
+      q.oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
+        if (q.value.trim().length < 2) return res.replaceChildren();
+        try { const r = await api('/users?filter=all&q=' + encodeURIComponent(q.value.trim())); res.replaceChildren(...r.items.slice(0, 6).map((x) => h('div', { class: 'li click', onclick: () => { st.userId = x.id; st.userName = x.name; paintWho(); preview(); } }, avatar(x, 'sm'), h('div', { class: 'grow' }, x.name)))); } catch {}
+      }, 250); };
+      who.replaceChildren(st.userId ? h('div', { class: 'row' }, h('span', { class: 'tag accent' }, st.userName), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { st.userId = null; paintWho(); preview(); } }, 'تغيير')) : h('div', { style: { display: 'grid', gap: '6px' } }, q, res));
+    }
+    const list = h('div', { class: 'list' });
+    async function loadList() {
+      try {
+        const r = await api('/pushes');
+        if (!r.items.length) return list.replaceChildren(h('div', { class: 'empty small' }, 'ما انرسل أي إشعار بعد'));
+        list.replaceChildren(...r.items.map((x) => h('div', { class: 'li' },
+          h('div', { class: 'grow' }, h('div', { class: 't' }, x.title), h('div', { class: 's' }, x.body), h('div', { class: 's' }, [x.audienceLabel + (x.userName ? ': ' + x.userName : ''), x.status === 'sent' ? `انرسل ${date(x.sentAt, true)} · ${x.recipients} شخص` : x.status === 'scheduled' ? `مجدول ${date(x.sendAt, true)}` : 'ملغي'].join(' · '))),
+          h('span', { class: 'tag ' + ({ sent: 'ok', scheduled: 'warn', cancelled: '' }[x.status]) }, { sent: 'انرسل', scheduled: 'مجدول', cancelled: 'ملغي' }[x.status]),
+          x.status === 'scheduled' ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { try { await api('/pushes/' + x.id, { method: 'DELETE' }); toast('انلغى'); loadList(); } catch (e) { fail(e); } } }, 'إلغاء') : null)));
+      } catch (e) { list.replaceChildren(h('div', { class: 'empty small' }, e.message)); }
+    }
+    main.append(h('div', { class: 'grid g2' },
+      h('div', { class: 'card' }, h('h3', null, ic('bell'), 'إشعار جديد'),
+        h('div', { class: 'grid' }, field('لمن', audSel), who, count, field('العنوان', title), field('النص', body), field('لما يضغط عليه يفتح', route), field('الإرسال (اختياري)', when, 'فارغ = هسه. الجدولة تشتغل كل ربع ساعة.'),
+          h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+            const sendAt = when.value ? new Date(when.value).getTime() : 0;
+            if (!(await confirmBox({ title: sendAt ? 'جدولة الإشعار؟' : 'إرسال الإشعار هسه؟', text: count.textContent || '', ok: sendAt ? 'جدولة' : 'إرسال' }))) return;
+            e.target.disabled = true;
+            try { const r = await api('/pushes', { method: 'POST', body: { title: title.value.trim(), body: body.value.trim(), audience: st.audience, userId: st.userId, route: route.value, sendAt } }); toast(r.status === 'sent' ? `انرسل لـ ${r.recipients} شخص` : 'انجدول الإشعار'); title.value = ''; body.value = ''; when.value = ''; loadList(); } catch (er) { fail(er); } finally { e.target.disabled = false; }
+          } }, 'إرسال')))),
+      h('div', { class: 'card' }, h('h3', null, 'الإشعارات السابقة والمجدولة'), list)));
+    paintWho(); preview(); loadList();
+  }
+
+  // ---------- المراقبة والإنذارات المبكرة ----------
+  async function viewMonitor(main) {
+    const box = h('div', { class: 'grid' }, h('div', { class: 'card empty' }, '...'));
+    main.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'كل شي يحتاج تدخل هسه بمكان واحد، والمشتركين اللي تبين عليهم علامات إنهم راح يتركون قبل لا يتركون.'), box);
+    const LV = { high: ['خطر عالي', 'bad'], medium: ['متوسط', 'warn'], low: ['منخفض', 'info'] };
+    const section = (icon, titleText, items, row, empty) => h('div', { class: 'card' }, h('h3', null, ic(icon), titleText, h('span', { class: 'grow' }), h('span', { class: 'tag ' + (items.length ? 'warn' : 'ok') }, String(items.length))),
+      items.length ? h('div', { class: 'list' }, items.map(row)) : h('p', { class: 'muted small' }, empty));
+    const person = (x, extra) => h('div', { class: 'li click', onclick: () => openUser(x.id, load) }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, x.label)), extra || null);
+    async function load() {
+      let m;
+      try { m = await api('/monitor'); } catch (e) { return box.replaceChildren(h('div', { class: 'card empty' }, e.message)); }
+      const c = m.counts;
+      const stat = (n, label, cls) => h('div', { class: 'card', style: { textAlign: 'center', padding: '14px' } }, h('div', { class: 'num', style: { fontSize: '26px', fontWeight: 800, color: n ? `var(--${cls})` : 'var(--ok)' } }, String(n)), h('div', { class: 'small muted' }, label));
+      box.replaceChildren(
+        h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' } },
+          stat(c.riskHigh, 'خطر ترك عالي', 'bad'), stat(c.risk, 'علامات ترك', 'warn'), stat(c.coachLate, 'ينتظرون رد المدرب', 'warn'), stat(c.noProgram, 'بدون برنامج', 'warn'), stat(c.subAttention, 'اشتراكات تحتاج تدخل', 'warn'), stat(c.supportLate, 'دعم بدون رد', 'bad')),
+        section('pulse', 'الإنذار المبكر: علامات إنهم راح يتركون', m.risk, (x) => h('div', { class: 'li', style: { alignItems: 'flex-start' } },
+          h('div', { class: 'grow' }, h('div', { class: 't', style: { cursor: 'pointer' }, onclick: () => openUser(x.id, load) }, x.name), h('div', { class: 's' }, x.signals.join(' · ')),
+            x.followup ? h('div', { class: 's', style: { color: 'var(--ok)' } }, `تحت المتابعة من ${date(x.followup.at)} (${x.followup.by})`) : null),
+          h('span', { class: 'tag ' + LV[x.level][1] }, LV[x.level][0]),
+          x.followup ? null : h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+            const note = await confirmBox({ title: `فتح متابعة لـ ${x.name}`, text: 'يوصل للمدرب تذكير بيها، وتنعلّم «تحت المتابعة» أسبوعين.', ok: 'فتح متابعة', input: 'area', inputLabel: 'ملاحظة للمدرب', inputValue: 'تواصل وياه: ' + x.signals.join('، ') });
+            if (!note) return;
+            try { await api('/monitor/followup', { method: 'POST', body: { memberId: x.id, note: typeof note === 'string' ? note : '' } }); toast('انفتحت حالة متابعة'); load(); } catch (e) { fail(e); }
+          } }, 'فتح متابعة')), 'ماكو علامات ترك حالياً 👌'),
+        h('div', { class: 'grid g2' },
+          section('chat', 'ينتظرون رد المدرب', m.coachLate, (x) => person(x), 'المدرب راد على الكل'),
+          section('list', 'ما استلموا برامجهم', m.noProgram, (x) => person(x), 'الكل عنده برنامج'),
+          section('update', 'اشتراكات تحتاج تدخل', m.subAttention, (x) => person(x, h('span', { class: 'tag ' + ({ expiring: 'warn', paused: 'info', expired: 'bad' }[x.kind]) }, { expiring: 'يخلص', paused: 'مجمّد', expired: 'منتهي' }[x.kind])), 'ماكو شي'),
+          section('chat', 'الدعم بدون رد (أكثر من ساعتين)', m.supportLate, (x) => h('div', { class: 'li click', onclick: () => go('support', x.id) }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, x.label))), 'الدعم ماشي تمام')),
+        h('div', { class: 'card' }, h('h3', null, 'قوائم الانتظار'), h('div', { class: 'list' },
+          [['appeals', 'طعون بانتظار القرار', m.queues.appeals], ['badges', 'طلبات توثيق', m.queues.badgeRequests], ['forum', 'بلاغات المجتمع', m.queues.reports]].map(([k, l, q]) => h('div', { class: 'li click', onclick: () => go(k) }, h('div', { class: 'grow' }, h('div', { class: 't' }, l), q.oldest ? h('div', { class: 's' }, 'الأقدم ' + ago(q.oldest)) : null), h('span', { class: 'tag ' + (q.n ? 'warn' : 'ok') }, String(q.n)))))));
+    }
+    load();
+    every(60000, load);
   }
 
   // ---------- الإعلانات ----------

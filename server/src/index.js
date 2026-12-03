@@ -935,18 +935,24 @@ coach.get('/members/:id', async (c) => {
   return m ? c.json(await memberDetail(c, m.id)) : err(c, 404, 'not_found', 'المشترك غير موجود');
 });
 
+// تعديل بيانات المشترك (المدرب واللوحة). يرجّع التغييرات بالقيمة القديمة والجديدة للسجل
+const MEMBER_LABELS = { name: 'الاسم', instagram: 'الإنستغرام', phone: 'رقم الهاتف', city: 'المدينة', age: 'العمر', goal: 'الهدف', note: 'الملاحظات', start_weight: 'وزن البداية', height: 'الطول', tags: 'التصنيف' };
+async function editMember(env, m, b, by = '') {
+  const f = memberInput(b);
+  if (f.name === '') delete f.name;
+  const keys = Object.keys(f).filter((k) => String(m[k] ?? '') !== String(f[k] ?? ''));
+  const changes = {};
+  for (const k of keys) changes[k] = [m[k] ?? null, f[k] ?? null];
+  if (keys.length) {
+    await env.DB.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => f[k]), m.id).run();
+    await logEvent(env, m.id, 'edited', `${by}تعديل: ${keys.map((k) => MEMBER_LABELS[k] || k).join('، ')}`);
+  }
+  return changes;
+}
 coach.patch('/members/:id', async (c) => {
   const m = await memberOr404(c);
   if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
-  const f = memberInput(await c.req.json().catch(() => ({})));
-  if (f.name === '') delete f.name;
-  const keys = Object.keys(f);
-  if (keys.length) {
-    await c.env.DB.prepare(`UPDATE users SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...keys.map((k) => f[k]), m.id).run();
-    const LABELS = { name: 'الاسم', instagram: 'الإنستغرام', phone: 'رقم الهاتف', city: 'المدينة', age: 'العمر', goal: 'الهدف', note: 'الملاحظات', start_weight: 'وزن البداية', height: 'الطول', tags: 'التصنيف' };
-    const changed = keys.filter((k) => String(m[k] ?? '') !== String(f[k] ?? '')).map((k) => LABELS[k] || k);
-    if (changed.length) c.executionCtx.waitUntil(logEvent(c.env, m.id, 'edited', `تعديل: ${changed.join('، ')}`));
-  }
+  await editMember(c.env, m, await c.req.json().catch(() => ({})));
   return c.json(await memberDetail(c, m.id));
 });
 
@@ -958,43 +964,55 @@ coach.delete('/members/:id', async (c) => {
 });
 
 // كود دخول جديد (للمشترك الجديد، أو اللي غيّر موبايله)
+async function reInvite(env, id, by = '') {
+  await env.DB.prepare('UPDATE invites SET expires_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), id).run();
+  await logEvent(env, id, 'invite', `${by}كود دخول جديد`);
+  return newInvite(env, id);
+}
 coach.post('/members/:id/invite', async (c) => {
   const m = await memberOr404(c);
   if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
-  await c.env.DB.prepare('UPDATE invites SET expires_at = ? WHERE user_id = ? AND used_at IS NULL').bind(now(), m.id).run();
-  await logEvent(c.env, m.id, 'invite', 'كود دخول جديد');
-  return c.json(await newInvite(c.env, m.id), 201);
+  return c.json(await reInvite(c.env, m.id), 201);
 });
 
-// تجديد أو تمديد الاشتراك
-coach.post('/members/:id/subscription', async (c) => {
-  const m = await memberOr404(c);
-  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
-  const b = await c.req.json().catch(() => ({}));
-  const cur = await latestSub(c.env, m.id);
+// تجديد أو تمديد الاشتراك (المدرب واللوحة). يرجّع خطأ [status, code, message] أو null
+async function subscriptionAction(env, memberId, b, by = '') {
+  const cur = await latestSub(env, memberId);
   const st = subStatus(cur).state;
   if (b.action === 'pause') {
-    if (st !== 'active') return err(c, 409, 'bad_state', 'الاشتراك غير فعّال');
-    await c.env.DB.prepare('UPDATE subscriptions SET paused_at = ? WHERE id = ?').bind(now(), cur.id).run();
-    await logEvent(c.env, m.id, 'subscription', 'إيقاف مؤقت للاشتراك');
+    if (st !== 'active') return [409, 'bad_state', 'الاشتراك غير فعّال'];
+    await env.DB.prepare('UPDATE subscriptions SET paused_at = ? WHERE id = ?').bind(now(), cur.id).run();
+    await logEvent(env, memberId, 'subscription', `${by}إيقاف مؤقت للاشتراك`);
   } else if (b.action === 'resume') {
-    if (st !== 'paused') return err(c, 409, 'bad_state', 'الاشتراك غير موقوف');
+    if (st !== 'paused') return [409, 'bad_state', 'الاشتراك غير موقوف'];
     const extra = now() - cur.paused_at;
-    await c.env.DB.prepare('UPDATE subscriptions SET paused_at = NULL, ends_at = ends_at + ? WHERE id = ?').bind(extra, cur.id).run();
-    await logEvent(c.env, m.id, 'subscription', `استئناف الاشتراك (+${Math.round(extra / DAY)} يوم)`);
+    await env.DB.prepare('UPDATE subscriptions SET paused_at = NULL, ends_at = ends_at + ? WHERE id = ?').bind(extra, cur.id).run();
+    await logEvent(env, memberId, 'subscription', `${by}استئناف الاشتراك (+${Math.round(extra / DAY)} يوم)`);
   } else if (b.action === 'extend') {
     const days = Math.round(Number(b.days));
-    if (!(days >= 1 && days <= 400) || !cur) return err(c, 400, 'bad_days', 'عدد الأيام غير صحيح');
-    await c.env.DB.prepare('UPDATE subscriptions SET ends_at = ends_at + ? WHERE id = ?').bind(days * DAY, cur.id).run();
-    await logEvent(c.env, m.id, 'subscription', `تمديد ${days} يوم`);
+    if (!(days >= 1 && days <= 400) || !cur) return [400, 'bad_days', 'عدد الأيام غير صحيح'];
+    await env.DB.prepare('UPDATE subscriptions SET ends_at = ends_at + ? WHERE id = ?').bind(days * DAY, cur.id).run();
+    await logEvent(env, memberId, 'subscription', `${by}تمديد ${days} يوم`);
+  } else if (b.action === 'end') {
+    // إنهاء الاشتراك الحالي الآن (يبقى بالسجل والأرشيف)
+    if (!cur || (st !== 'active' && st !== 'paused')) return [409, 'bad_state', 'ماكو اشتراك فعّال'];
+    await env.DB.prepare('UPDATE subscriptions SET ends_at = ?, paused_at = NULL WHERE id = ?').bind(now(), cur.id).run();
+    await logEvent(env, memberId, 'subscription', `${by}إنهاء الاشتراك`);
   } else {
     // تجديد: يبدأ بعد نهاية الاشتراك الحالي إذا بعده فعّال
     const from = cur && st === 'active' ? cur.ends_at : now();
     const range = subRange(b, from);
-    if (!range) return err(c, 400, 'plan_required', 'اختر الباقة');
-    await c.env.DB.prepare('INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId(), m.id, range.plan, range.starts, range.ends, now()).run();
-    await logEvent(c.env, m.id, 'subscription', `تجديد بباقة ${PLANS[range.plan].label}`);
+    if (!range) return [400, 'plan_required', 'اختر الباقة'];
+    await env.DB.prepare('INSERT INTO subscriptions (id, user_id, plan, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(newId(), memberId, range.plan, range.starts, range.ends, now()).run();
+    await logEvent(env, memberId, 'subscription', `${by}تجديد بباقة ${PLANS[range.plan].label}`);
   }
+  return null;
+}
+coach.post('/members/:id/subscription', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const e = await subscriptionAction(c.env, m.id, await c.req.json().catch(() => ({})));
+  if (e) return err(c, ...e);
   const detail = await memberDetail(c, m.id);
   c.executionCtx.waitUntil(hubPush(c.env, m.id, { type: 'subscription', subscription: detail.subscription }));
   return c.json(detail);
@@ -1287,7 +1305,7 @@ registerFeatures(app, coach, { auth, err, origin, msgOut, createMessage, memberO
 
 app.route('/coach', coach);
 registerPlatform(app, { auth, err, origin, optionalUser, publicUser });
-registerAdmin(app, { publicUser, origin });
+registerAdmin(app, { publicUser, origin, members: { addMember, editMember, subscriptionAction, reInvite, deleteMember, latestSub } });
 registerForum(app, { auth, err, origin });
 
 app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));

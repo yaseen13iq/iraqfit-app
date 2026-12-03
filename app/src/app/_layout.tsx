@@ -82,6 +82,8 @@ function Gate() {
         else router.push('/forum/notifs');
       }
       else if (data.type === 'appeal') refresh();
+      // إشعار من لوحة التحكم: يفتح الصفحة اللي اختارها المالك (مسار داخلي فقط)
+      else if (data.type === 'admin' && typeof data.route === 'string' && /^\/[a-z0-9/_-]*$/i.test(data.route)) router.push(data.route as any);
       else if (me.role === 'member' && data.type === 'schedule') router.push('/member/schedule');
       else if (me.role === 'member' && data.type === 'progress') router.push('/progress');
       else if (me.role === 'coach' && (data.type === 'appointment' || data.type === 'followup' || data.type === 'expiring')) router.push('/coach/followup');

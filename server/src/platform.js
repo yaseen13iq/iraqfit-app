@@ -30,7 +30,8 @@ export async function globalFeatures(env) {
     const s = saved[f.key] || {};
     const hidden = s.hidden === undefined ? !!f.defaultHidden : !!s.hidden;
     const expired = s.until && s.until < now();
-    out[f.key] = { hidden: hidden && !expired, until: s.until || null, reason: s.reason || '', label: f.label, scope: f.scope };
+    // early: حسابات مختارة تشوف الميزة حتى لو مخفية عن الكل (وصول مبكر للتجربة)
+    out[f.key] = { hidden: hidden && !expired, until: s.until || null, reason: s.reason || '', label: f.label, scope: f.scope, early: Array.isArray(s.early) ? s.early : [] };
   }
   return out;
 }
@@ -42,7 +43,8 @@ export async function featuresFor(env, user) {
   for (const f of FEATURES) {
     const gf = g[f.key];
     const applies = f.scope === 'all' || (user && user.role === 'member') || !user;
-    out[f.key] = gf.hidden && applies ? { on: false, hidden: true } : { on: true };
+    if (gf.hidden && user && user.id && gf.early.includes(user.id)) out[f.key] = { on: true, early: true };
+    else out[f.key] = gf.hidden && applies ? { on: false, hidden: true } : { on: true };
   }
   if (user && user.id) {
     const { results } = await env.DB.prepare('SELECT feature, until, reason FROM feature_blocks WHERE user_id = ? AND (until IS NULL OR until > ?)').bind(user.id, now()).all();

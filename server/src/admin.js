@@ -6,6 +6,8 @@ import {
   signMedia, subStatus, pickSub, b64url, baghdadDay, dayStart
 } from './lib.js';
 import { hubPush, sendPush } from './notify.js';
+import { computeMonitor } from './monitor.js';
+import { AUDIENCES, audienceUsers, pushInput, createPush, pushOut } from './pushes.js';
 import { madarConfig, saveMadarConfig, madarUsage, suggestReply, summarize, CATEGORIES } from './madar.js';
 import { ensureFounder, deletePost, deleteStory, deleteReel, purgeForumAccount, USERNAME_RE, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
@@ -22,12 +24,14 @@ const COOKIE = 'iqf_admin';
 export const PERMS = [
   ['overview', 'الرئيسية والإحصائيات'],
   ['users', 'عرض المستخدمين'],
-  ['users_edit', 'الحظر وإخفاء الميزات عن شخص'],
+  ['users_edit', 'تعديل المشتركين واشتراكاتهم والحظر وإخفاء الميزات عن شخص'],
   ['features', 'إخفاء الميزات عن الكل'],
   ['support', 'الدعم المباشر'],
   ['badges', 'الشارات والتوثيق'],
   ['appeals', 'الطعون'],
-  ['update', 'شاشة التحديث'],
+  ['update', 'شاشة التحديث والإعلانات'],
+  ['notify', 'إرسال الإشعارات'],
+  ['monitor', 'شاشة المراقبة والإنذارات'],
   ['forum', 'إدارة المنتدى وومضات والبلاغات'],
   ['storage', 'عرض التخزين'],
   ['storage_delete', 'حذف الملفات'],
@@ -68,7 +72,7 @@ function staffOut(s) {
 function safeJson(v, d) { try { return JSON.parse(v || ''); } catch { return d; } }
 
 export function registerAdmin(app, h) {
-  const { publicUser, origin } = h;
+  const { publicUser, origin, members: M } = h;
   const admin = new Hono();
   const err = (c, status, code, message) => c.json({ error: code, message }, status);
 
@@ -273,6 +277,108 @@ export function registerAdmin(app, h) {
     });
   });
 
+  // ---------- شاشة المراقبة والإنذارات المبكرة ----------
+  admin.get('/monitor', need('monitor'), async (c) => c.json(await computeMonitor(c.env)));
+  // فتح حالة متابعة لمشترك بخطر الترك: تذكير للمدرب + علامة «تحت المتابعة» أسبوعين
+  admin.post('/monitor/followup', need('monitor'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const u = await userRow(c.env, clip(b.memberId, 40));
+    if (!u || u.role !== 'member') return err(c, 404, 'not_found', 'المشترك غير موجود');
+    const note = clip(b.note, 300) || 'متابعة: مؤشرات إنه راح يترك (من شاشة المراقبة)';
+    const t = now();
+    await c.env.DB.prepare('INSERT INTO reminders (id, member_id, at, text, created_at) VALUES (?, ?, ?, ?, ?)').bind(newId(), u.id, t, note, t).run();
+    const fu = (await getSetting(c.env, 'followups', {})) || {};
+    fu[u.id] = { at: t, by: c.get('staff').name, note };
+    for (const k of Object.keys(fu)) if (fu[k].at < t - 60 * DAY) delete fu[k];
+    await setSetting(c.env, 'followups', fu);
+    await log(c, 'followup', u.id, note);
+    return c.json({ ok: true, followup: fu[u.id] });
+  });
+
+  // ---------- الإشعارات اليدوية ----------
+  admin.get('/pushes', need('notify'), async (c) => {
+    const { results } = await c.env.DB.prepare('SELECT * FROM admin_pushes ORDER BY created_at DESC LIMIT 100').all();
+    const ids = [...new Set(results.map((r) => r.user_id).filter(Boolean))];
+    const names = new Map();
+    if (ids.length) for (const u of (await c.env.DB.prepare(`SELECT id, name FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results) names.set(u.id, u.name);
+    return c.json({ items: results.map((r) => pushOut(r, names)), audiences: AUDIENCES });
+  });
+  admin.post('/pushes/preview', need('notify'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (!AUDIENCES[b.audience]) return err(c, 400, 'bad_audience', 'اختار لمن يوصل الإشعار');
+    return c.json({ recipients: (await audienceUsers(c.env, b.audience, clip(b.userId, 40))).length });
+  });
+  admin.post('/pushes', need('notify'), async (c) => {
+    const f = pushInput(await c.req.json().catch(() => ({})));
+    if (f.error) return err(c, 400, 'bad_input', f.error);
+    if (!(await rateLimit(c.env, 'admin-push:' + c.get('staff').id, 30, 3600000))) return err(c, 429, 'rate_limited', 'إشعارات كثيرة، انتظر شوية');
+    const row = await createPush(c.env, f, c.get('staff').id);
+    await log(c, f.sendAt ? 'push_schedule' : 'push_send', f.userId, { title: f.title, audience: f.audience, sendAt: f.sendAt || null, recipients: row.recipients });
+    return c.json(pushOut(row), 201);
+  });
+  admin.delete('/pushes/:id', need('notify'), async (c) => {
+    const r = await c.env.DB.prepare(`UPDATE admin_pushes SET status = 'cancelled' WHERE id = ? AND status = 'scheduled'`).bind(c.req.param('id')).run();
+    if (!r.meta.changes) return err(c, 409, 'not_scheduled', 'الإشعار انرسل أو انلغى');
+    await log(c, 'push_cancel', null, c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  // ---------- إدارة المشتركين من اللوحة (نفس منطق المدرب، وكل عملية تنسجل بالقيمة القديمة والجديدة) ----------
+  const BY = (c) => `من اللوحة (${c.get('staff').name}): `;
+  async function memberOr404(c) {
+    const u = await userRow(c.env, c.req.param('id'));
+    return u && u.role === 'member' && !u.deleted_at ? u : null;
+  }
+  admin.post('/members', need('users_edit'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const r = await M.addMember(c.env, b);
+    if (r.error) return err(c, ...r.error);
+    await log(c, 'member_create', r.id, { name: clip(b.name, 60), plan: b.plan });
+    return c.json({ id: r.id, invite: r.invite }, 201);
+  });
+  admin.patch('/users/:id', need('users_edit'), async (c) => {
+    const u = await memberOr404(c);
+    if (!u) return err(c, 404, 'not_found', 'المشترك غير موجود');
+    const b = await c.req.json().catch(() => ({}));
+    const changes = await M.editMember(c.env, u, b, BY(c));
+    if (b.removeAvatar && u.avatar_key) {
+      await c.env.DB.prepare('UPDATE users SET avatar_key = NULL WHERE id = ?').bind(u.id).run();
+      changes.avatar = ['صورة', null];
+    }
+    if (Object.keys(changes).length) {
+      await log(c, 'member_edit', u.id, changes);
+      await hubPush(c.env, u.id, { type: 'profile' });
+    }
+    return c.json({ ok: true, changes });
+  });
+  admin.post('/users/:id/subscription', need('users_edit'), async (c) => {
+    const u = await memberOr404(c);
+    if (!u) return err(c, 404, 'not_found', 'المشترك غير موجود');
+    const b = await c.req.json().catch(() => ({}));
+    const before = await M.latestSub(c.env, u.id);
+    const e = await M.subscriptionAction(c.env, u.id, b, BY(c));
+    if (e) return err(c, ...e);
+    const after = await M.latestSub(c.env, u.id);
+    await log(c, 'subscription', u.id, { action: b.action || 'renew', days: b.days, plan: b.plan, endsAt: [before ? before.ends_at : null, after ? after.ends_at : null] });
+    await hubPush(c.env, u.id, { type: 'subscription' });
+    return c.json({ ok: true });
+  });
+  admin.post('/users/:id/invite', need('users_edit'), async (c) => {
+    const u = await memberOr404(c);
+    if (!u) return err(c, 404, 'not_found', 'المشترك غير موجود');
+    const inv = await M.reInvite(c.env, u.id, BY(c));
+    await log(c, 'invite', u.id, '');
+    return c.json(inv, 201);
+  });
+  // حذف حساب المشترك نهائياً من التطبيق كله (المالك فقط)
+  admin.delete('/users/:id', need('owner'), async (c) => {
+    const u = await memberOr404(c);
+    if (!u) return err(c, 404, 'not_found', 'المشترك غير موجود (حساب المدرب ما ينحذف من هنا)');
+    await M.deleteMember(c.env, u.id);
+    await log(c, 'member_delete', u.id, { name: u.name });
+    return c.json({ ok: true });
+  });
+
   admin.post('/users/:id/ban', need('users_edit'), async (c) => {
     const u = await userRow(c.env, c.req.param('id'));
     if (!u) return err(c, 404, 'not_found', 'المستخدم غير موجود');
@@ -321,18 +427,57 @@ export function registerAdmin(app, h) {
   });
 
   // ---------- الميزات للكل ----------
-  admin.get('/features', need('features'), async (c) => c.json({ items: await globalFeatures(c.env) }));
+  // أسماء حسابات الوصول المبكر حتى تبين باللوحة
+  async function featuresWithNames(env) {
+    const items = await globalFeatures(env);
+    const ids = [...new Set(Object.values(items).flatMap((f) => f.early || []))];
+    const names = new Map();
+    if (ids.length) {
+      const { results } = await env.DB.prepare(`SELECT id, name, role FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+      for (const u of results) names.set(u.id, u);
+    }
+    for (const f of Object.values(items)) f.earlyUsers = (f.early || []).map((id) => ({ id, name: names.get(id) ? names.get(id).name : 'حساب محذوف', role: names.get(id) ? names.get(id).role : null }));
+    return items;
+  }
+  admin.get('/features', need('features'), async (c) => c.json({ items: await featuresWithNames(c.env) }));
+  // وصول مبكر: حساب يشوف الميزة وهي مخفية عن الكل
+  admin.post('/features/:key/early', need('features'), async (c) => {
+    const key = c.req.param('key');
+    if (!FEATURE_KEYS.includes(key)) return err(c, 400, 'bad_feature', 'الميزة غير معروفة');
+    const b = await c.req.json().catch(() => ({}));
+    const u = await userRow(c.env, clip(b.userId, 40));
+    if (!u) return err(c, 404, 'not_found', 'المستخدم غير موجود');
+    const saved = (await getSetting(c.env, 'features', {})) || {};
+    const cur = saved[key] || {};
+    const early = Array.isArray(cur.early) ? cur.early : [];
+    if (!early.includes(u.id)) early.push(u.id);
+    if (early.length > 50) return err(c, 400, 'too_many', 'الحد 50 حساب للوصول المبكر');
+    saved[key] = { ...cur, early };
+    await setSetting(c.env, 'features', saved);
+    await hubPush(c.env, u.id, { type: 'features' });
+    await log(c, 'early_access', u.id, { feature: key, on: true });
+    return c.json({ items: await featuresWithNames(c.env) });
+  });
+  admin.delete('/features/:key/early/:uid', need('features'), async (c) => {
+    const key = c.req.param('key'), uid = c.req.param('uid');
+    const saved = (await getSetting(c.env, 'features', {})) || {};
+    if (saved[key] && Array.isArray(saved[key].early)) saved[key].early = saved[key].early.filter((x) => x !== uid);
+    await setSetting(c.env, 'features', saved);
+    await hubPush(c.env, uid, { type: 'features' });
+    await log(c, 'early_access', uid, { feature: key, on: false });
+    return c.json({ items: await featuresWithNames(c.env) });
+  });
   admin.put('/features', need('features'), async (c) => {
     const b = await c.req.json().catch(() => ({}));
     const saved = (await getSetting(c.env, 'features', {})) || {};
     for (const k of FEATURE_KEYS) {
       if (!b[k]) continue;
       const days = Number(b[k].days) > 0 ? Math.min(Number(b[k].days), 3650) : null;
-      saved[k] = { hidden: !!b[k].hidden, reason: clip(b[k].reason, 300), until: b[k].hidden && days ? now() + days * DAY : null };
+      saved[k] = { ...(saved[k] || {}), hidden: !!b[k].hidden, reason: clip(b[k].reason, 300), until: b[k].hidden && days ? now() + days * DAY : null };
     }
     await setSetting(c.env, 'features', saved);
     await log(c, 'features', null, Object.keys(b).join(','));
-    return c.json({ items: await globalFeatures(c.env) });
+    return c.json({ items: await featuresWithNames(c.env) });
   });
 
   // ---------- الطعون ----------

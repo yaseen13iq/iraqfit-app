@@ -1,6 +1,7 @@
 // المهام المجدولة: الرسائل الجماعية، والتذكيرات، وملخص الاشتراكات المنتهية للمدرب
 import { COACH_ID, DAY, now, newId, subStatus, pickSub, parseTags, preview, nextWeekly, baghdadParts } from './lib.js';
 import { hubPush, sendPush, previewKey } from './notify.js';
+import { runDuePushes } from './pushes.js';
 
 export async function audienceIds(env, a) {
   const t = now();
@@ -66,6 +67,7 @@ async function sendReminders(env, b) {
 
 export async function runCron(env, origin = '') {
   const t = now();
+  await runDuePushes(env).catch(() => {});
   const due = (await env.DB.prepare('SELECT * FROM broadcasts WHERE active = 1 AND next_at IS NOT NULL AND next_at <= ? LIMIT 10').bind(t).all()).results;
   for (const b of due) await sendBroadcast(env, origin, b);
   const remind = (await env.DB.prepare(

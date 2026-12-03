@@ -50,7 +50,10 @@ function hash(s) {
 const AFTER_COLUMNS = [
   'CREATE INDEX IF NOT EXISTS idx_messages_client ON messages(member_id, client_id)',
   // تصويت الاستطلاعات بالمجتمع: صوت واحد لكل شخص
-  'CREATE TABLE IF NOT EXISTS poll_votes (post_id TEXT NOT NULL, user_id TEXT NOT NULL, option INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))'
+  'CREATE TABLE IF NOT EXISTS poll_votes (post_id TEXT NOT NULL, user_id TEXT NOT NULL, option INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))',
+  // إشعارات يدوية من اللوحة (فورية أو مجدولة)
+  "CREATE TABLE IF NOT EXISTS admin_pushes (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, audience TEXT NOT NULL, user_id TEXT, route TEXT, send_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'scheduled', sent_at INTEGER, sent_count INTEGER, recipients INTEGER, created_by TEXT, created_at INTEGER NOT NULL)",
+  'CREATE INDEX IF NOT EXISTS idx_admin_pushes_due ON admin_pushes(status, send_at)'
 ];
 const VERSION = hash(schemaSql + JSON.stringify(COLUMNS) + JSON.stringify(AFTER_COLUMNS));
 let ready = null;
