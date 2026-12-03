@@ -551,6 +551,18 @@
           } }, 'حذف نهائي'))));
       }
 
+      // الأجهزة الداخلة للحساب
+      if (can('users_edit') && u.sessions) {
+        const endS = async (sid, all) => {
+          if (!(await confirmBox({ title: all ? 'إنهاء كل الأجهزة؟' : 'إنهاء جلسة هذا الجهاز؟', text: u.role === 'member' ? 'يطلع من حسابه ويحتاج كود دخول جديد.' : 'يطلع من حسابه.', ok: 'إنهاء', danger: true }))) return;
+          try { await api(`/users/${u.id}/sessions${sid ? '/' + sid : ''}`, { method: 'DELETE' }); toast('انتهت الجلسة'); load(); } catch (e) { fail(e); }
+        };
+        sections.push(h('div', { class: 'card' }, h('h3', null, ic('lock'), `الأجهزة (${u.sessions.length})`),
+          u.sessions.length ? h('div', { class: 'list' }, u.sessions.map((x) => h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 't' }, x.device || PLAT[x.platform] || 'جهاز'), h('div', { class: 's' }, [PLAT[x.platform] || null, x.appVersion ? 'v' + x.appVersion : null, country(x.country), 'آخر استخدام ' + ago(x.lastUsedAt)].filter(Boolean).join(' · '))),
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: () => endS(x.id) }, 'إنهاء')))) : h('p', { class: 'muted small' }, 'ماكو أجهزة داخلة'),
+          u.sessions.length > 1 ? h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn soft-danger sm', type: 'button', onclick: () => endS(null, true) }, 'إنهاء كل الأجهزة')) : null));
+      }
+
       // الشارات
       if (can('badges')) {
         const allowed = (S.meta.badges || []).filter((b) => S.staff.badgeTypes.includes(b.type)).sort((a, b) => (a.type === 'founder') - (b.type === 'founder'));

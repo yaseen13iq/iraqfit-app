@@ -1556,5 +1556,22 @@
 "تمارينك بالفيديو والشرح، ترسلها للمشتركين": "Your exercises with video and how-to, ready to send to members",
 "إعدادات العمل": "Work settings",
 "مدار · المساعد الذكي": "Madar · Smart assistant",
-"التحدّث مع فريق الدعم": "Talk to the support team"
+"التحدّث مع فريق الدعم": "Talk to the support team",
+"الأجهزة": "Devices",
+"الأجهزة الداخلة لحسابك وإنهاء أي جلسة": "Devices signed in to your account, end any session",
+"إنهاء الجلسة؟": "End this session?",
+"هذا الجهاز راح يطلع من حسابك، ويحتاج كود دخول جديد من المدرب.": "This device will be signed out and will need a new login code from the coach.",
+"تعذّر الإنهاء": "Could not end the session",
+"إنهاء كل الأجهزة الثانية؟": "Sign out all other devices?",
+"كل الأجهزة غير هذا راح تطلع من حسابك.": "Every device except this one will be signed out.",
+"إنهاء الكل": "End all",
+"جهاز": "Device",
+"هذا الجهاز": "This device",
+"آخر استخدام {0}": "Last used {0}",
+"الحالي": "Current",
+"إنهاء الجلسة": "End session",
+"الأجهزة الداخلة لحسابك هسه. إذا شفت جهاز ما تعرفه، أنهِ جلسته.": "Devices signed in to your account right now. If you see one you don't recognise, end its session.",
+"أجهزة ثانية": "Other devices",
+"إنهاء كل الأجهزة الثانية": "Sign out all other devices",
+"ماكو أجهزة ثانية داخلة لحسابك": "No other devices are signed in"
 }

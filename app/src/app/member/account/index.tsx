@@ -93,6 +93,7 @@ export default function Account() {
         <SettingsRow icon="language" color="#0EA5E9" label={tr('اللغة')} value={LANGS.find((l) => l.code === getLang())?.native} onPress={() => router.push('/language')} />
         <SettingsRow icon="color-palette" color="#8B5CF6" label={tr('المظهر')} onPress={() => router.push('/appearance')} />
         <SettingsRow icon="lock-closed" color="#0EA5E9" label={tr('الخصوصية والمحادثة')} onPress={() => router.push('/privacy')} />
+        <SettingsRow icon="phone-portrait" color="#64748B" label={tr('الأجهزة')} onPress={() => router.push('/devices')} />
         <SettingsRow icon="pie-chart" color="#10B981" label={tr('التخزين والبيانات')} onPress={() => router.push('/storage')} />
         <SettingsRow icon="notifications" color="#FF3B30" label={tr('الإشعارات')} value={tr('إعدادات الجهاز')} onPress={() => Linking.openSettings().catch(() => {})} />
         <SettingsRow icon="shield-checkmark" color="#2563EB" label={tr('سياسة الخصوصية')} onPress={() => WebBrowser.openBrowserAsync(SITE + '/privacy')} />

@@ -58,6 +58,7 @@ export default function More() {
         <Tool icon="call" color="#1F9D55" bg="#1F9D5522" title={tr('سجل المكالمات')} sub={tr('كل المكالمات ومدتها والفائتة')} onPress={() => router.push('/calls')} />
         <Tool icon="stats-chart" color="#2563EB" bg="#2563EB22" title={tr('الإحصائيات')} sub={tr('المشتركون، التجديد، سرعة ردّك')} onPress={() => router.push('/c/stats')} />
         <Tool icon="person-circle" color="#0EA5E9" bg="#0EA5E922" title={tr('ملفي التعريفي')} sub={tr('اللقب والنبذة التي يراها المشترك')} onPress={() => router.push('/c/profile')} />
+        <Tool icon="phone-portrait" color="#64748B" bg="#64748B22" title={tr('الأجهزة')} sub={tr('الأجهزة الداخلة لحسابك وإنهاء أي جلسة')} onPress={() => router.push('/devices')} />
         <Tool icon="settings" color={colors.text2} bg={colors.bubble} title={tr('إعدادات العمل')} sub={tr('ساعات العمل، بعد انتهاء الاشتراك')} onPress={() => router.push('/c/settings')} />
       </View>
     </ScrollView>

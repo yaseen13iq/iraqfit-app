@@ -12,7 +12,7 @@ import { ensureSchema } from './schema.js';
 import { registerChatPlus } from './chatplus.js';
 import { hubPush, isOnline, sendPush, notifyMessage, markDelivered, markRead } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
-import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf } from './platform.js';
+import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf, clientInfo } from './platform.js';
 import { registerAdmin, runBadgeExpiry } from './admin.js';
 import { registerForum, runForumCleanup } from './forum.js';
 export { UserHub } from './hub.js';
@@ -50,17 +50,18 @@ app.get('/health', async (c) => {
 });
 
 // ---------- الجلسات ----------
-async function createSession(env, userId, device) {
+async function createSession(env, userId, device, c) {
   const token = newToken();
   const t = now();
-  await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, device, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(await sha256(token), userId, clip(device, 80) || null, t, t + SESSION_DAYS * DAY).run();
+  const ci = c ? clientInfo(c) : {};
+  await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, device, created_at, expires_at, last_used_at, platform, app_version, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(await sha256(token), userId, clip(device, 80) || null, t, t + SESSION_DAYS * DAY, t, ci.platform || null, ci.version || null, ci.country || null).run();
   return token;
 }
 async function userFromToken(env, token) {
   if (!token || token.length < 20) return null;
   const row = await env.DB.prepare(
-    `SELECT u.*, s.expires_at AS session_expires FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.*, s.expires_at AS session_expires, s.token_hash AS session_hash, s.last_used_at AS session_used FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ? AND u.deleted_at IS NULL`
   ).bind(await sha256(token), now()).first();
   return row || null;
@@ -80,6 +81,14 @@ const auth = (role) => async (c, next) => {
   const ban = activeBan(user);
   if (ban && ban.scope === 'app' && !BAN_ALLOWED.some((r) => r.test(c.req.path))) return c.json({ error: 'banned', message: 'حسابك محظور', ban }, 403);
   await touchClient(c, user);
+  // آخر استخدام لكل جهاز (مرة كل 10 دقايق بالكثير حتى ما نكثّر الكتابة)
+  if (!user.session_used || now() - user.session_used > 600000) {
+    const ci = clientInfo(c);
+    const p = c.env.DB.prepare('UPDATE sessions SET last_used_at = ?, platform = COALESCE(?, platform), app_version = COALESCE(?, app_version), country = COALESCE(?, country) WHERE token_hash = ?')
+      .bind(now(), ci.platform, ci.version, ci.country, user.session_hash).run().catch(() => {});
+    try { c.executionCtx.waitUntil(p); } catch { await p; }
+  }
+  c.set('sessionHash', user.session_hash);
   if (user.role === 'member') {
     const m = c.req.method;
     let feature = (FEATURE_ROUTES.find(([mm, re]) => mm === m && re.test(c.req.path)) || [])[2];
@@ -110,7 +119,7 @@ app.post('/auth/coach', async (c) => {
   const b = await c.req.json().catch(() => ({}));
   if (!safeEqual(b.password || '', c.env.COACH_PASSWORD)) return err(c, 401, 'wrong_password', 'كلمة المرور غير صحيحة');
   await c.env.DB.prepare(`INSERT OR IGNORE INTO users (id, role, name, created_at) VALUES (?, 'coach', ?, ?)`).bind(COACH_ID, clip(c.env.COACH_NAME, 60) || 'عراق محمد', now()).run();
-  const token = await createSession(c.env, COACH_ID, b.device);
+  const token = await createSession(c.env, COACH_ID, b.device, c);
   return c.json({ token, user: await publicUser(c.env, COACH_ID) });
 });
 
@@ -123,7 +132,7 @@ app.post('/auth/redeem', async (c) => {
   // حساب مراجعة متاجر أبل وقوقل: كود ثابت من السر REVIEW_CODE
   if (c.env.REVIEW_CODE && safeEqual(code, String(c.env.REVIEW_CODE).toUpperCase())) {
     await ensureReviewAccount(c.env);
-    const token = await createSession(c.env, REVIEW_ID, b.device);
+    const token = await createSession(c.env, REVIEW_ID, b.device, c);
     return c.json({ token, user: await publicUser(c.env, REVIEW_ID) });
   }
   const inv = await c.env.DB.prepare(
@@ -134,7 +143,7 @@ app.post('/auth/redeem', async (c) => {
   if (inv.expires_at < now()) return err(c, 410, 'expired_code', 'انتهت صلاحية الكود، اطلب كوداً جديداً من المدرب');
   const r = await c.env.DB.prepare('UPDATE invites SET used_at = ? WHERE code = ? AND used_at IS NULL').bind(now(), code).run();
   if (!r.meta.changes) return err(c, 410, 'used_code', 'هذا الكود مستخدم من قبل');
-  const token = await createSession(c.env, inv.user_id, b.device);
+  const token = await createSession(c.env, inv.user_id, b.device, c);
   return c.json({ token, user: await publicUser(c.env, inv.user_id) });
 });
 
@@ -252,6 +261,24 @@ app.post('/push-token', auth(), async (c) => {
 });
 
 // حذف الحساب نهائياً (المشترك)
+// ---------- الأجهزة والجلسات ----------
+// المعرّف أول 16 حرف من بصمة الجلسة (البصمة نفسها مو الرمز السري)
+async function sessionsOf(env, userId, currentHash) {
+  const { results } = await env.DB.prepare('SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY COALESCE(last_used_at, created_at) DESC LIMIT 30').bind(userId, now()).all();
+  return results.map((s) => ({ id: s.token_hash.slice(0, 16), device: s.device || null, platform: s.platform || null, appVersion: s.app_version || null, country: s.country || null, createdAt: s.created_at, lastUsedAt: s.last_used_at || s.created_at, current: s.token_hash === currentHash }));
+}
+app.get('/me/sessions', auth(), async (c) => c.json({ items: await sessionsOf(c.env, c.get('user').id, c.get('sessionHash')) }));
+app.delete('/me/sessions/:sid', auth(), async (c) => {
+  const sid = c.req.param('sid');
+  if (c.get('sessionHash').slice(0, 16) === sid) return err(c, 400, 'current', 'هذا جهازك الحالي، استخدم تسجيل الخروج');
+  await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND substr(token_hash, 1, 16) = ?').bind(c.get('user').id, sid).run();
+  return c.json({ items: await sessionsOf(c.env, c.get('user').id, c.get('sessionHash')) });
+});
+app.delete('/me/sessions', auth(), async (c) => {
+  await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').bind(c.get('user').id, c.get('sessionHash')).run();
+  return c.json({ items: await sessionsOf(c.env, c.get('user').id, c.get('sessionHash')) });
+});
+
 app.delete('/me', auth('member'), async (c) => {
   const id = c.get('user').id;
   await deleteMember(c.env, id);
@@ -1305,7 +1332,7 @@ registerFeatures(app, coach, { auth, err, origin, msgOut, createMessage, memberO
 
 app.route('/coach', coach);
 registerPlatform(app, { auth, err, origin, optionalUser, publicUser });
-registerAdmin(app, { publicUser, origin, members: { addMember, editMember, subscriptionAction, reInvite, deleteMember, latestSub } });
+registerAdmin(app, { publicUser, origin, sessionsOf, members: { addMember, editMember, subscriptionAction, reInvite, deleteMember, latestSub } });
 registerForum(app, { auth, err, origin });
 
 app.notFound((c) => err(c, 404, 'not_found', 'غير موجود'));

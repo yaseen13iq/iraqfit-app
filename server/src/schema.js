@@ -7,6 +7,10 @@ const schemaSql = sql1 + '\n' + sql2 + '\n' + sql3;
 
 // [الجدول، العمود، التعريف]
 export const COLUMNS = [
+  ['sessions', 'last_used_at', 'INTEGER'],
+  ['sessions', 'platform', 'TEXT'],
+  ['sessions', 'app_version', 'TEXT'],
+  ['sessions', 'country', 'TEXT'],
   ['support_threads', 'ai_category', 'TEXT'],
   ['support_threads', 'ai_urgent', 'INTEGER NOT NULL DEFAULT 0'],
   ['support_threads', 'ai_lang', 'TEXT'],

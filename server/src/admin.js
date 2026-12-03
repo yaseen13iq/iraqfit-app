@@ -72,7 +72,7 @@ function staffOut(s) {
 function safeJson(v, d) { try { return JSON.parse(v || ''); } catch { return d; } }
 
 export function registerAdmin(app, h) {
-  const { publicUser, origin, members: M } = h;
+  const { publicUser, origin, members: M, sessionsOf } = h;
   const admin = new Hono();
   const err = (c, status, code, message) => c.json({ error: code, message }, status);
 
@@ -273,8 +273,20 @@ export function registerAdmin(app, h) {
       subscriptions: subs.map((s) => ({ id: s.id, plan: s.plan, startsAt: s.starts_at, endsAt: s.ends_at, pausedAt: s.paused_at })),
       badgesAll: badges.results.map((b) => ({ ...badgeOut(b), grantedBy: b.granted_by, expired: !!(b.expires_at && b.expires_at <= now()) })),
       blocks: blocks.results.map((b) => ({ id: b.id, feature: b.feature, until: b.until, reason: b.reason, createdAt: b.created_at })),
-      appeals: appeals.results, support: threads.results, counts
+      appeals: appeals.results, support: threads.results, counts,
+      sessions: await sessionsOf(c.env, u.id, null)
     });
+  });
+  // إنهاء جلسة جهاز معيّن أو كل الأجهزة (يطلع من حسابه ويحتاج كود جديد)
+  admin.delete('/users/:id/sessions/:sid?', need('users_edit'), async (c) => {
+    const u = await userRow(c.env, c.req.param('id'));
+    if (!u) return err(c, 404, 'not_found', 'المستخدم غير موجود');
+    if (u.role === 'coach' && c.get('staff').kind !== 'owner') return err(c, 403, 'forbidden', 'المالك فقط');
+    const sid = c.req.param('sid');
+    if (sid) await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND substr(token_hash, 1, 16) = ?').bind(u.id, sid).run();
+    else await c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id).run();
+    await log(c, 'end_sessions', u.id, sid ? { session: sid } : 'كل الأجهزة');
+    return c.json({ items: await sessionsOf(c.env, u.id, null) });
   });
 
   // ---------- شاشة المراقبة والإنذارات المبكرة ----------

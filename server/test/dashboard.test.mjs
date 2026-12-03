@@ -111,6 +111,26 @@ ok(r.status === 200 && r.data.followup.by, 'فتح حالة متابعة');
 r = await req('GET', '/coach/reminders', { token: (await req('POST', '/auth/coach', { body: { password: process.env.COACH_PASSWORD || 'coach-test-pass' } })).data.token });
 ok(JSON.stringify(r.data).includes('اتصل بيها'), 'حالة المتابعة توصل للمدرب كتذكير');
 
+console.log('الأجهزة والجلسات');
+r = await req('POST', '/admin/api/users/' + mid + '/invite', { cookie: owner });
+const t2 = (await req('POST', '/auth/redeem', { body: { code: r.data.code, device: 'iPhone 16 Pro Max' }, headers: { 'x-app-platform': 'ios', 'x-app-version': '2.0.0' } })).data.token;
+r = await req('GET', '/me/sessions', { token: t2 });
+ok(r.status === 200 && r.data.items.length >= 2 && r.data.items.filter((x) => x.current).length === 1, 'المشترك يشوف أجهزته والحالي معلّم', r.data);
+const cur = r.data.items.find((x) => x.current), other = r.data.items.find((x) => !x.current);
+ok(cur.platform === 'ios' && cur.device === 'iPhone 16 Pro Max', 'الجهاز ونوعه منسجلين', cur);
+r = await req('DELETE', '/me/sessions/' + cur.id, { token: t2 });
+ok(r.status === 400, 'ما يكدر ينهي جلسته الحالية من هنا');
+r = await req('DELETE', '/me/sessions/' + other.id, { token: t2 });
+ok(r.status === 200 && !r.data.items.some((x) => x.id === other.id), 'إنهاء جهاز ثاني');
+r = await req('GET', '/me', { token: mt });
+ok(r.status === 401, 'الجهاز المنتهي يطلع من الحساب');
+r = await req('GET', `/admin/api/users/${mid}`, { cookie: owner });
+ok(r.data.sessions && r.data.sessions.length === 1, 'اللوحة تشوف أجهزة المشترك', r.data.sessions);
+r = await req('DELETE', `/admin/api/users/${mid}/sessions`, { cookie: owner });
+ok(r.status === 200 && r.data.items.length === 0, 'اللوحة تنهي كل أجهزته');
+r = await req('GET', '/me', { token: t2 });
+ok(r.status === 401, 'بعد إنهاء الكل يطلع من كل الأجهزة');
+
 console.log('الحذف النهائي');
 r = await req('DELETE', `/admin/api/users/${mid}`, { cookie: viewer });
 ok(r.status === 403, 'الحذف للمالك فقط');
@@ -118,8 +138,8 @@ r = await req('DELETE', '/admin/api/users/coach', { cookie: owner });
 ok(r.status === 404, 'حساب المدرب ما ينحذف من هنا');
 r = await req('DELETE', `/admin/api/users/${mid}`, { cookie: owner });
 ok(r.status === 200, 'المالك يحذف المشترك');
-r = await req('GET', '/me', { token: mt });
-ok(r.status === 401, 'جلسة المحذوف تنتهي');
+r = await req('GET', `/admin/api/users/${mid}`, { cookie: owner });
+ok(r.status === 404, 'المحذوف ما يبين باللوحة');
 
 console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
 process.exit(failed ? 1 : 0);
