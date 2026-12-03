@@ -1,0 +1,147 @@
+
+ ⛅️ wrangler 4.169.1
+────────────────────
+Using secrets defined in .dev.vars
+Your Worker has access to the following bindings:
+Binding                                         Resource                  Mode
+env.HUB (UserHub)                               Durable Object            local
+env.DB (iraqfit-app-db)                         D1 Database               local
+env.MEDIA (iraqfit-app-media)                   R2 Bucket                 local
+env.COACH_NAME ("عراق محمد")                    Environment Variable      local
+env.COACH_PASSWORD ("(hidden)")                 Environment Variable      local
+env.REVIEW_CODE ("(hidden)")                    Environment Variable      local
+env.OWNER_PASSWORD ("(hidden)")                 Environment Variable      local
+env.ALLOW_TEST_HEADERS ("(hidden)")             Environment Variable      local
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "فيديو" in object literal[0m [duplicate-object-key]
+
+    src/i18n.js:73:2:
+[37m      73 │   [32m'فيديو'[37m: ['video', 'ڤیدیۆیی', 'ڤیدیۆیی'],
+         ╵   [32m~~~~~~~[0m
+
+  The original key "فيديو" is here:
+
+    src/i18n.js:23:2:
+[37m      23 │   [32m'فيديو'[37m: ['Video', 'ڤیدیۆ', 'ڤیدیۆ'],
+         ╵   [32m~~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "صورة" in object literal[0m [duplicate-object-key]
+
+    src/i18n.js:75:2:
+[37m      75 │   [32m'صورة'[37m: ['Photo', 'وێنە', 'وێنە'],
+         ╵   [32m~~~~~~[0m
+
+  The original key "صورة" is here:
+
+    src/i18n.js:22:2:
+[37m      22 │   [32m'صورة'[37m: ['Photo', 'وێنە', 'وێنە'],
+         ╵   [32m~~~~~~[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mDuplicate key "ملف" in object literal[0m [duplicate-object-key]
+
+    src/i18n.js:77:2:
+[37m      77 │   [32m'ملف'[37m: ['File', 'فایل', 'فایل'],
+         ╵   [32m~~~~~[0m
+
+  The original key "ملف" is here:
+
+    src/i18n.js:24:2:
+[37m      24 │   [32m'ملف'[37m: ['File', 'فایل', 'فایل'],
+         ╵   [32m~~~~~[0m
+
+
+⎔ Starting local server...
+[wrangler:info] ✨ Parsed 1 valid header rule.
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mScheduled Workers are not automatically triggered during local development.[0m
+
+  To manually trigger a scheduled event, run:
+    curl "http://127.0.0.1:8788/cdn-cgi/local/scheduled"
+  For more details, see [4mhttps://developers.cloudflare.com/workers/configuration/cron-triggers/#test-cron-triggers-locally[0m
+
+
+[wrangler:info] Ready on http://0.0.0.0:8788
+[wrangler:info] - http://127.0.0.1:8788
+[wrangler:info] - http://10.1.0.203:8788
+[wrangler:info] GET /app/config 200 OK (98ms)
+[wrangler:info] POST /auth/coach 200 OK (12ms)
+[wrangler:info] POST /coach/members 201 Created (22ms)
+[wrangler:info] POST /coach/members/0mx7xlvd2jgqjraia/messages 201 Created (18ms)
+[wrangler:info] POST /coach/members/0mx7xlvd2jgqjraia/messages 201 Created (10ms)
+[wrangler:info] POST /coach/members/0mx7xlvd2jgqjraia/messages 201 Created (8ms)
+[wrangler:info] POST /coach/members 201 Created (17ms)
+[wrangler:info] GET /app/config 200 OK (35ms)
+[wrangler:info] POST /auth/redeem 200 OK (29ms)
+[wrangler:info] GET /me 200 OK (53ms)
+[wrangler:info] GET /ws 101 Switching Protocols (59ms)
+[wrangler:info] PATCH /me/prefs 200 OK (41ms)
+[wrangler:info] PATCH /me/prefs 200 OK (12ms)
+[wrangler:info] GET /me 200 OK (57ms)
+[wrangler:info] GET /presence 200 OK (44ms)
+[wrangler:info] GET /today 200 OK (27ms)
+[wrangler:info] GET /messages 200 OK (23ms)
+[wrangler:info] GET /forum/me 403 Forbidden (53ms)
+[wrangler:info] GET /me 200 OK (61ms)
+[wrangler:info] GET /forum/config 200 OK (46ms)
+[wrangler:info] POST /messages/read 200 OK (12ms)
+[wrangler:info] GET /me 200 OK (44ms)
+[wrangler:info] GET /app/config 200 OK (58ms)
+[wrangler:info] GET /presence 200 OK (12ms)
+[wrangler:info] GET /app/config 200 OK (22ms)
+[wrangler:info] GET /me 200 OK (36ms)
+[wrangler:info] GET /today 200 OK (19ms)
+[wrangler:info] GET /forum/me 403 Forbidden (40ms)
+[wrangler:info] GET /me 200 OK (79ms)
+[wrangler:info] GET /ws 101 Switching Protocols (37ms)
+[wrangler:info] GET /forum/config 200 OK (11ms)
+[wrangler:info] GET /me 200 OK (69ms)
+[wrangler:info] GET /presence 200 OK (57ms)
+[wrangler:info] GET /messages 200 OK (58ms)
+[wrangler:info] GET /messages 200 OK (13ms)
+[wrangler:info] GET /presence 200 OK (20ms)
+[wrangler:info] GET /app/config 200 OK (54ms)
+[wrangler:info] GET /me 200 OK (60ms)
+[wrangler:info] POST /messages/read 200 OK (16ms)
+[wrangler:info] POST /messages/read 200 OK (11ms)
+[wrangler:info] PATCH /me/profile 200 OK (9ms)
+[wrangler:info] GET /me 200 OK (44ms)
+[wrangler:info] GET /schedule 200 OK (15ms)
+[wrangler:info] GET /appointments 200 OK (8ms)
+[wrangler:info] GET /presence 200 OK (11ms)
+[wrangler:info] GET /checkins 200 OK (15ms)
+[wrangler:info] GET /files 200 OK (12ms)
+[wrangler:info] GET /presence 200 OK (10ms)
+[wrangler:info] GET /me 200 OK (54ms)
+[wrangler:info] GET /presence 200 OK (12ms)
+[wrangler:info] GET /me 200 OK (33ms)
+[wrangler:info] GET /today 200 OK (83ms)
+[wrangler:info] GET /me 200 OK (82ms)
+[wrangler:info] GET /presence 200 OK (14ms)
+[wrangler:info] GET /me 200 OK (38ms)
+[wrangler:info] GET /ws 101 Switching Protocols (64ms)
+[wrangler:info] GET /today 200 OK (55ms)
+[wrangler:info] GET /app/config 200 OK (74ms)
+[wrangler:info] GET /forum/me 403 Forbidden (92ms)
+[wrangler:info] GET /forum/config 200 OK (68ms)
+[wrangler:info] GET /me 200 OK (81ms)
+[wrangler:info] GET /presence 200 OK (14ms)
+[wrangler:info] GET /presence 200 OK (47ms)
+[wrangler:info] GET /messages 200 OK (51ms)
+[wrangler:info] GET /messages 200 OK (50ms)
+[wrangler:info] GET /me 200 OK (55ms)
+[wrangler:info] GET /me 200 OK (41ms)
+[wrangler:info] GET /app/config 200 OK (18ms)
+[wrangler:info] POST /messages/read 200 OK (31ms)
+[wrangler:info] POST /messages/read 200 OK (31ms)
+[wrangler:info] GET /schedule 200 OK (16ms)
+[wrangler:info] GET /appointments 200 OK (7ms)
+[wrangler:info] GET /presence 200 OK (10ms)
+[wrangler:info] GET /checkins 200 OK (19ms)
+[wrangler:info] GET /files 200 OK (25ms)
+[wrangler:info] GET /presence 200 OK (9ms)
+[wrangler:info] GET /me 200 OK (36ms)
+[wrangler:info] GET /presence 200 OK (45ms)
+[wrangler:info] GET /today 200 OK (19ms)
+[wrangler:info] GET /me 200 OK (37ms)
+[wrangler:info] GET /me 200 OK (46ms)
