@@ -154,13 +154,14 @@ export default function Welcome() {
                 autoCapitalize="characters"
                 autoCorrect={false}
                 spellCheck={false}
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
+                autoComplete="off"
+                textContentType="none"
+                importantForAutofill="no"
                 returnKeyType="go"
                 placeholder="7K2Q9M"
                 placeholderTextColor={colors.chevron}
                 accessibilityLabel={tr('كود الدعوة')}
-                style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: code ? 26 : 20, letterSpacing: code ? 8 : 2, color: colors.text, writingDirection: 'ltr', textAlign: 'left', paddingVertical: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }}
+                style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 24, letterSpacing: 6, color: colors.text, writingDirection: 'ltr', textAlign: 'left', paddingVertical: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }}
               />
               <T size={12} color={code.length === 6 ? colors.success : colors.muted}>{`${code.length}/6`}</T>
             </Press>
