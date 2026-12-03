@@ -1,0 +1,3 @@
+api: https://iraqfit-app-api.yaseen7iq.workers.dev
+commit: e5799b25d5edd60a414d6faee5a65c81f710dad9
+Thu Dec  3 16:07:45 UTC 2026
