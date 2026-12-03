@@ -20,7 +20,7 @@ import { realtime } from '@/lib/realtime';
 import { notice } from '@/lib/confirm';
 import { tr } from '@/lib/i18n';
 import { visitorPushToken } from '@/lib/push';
-import { supportThread, supportStart, supportSend, supportUpload, supportPush, type SupportMsg, type SupportThread } from '@/lib/support';
+import { supportThread, supportStart, supportSend, supportUpload, supportPush, supportHuman, type SupportMsg, type SupportThread } from '@/lib/support';
 import { haptic } from '@/lib/haptics';
 import { SkeletonBubbles } from '@/components/Skeleton';
 
@@ -36,8 +36,27 @@ function AgentAvatar({ agent, size = 40 }: { agent: SupportThread['agent']; size
   );
 }
 
-function Bubble({ m, onOpen }: { m: SupportMsg; onOpen: (v: ViewerItem) => void }) {
+function Bubble({ m, onOpen, onHuman }: { m: SupportMsg; onOpen: (v: ViewerItem) => void; onHuman?: () => void }) {
   useTheme();
+  // جواب مدار (المساعد الذكي) من دليل التطبيق، وتحته زر ثابت للتحدّث ويه الفريق
+  if (m.kind === 'madar') {
+    return (
+      <View style={{ alignSelf: 'flex-start', maxWidth: '86%', flexDirection: 'row', gap: 10, backgroundColor: colors.card, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: colors.line }}>
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={15} color="#fff" /></View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T w="semibold" size={13} color={colors.accent}>{tr('مدار · المساعد الذكي')}</T>
+          <T size={15} style={{ lineHeight: 23 }}>{m.body}</T>
+          <T size={11} color={colors.faint}>{fmtTime(m.createdAt)}</T>
+          {onHuman ? (
+            <Pressable onPress={onHuman} accessibilityRole="button" style={{ marginTop: 6, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 14, height: 36 }}>
+              <Ionicons name="headset" size={15} color={colors.accent} />
+              <T w="semibold" size={14} color={colors.accent}>{tr('التحدّث مع فريق الدعم')}</T>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
   // «انضم فلان إلى المحادثة»: سطر بالنص
   if (m.kind === 'join') {
     return (
@@ -116,6 +135,22 @@ export default function SupportScreen() {
   const listRef = useRef<FlatList<SupportMsg>>(null);
   const isVisitor = !me || !me.id;
   const supportF = useFeatures()('support');
+
+  // زر «التحدّث مع فريق الدعم» يبين تحت آخر جواب لمدار، لحد ما يرد إنسان أو ينطلب التحويل
+  const humanOn = (() => {
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const m = msgs[i];
+      if (m.kind === 'madar') return m.id;
+      if (m.fromStaff && m.kind !== 'join') return null;
+    }
+    return null;
+  })();
+  const toHuman = useCallback(async () => {
+    try {
+      const r = await supportHuman();
+      if (r.message) { const msg = r.message; setMsgs((c) => (c.some((x) => x.id === msg.id) ? c : [...c, msg])); }
+    } catch (e: any) { notice(tr('تعذّر الإرسال'), e.message); }
+  }, []);
 
   const merge = useCallback((incoming: SupportMsg[]) => {
     if (!incoming.length) return;
@@ -262,7 +297,7 @@ export default function SupportScreen() {
                 <T size={13} color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: 20 }}>{tr('أهلاً بك في الدعم المباشر 👋 اكتب سؤالك وسنرد عليك هنا، وسيصلك إشعار.')}</T>
               </View>
             }
-            renderItem={({ item }) => <Bubble m={item} onOpen={setViewer} />}
+            renderItem={({ item }) => <Bubble m={item} onOpen={setViewer} onHuman={item.id === humanOn ? toHuman : undefined} />}
           />
           {closed ? (
             <View style={{ padding: 14, paddingBottom: insets.bottom + 14, backgroundColor: colors.card, gap: 10, borderTopWidth: 0.5, borderTopColor: colors.line }}>

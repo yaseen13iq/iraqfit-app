@@ -7,6 +7,12 @@ const schemaSql = sql1 + '\n' + sql2 + '\n' + sql3;
 
 // [الجدول، العمود، التعريف]
 export const COLUMNS = [
+  ['support_threads', 'ai_category', 'TEXT'],
+  ['support_threads', 'ai_urgent', 'INTEGER NOT NULL DEFAULT 0'],
+  ['support_threads', 'ai_lang', 'TEXT'],
+  ['support_threads', 'ai_summary', 'TEXT'],
+  ['support_threads', 'ai_summary_at', 'INTEGER'],
+  ['support_threads', 'needs_human', 'INTEGER NOT NULL DEFAULT 0'],
   ['messages', 'client_id', 'TEXT'],
   ['messages', 'delivered_at', 'INTEGER'],
   ['forum_users', 'username_notice', 'TEXT'],

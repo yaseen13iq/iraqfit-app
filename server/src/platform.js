@@ -1,5 +1,6 @@
 // المرحلة الثالثة (جهة التطبيق): الميزات المخفية، الحظر والطعون، الشارات، الدعم المباشر، شاشة التحديث، صفحة المؤسس
 import { COACH_ID, DAY, now, newId, newToken, sha256, clip, getSetting, setSetting, rateLimit, signMedia, subStatus } from './lib.js';
+import { madarConfig, classify, autoAnswer } from './madar.js';
 import { sendPush, hubPush } from './notify.js';
 
 // ---------- الميزات ----------
@@ -195,6 +196,7 @@ export async function supportMsgOut(env, origin, m, staffById) {
     try { out.media = JSON.parse(m.media_meta || '{}'); } catch { out.media = {}; }
   }
   if (m.from_staff && staffById && m.staff_id) out.agent = await agentOut(env, origin, staffById.get(m.staff_id));
+  else if (m.kind === 'madar') out.agent = { name: 'مدار', title: 'المساعد الذكي', madar: true, hidden: true };
   else if (m.from_staff) out.agent = { name: 'فريق الدعم', hidden: true };
   return out;
 }
@@ -396,10 +398,53 @@ export function registerPlatform(app, h) {
       c.env.DB.prepare('UPDATE support_threads SET last_message_at = ?, last_preview = ?, user_read_at = ? WHERE id = ?').bind(t, pv, t, th.id)
     ]);
     const out = await supportMsgOut(c.env, origin(c), { id, thread_id: th.id, from_staff: 0, kind, body, media_key: mediaKey, media_meta: meta, created_at: t });
+    const mcfg = await madarConfig(c.env);
+    // مدار يصنّف المحادثة بالخلفية (أول رسالة، أو إذا ما انصنّفت بعد)
+    if (mcfg.enabled && !th.ai_category) {
+      const job = (async () => {
+        const msgs = (await c.env.DB.prepare('SELECT * FROM support_messages WHERE thread_id = ? ORDER BY created_at DESC LIMIT 8').bind(th.id).all()).results.reverse();
+        const r = await classify(c.env, msgs);
+        if (r) await c.env.DB.prepare('UPDATE support_threads SET ai_category = ?, ai_urgent = ?, ai_lang = ? WHERE id = ?').bind(r.category, r.urgent ? 1 : 0, r.lang, th.id).run();
+      })().catch(() => {});
+      try { c.executionCtx.waitUntil(job); } catch { await job; }
+    }
+    // جواب فوري من دليل التطبيق، بس قبل ما يدخل أحد من الفريق وإذا المستخدم ما طلب إنسان
+    if (kind === 'text' && mcfg.enabled && mcfg.autoAnswer && !th.agent_id && !th.needs_human) {
+      const msgs = (await c.env.DB.prepare('SELECT * FROM support_messages WHERE thread_id = ? ORDER BY created_at DESC LIMIT 6').bind(th.id).all()).results.reverse();
+      const answer = await autoAnswer(c.env, msgs, mcfg.guide);
+      if (answer) {
+        const mid = newId();
+        const at = t + 1;
+        await c.env.DB.batch([
+          c.env.DB.prepare(`INSERT INTO support_messages (id, thread_id, from_staff, staff_id, kind, body, created_at) VALUES (?, ?, 1, NULL, 'madar', ?, ?)`).bind(mid, th.id, answer, at),
+          c.env.DB.prepare('UPDATE support_threads SET last_message_at = ? WHERE id = ?').bind(at, th.id)
+        ]);
+        const msg = await supportMsgOut(c.env, origin(c), { id: mid, thread_id: th.id, from_staff: 1, kind: 'madar', body: answer, created_at: at });
+        if (th.user_id) await hubPush(c.env, th.user_id, { type: 'support', message: msg });
+        out.auto = msg;
+        return c.json(out, 201);
+      }
+    }
     // رد تلقائي أول ما يكتب (ومرة كل 6 ساعات إذا ماكو رد من الفريق) + إشعار
     const auto = await supportAutoReply(c, th, t);
     if (auto) out.auto = auto;
     return c.json(out, 201);
+  });
+
+  // المستخدم يطلب إنسان بدل مدار: نوقف الأجوبة الآلية لهالمحادثة ونرسل الرد التلقائي العادي
+  app.post('/support/human', async (c) => {
+    const actor = await supportActor(c);
+    const th = actor ? await currentThread(c.env, actor) : null;
+    if (!th || th.status !== 'open') return err(c, 404, 'no_thread', 'ابدأ محادثة الدعم أولاً');
+    if (th.needs_human) return c.json({ ok: true });
+    const t = now();
+    await c.env.DB.prepare('UPDATE support_threads SET needs_human = 1, last_message_at = ?, last_preview = ? WHERE id = ?').bind(t, 'طلب التحدّث مع الفريق', th.id).run();
+    const id = newId();
+    const body = 'تمام، حوّلناك لفريق الدعم. راح يرد عليك أحد أعضاء الفريق هنا بأقرب وقت.';
+    await c.env.DB.prepare(`INSERT INTO support_messages (id, thread_id, from_staff, staff_id, kind, body, created_at) VALUES (?, ?, 1, NULL, 'auto', ?, ?)`).bind(id, th.id, body, t + 1).run();
+    const msg = { id, fromStaff: true, kind: 'auto', body, createdAt: t + 1, agent: { name: 'فريق الدعم', hidden: true } };
+    if (th.user_id) await hubPush(c.env, th.user_id, { type: 'support', message: msg });
+    return c.json({ ok: true, message: msg });
   });
 
   app.post('/support/media', async (c) => {

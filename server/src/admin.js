@@ -6,6 +6,7 @@ import {
   signMedia, subStatus, pickSub, b64url, baghdadDay, dayStart
 } from './lib.js';
 import { hubPush, sendPush } from './notify.js';
+import { madarConfig, saveMadarConfig, madarUsage, suggestReply, summarize, CATEGORIES } from './madar.js';
 import { ensureFounder, deletePost, deleteStory, deleteReel, purgeForumAccount, USERNAME_RE, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
   FEATURES, FEATURE_KEYS, globalFeatures, activeBan, BADGES, BADGE_MAP, badgeOut, badgeMap,
@@ -415,6 +416,8 @@ export function registerAdmin(app, h) {
       id: th.id, status: th.status, createdAt: th.created_at, lastMessageAt: th.last_message_at, preview: th.last_preview || '',
       unread: th.last_message_at > th.staff_read_at, country: th.country, device: th.device, agentId: th.agent_id,
       visitor: !th.user_id, name: u ? u.name : th.visitor_name || 'زائر', userId: th.user_id,
+      category: th.ai_category || null, categoryLabel: th.ai_category && CATEGORIES[th.ai_category] ? CATEGORIES[th.ai_category].label : null,
+      urgent: !!th.ai_urgent, lang: th.ai_lang || null, needsHuman: !!th.needs_human, summary: th.ai_summary || null, summaryAt: th.ai_summary_at || null,
       role: u ? u.role : 'visitor', avatarUrl: u && u.avatar_key ? await signMedia(c.env, origin(c), u.avatar_key, 30 * DAY) : null
     };
   }
@@ -443,9 +446,46 @@ export function registerAdmin(app, h) {
       const { results: us } = await c.env.DB.prepare(`SELECT id, name, role, avatar_key FROM users WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
       for (const u of us) users.set(u.id, u);
     }
+    // الترتيب حسب الأولوية (مدار): غير المقروء أولاً، بعدها التقنية فالاشتراكات فالشكاوى فالعامة، والعاجل قبل غيره
+    if (c.req.query('sort') === 'priority') {
+      const rank = (th) => [th.last_message_at > th.staff_read_at ? 0 : 1, th.ai_urgent ? 0 : 1, CATEGORIES[th.ai_category] ? CATEGORIES[th.ai_category].rank : 4];
+      results.sort((a, b) => { const ra = rank(a), rb = rank(b); for (let i = 0; i < 3; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i]; return b.last_message_at - a.last_message_at; });
+    }
     const items = [];
     for (const th of results) items.push(await threadCard(c, th, users));
     return c.json({ items });
+  });
+
+  // ---------- مدار: المساعد الذكي للدعم ----------
+  admin.get('/madar', need('support'), async (c) => c.json({ ...(await madarConfig(c.env)), usage: await madarUsage(c.env), available: !!c.env.AI }));
+  admin.put('/madar', need('owner'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    return c.json({ ...(await saveMadarConfig(c.env, b)), usage: await madarUsage(c.env), available: !!c.env.AI });
+  });
+  async function threadMsgs(env, tid) {
+    return (await env.DB.prepare('SELECT * FROM (SELECT * FROM support_messages WHERE thread_id = ? ORDER BY created_at DESC LIMIT 60) ORDER BY created_at ASC').bind(tid).all()).results;
+  }
+  admin.post('/support/:tid/madar/suggest', need('support'), async (c) => {
+    const th = await c.env.DB.prepare('SELECT * FROM support_threads WHERE id = ?').bind(c.req.param('tid')).first();
+    if (!th) return err(c, 404, 'not_found', 'المحادثة غير موجودة');
+    const cfg = await madarConfig(c.env);
+    if (!cfg.enabled) return err(c, 409, 'off', 'مدار متوقف من الإعدادات');
+    const text = await suggestReply(c.env, await threadMsgs(c.env, th.id), cfg.guide);
+    if (!text) return err(c, 503, 'unavailable', 'مدار ما يكدر يقترح هسه (خلصت حصة اليوم المجانية أو ما توصل). اكتب الرد بنفسك.');
+    return c.json({ text });
+  });
+  admin.post('/support/:tid/madar/summary', need('support'), async (c) => {
+    const th = await c.env.DB.prepare('SELECT * FROM support_threads WHERE id = ?').bind(c.req.param('tid')).first();
+    if (!th) return err(c, 404, 'not_found', 'المحادثة غير موجودة');
+    // الملخص محفوظ لحد ما توصل رسالة جديدة
+    if (th.ai_summary && th.ai_summary_at && th.ai_summary_at >= th.last_message_at) return c.json({ summary: th.ai_summary, at: th.ai_summary_at, cached: true });
+    const cfg = await madarConfig(c.env);
+    if (!cfg.enabled) return err(c, 409, 'off', 'مدار متوقف من الإعدادات');
+    const text = await summarize(c.env, await threadMsgs(c.env, th.id));
+    if (!text) return err(c, 503, 'unavailable', 'مدار ما يكدر يلخّص هسه (خلصت حصة اليوم المجانية أو ما توصل).');
+    const t = now();
+    await c.env.DB.prepare('UPDATE support_threads SET ai_summary = ?, ai_summary_at = ? WHERE id = ?').bind(text, t, th.id).run();
+    return c.json({ summary: text, at: t });
   });
   admin.get('/support/:tid', need('support'), async (c) => {
     const th = await c.env.DB.prepare('SELECT * FROM support_threads WHERE id = ?').bind(c.req.param('tid')).first();

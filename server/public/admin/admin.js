@@ -35,6 +35,7 @@
     scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3.5 3.5 0 0 0 6 0zM18 7l-3 7a3.5 3.5 0 0 0 6 0z',
     toggle: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     update: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+    sparkle: 'M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
     megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
     disk: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
     crown: 'M3 18h18M4 7l4 4 4-6 4 6 4-4-2 9H6z',
@@ -554,7 +555,36 @@
     const wrap = h('div', { class: 'card support noprof' + (current ? ' chatting' : '') }, h('div', { class: 'sup-list' }, h('div', { class: 'hd' }, chips), listItems), chat, prof);
     main.append(wrap);
     const paintChips = () => chips.replaceChildren(...[['open', 'المفتوحة'], ['closed', 'المسكّرة'], ['all', 'الكل']].map(([k, l]) => h('button', { class: 'chip' + (status === k ? ' on' : ''), type: 'button', onclick: () => { status = k; paintChips(); loadList(); } }, l)),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'إعدادات الدعم', title: 'إعدادات الدعم', style: { marginInlineStart: 'auto' }, onclick: supportSettings }, ic('settings')));
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'مدار', title: 'مدار: المساعد الذكي', style: { marginInlineStart: 'auto' }, onclick: madarSettings }, ic('sparkle')),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'إعدادات الدعم', title: 'إعدادات الدعم', onclick: supportSettings }, ic('settings')));
+    // مدار: تشغيل وإطفاء، والدليل اللي يجاوب منه
+    async function madarSettings() {
+      let st;
+      try { st = await api('/madar'); } catch (e) { return fail(e); }
+      const owner = S.staff.kind === 'owner';
+      const rows = h('div', { class: 'grid', style: { gap: '10px' } });
+      const guide = st.guide.map((g) => ({ ...g }));
+      const paintGuide = () => rows.replaceChildren(...guide.map((g, i) => h('div', { class: 'card', style: { padding: '12px', display: 'grid', gap: '8px' } },
+        h('input', { class: 'input', value: g.q, placeholder: 'السؤال، مثلاً: وين ألكى كود الدعوة؟', disabled: !owner, oninput: (e) => { g.q = e.target.value; } }),
+        (() => { const t = h('textarea', { class: 'input', rows: '2', placeholder: 'الجواب بالضبط مثل ما تريده يوصل', disabled: !owner, oninput: (e) => { g.a = e.target.value; } }); t.value = g.a; return t; })(),
+        owner ? h('div', { class: 'row end' }, h('button', { class: 'btn soft-danger sm', type: 'button', onclick: () => { guide.splice(i, 1); paintGuide(); } }, 'حذف')) : null)));
+      paintGuide();
+      const pct = Math.min(100, Math.round((st.usage.today / st.usage.cap) * 100));
+      const body = h('div', { style: { padding: '16px', display: 'grid', gap: '16px' } },
+        h('p', { class: 'hint', style: { margin: 0 } }, 'مدار يرتّب محادثات الدعم حسب نوعها، ويقترح عليك رد، ويلخّص المحادثة الطويلة. ويجاوب الأسئلة البسيطة فوراً بس من هذا الدليل، وتحت جوابه زر «التحدّث مع فريق الدعم». إذا ما متأكد، أو خلصت حصة اليوم المجانية، يحوّل المحادثة لكم بدون ما يخترع.'),
+        st.available ? null : h('div', { class: 'tag bad' }, 'الذكاء الاصطناعي غير مربوط بالخادم'),
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, 'تشغيل مدار'), h('div', { class: 'small muted' }, 'التصنيف واقتراح الرد والتلخيص')), sw(st.enabled, (v) => { st.enabled = v; }, 'تشغيل مدار')),
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', null, 'الجواب الفوري من الدليل'), h('div', { class: 'small muted' }, 'قبل ما يدخل أحد منكم للمحادثة')), sw(st.autoAnswer, (v) => { st.autoAnswer = v; }, 'الجواب الفوري')),
+        h('div', null, h('div', { class: 'row' }, h('b', { class: 'grow' }, 'استخدام اليوم'), h('span', { class: 'num small' }, `${st.usage.today} / ${st.usage.cap}`)),
+          h('div', { style: { height: '8px', borderRadius: '99px', background: 'var(--line)', marginTop: '6px', overflow: 'hidden' } }, h('div', { style: { width: pct + '%', height: '100%', background: 'var(--accent)' } })),
+          h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'ضمن الحصة المجانية. إذا خلصت، مدار يتوقف لحد باجر بدون أي مبلغ.')),
+        h('div', { class: 'row' }, h('b', { class: 'grow' }, `دليل التطبيق (${guide.length})`), owner ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { guide.push({ q: '', a: '' }); paintGuide(); } }, 'إضافة سؤال') : null),
+        rows,
+        owner ? h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+          try { await api('/madar', { method: 'PUT', body: { enabled: st.enabled, autoAnswer: st.autoAnswer, guide: guide.map((g) => ({ q: g.q.trim(), a: g.a.trim() })) } }); toast('انحفظت إعدادات مدار'); d.close(); } catch (e) { fail(e); }
+        } }, 'حفظ')) : h('div', { class: 'small muted' }, 'يعدّله المالك فقط'));
+      const d = drawer('مدار: المساعد الذكي', body);
+    }
     // الرد التلقائي وإعلان دخول المشرف للمحادثة
     async function supportSettings() {
       let st;
@@ -574,12 +604,16 @@
     paintChips();
     async function loadList() {
       try {
-        const r = await api('/support?status=' + status);
+        const r = await api('/support?sort=priority&status=' + status);
         if (!r.items.length) return listItems.replaceChildren(h('div', { class: 'empty small' }, 'ماكو محادثات'));
         listItems.replaceChildren(...r.items.map((t) => h('div', { class: 'li click' + (t.id === current ? ' on' : ''), style: t.id === current ? { background: 'var(--accent-soft)' } : null, onclick: () => open(t.id) },
           avatar(t, 'sm'),
           h('div', { class: 'grow' }, h('div', { class: 't' }, h('span', { class: 'nm' }, t.name), t.visitor ? h('span', { class: 'tag info' }, 'زائر') : t.role === 'coach' ? h('span', { class: 'tag accent' }, 'الكابتن') : null),
-            h('div', { class: 's' }, t.preview || 'محادثة جديدة')),
+            h('div', { class: 's' }, t.preview || 'محادثة جديدة'),
+            t.categoryLabel || t.needsHuman ? h('div', { class: 'row', style: { gap: '4px', marginTop: '4px', flexWrap: 'wrap' } },
+              t.urgent ? h('span', { class: 'tag bad' }, 'عاجل') : null,
+              t.categoryLabel ? h('span', { class: 'tag ' + ({ technical: 'warn', subscription: 'accent', complaint: 'bad', general: '' }[t.category] || '') }, t.categoryLabel) : null,
+              t.needsHuman ? h('span', { class: 'tag info' }, 'يريد إنسان') : null) : null),
           h('div', { style: { textAlign: 'end' } }, h('div', { class: 'small muted' }, ago(t.lastMessageAt)), t.unread ? h('span', { class: 'tag bad', style: { marginTop: '4px' } }, 'جديد') : null))));
       } catch (e) { listItems.replaceChildren(h('div', { class: 'empty small' }, e.message)); }
     }
@@ -591,6 +625,7 @@
           : m.kind === 'audio' ? h('audio', { src: m.mediaUrl, controls: true, preload: 'none' })
             : h('a', { href: m.mediaUrl, target: '_blank', rel: 'noopener', class: 'row' }, ic('file', 16), m.body || 'ملف')) : null;
       if (m.kind === 'join') return h('div', { class: 'small muted', style: { textAlign: 'center', margin: '6px auto', padding: '4px 12px', borderRadius: '999px', background: 'var(--accent-soft)', color: 'var(--accent)', width: 'fit-content' } }, m.body);
+      if (m.kind === 'madar') return h('div', { class: 'msg me', style: { opacity: 0.85 } }, h('div', { class: 'small', style: { fontWeight: 600, marginBottom: '2px', display: 'flex', gap: '4px', alignItems: 'center' } }, ic('sparkle', 13), 'مدار (جواب من الدليل)'), m.body, h('div', { class: 'meta' }, h('span', { class: 'num' }, clock(m.createdAt))));
       if (m.kind === 'auto') return h('div', { class: 'msg me', style: { opacity: 0.75 } }, h('div', { class: 'small', style: { fontWeight: 600, marginBottom: '2px' } }, 'رد تلقائي'), m.body, h('div', { class: 'meta' }, h('span', { class: 'num' }, clock(m.createdAt))));
       return h('div', { class: 'msg' + (m.fromStaff ? ' me' : '') }, media, m.kind === 'text' || (m.body && m.kind !== 'file') ? m.body : null,
         h('div', { class: 'meta' }, m.fromStaff ? (m.staffName || '') : null, h('span', { class: 'num' }, clock(m.createdAt))));
@@ -611,6 +646,18 @@
             try { const m = await api(`/support/${current}/messages`, { method: 'POST', body: { body } }); ta.value = ''; ta.style.height = ''; msgsEl.append(msgEl(m)); lastAt = Math.max(lastAt, m.createdAt); msgsEl.scrollTop = msgsEl.scrollHeight; loadList(); } catch (e) { fail(e); } finally { sendBtn.disabled = false; ta.focus(); }
           };
           sendBtn.onclick = send;
+          const suggestBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'اقتراح رد من مدار', title: 'اقتراح رد من مدار' }, ic('sparkle'));
+          suggestBtn.onclick = async () => {
+            suggestBtn.disabled = true; suggestBtn.style.opacity = '.5';
+            try { const r = await api(`/support/${current}/madar/suggest`, { method: 'POST' }); ta.value = r.text; ta.dispatchEvent(new Event('input')); ta.focus(); toast('راجع الرد وعدّله إذا تحتاج، بعدها إرسال'); } catch (e) { fail(e); } finally { suggestBtn.disabled = false; suggestBtn.style.opacity = ''; }
+          };
+          const sumBox = h('div');
+          const showSum = (text) => sumBox.replaceChildren(h('div', { style: { margin: '10px 12px 0', padding: '10px 12px', borderRadius: '12px', background: 'var(--accent-soft)', whiteSpace: 'pre-wrap', fontSize: '14px' } }, h('div', { class: 'small', style: { fontWeight: 700, color: 'var(--accent)', marginBottom: '4px', display: 'flex', gap: '4px', alignItems: 'center' } }, ic('sparkle', 13), 'ملخص مدار'), text));
+          if (th.summary && th.summaryAt >= th.lastMessageAt) showSum(th.summary);
+          const sumBtn = h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+            sumBtn.disabled = true;
+            try { const r = await api(`/support/${current}/madar/summary`, { method: 'POST' }); showSum(r.summary); } catch (e) { fail(e); } finally { sumBtn.disabled = false; }
+          } }, ic('sparkle', 14), 'تلخيص المشكلة');
           ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
           ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
           attach.onclick = async () => {
@@ -629,9 +676,10 @@
           } }, th.status === 'open' ? 'تسكير المحادثة' : 'إعادة فتح');
           chat.replaceChildren(
             h('div', { class: 'hd' }, h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'رجوع', onclick: () => { wrap.classList.remove('chatting'); current = null; history.replaceState(null, '', '#support'); } }, ic('back')),
-              avatar(th, 'sm'), h('div', { class: 'grow' }, h('div', { class: 't' }, th.name, th.visitor ? h('span', { class: 'tag info' }, 'زائر') : null), h('div', { class: 's small muted' }, [country(th.country), th.device].filter(Boolean).join(' · '))), stBtn),
+              avatar(th, 'sm'), h('div', { class: 'grow' }, h('div', { class: 't' }, th.name, th.visitor ? h('span', { class: 'tag info' }, 'زائر') : null), h('div', { class: 's small muted' }, [th.categoryLabel, country(th.country), th.device].filter(Boolean).join(' · '))), sumBtn, stBtn),
+            sumBox,
             msgsEl,
-            th.status === 'open' ? h('div', { class: 'composer' }, attach, ta, sendBtn) : h('div', { class: 'composer', style: { justifyContent: 'center', color: 'var(--muted)' } }, 'المحادثة مسكّرة. أي رد منك يرجع يفتحها.'));
+            th.status === 'open' ? h('div', { class: 'composer' }, attach, suggestBtn, ta, sendBtn) : h('div', { class: 'composer', style: { justifyContent: 'center', color: 'var(--muted)' } }, 'المحادثة مسكّرة. أي رد منك يرجع يفتحها.'));
           if (r.profile) {
             const u = r.profile;
             wrap.classList.remove('noprof');
