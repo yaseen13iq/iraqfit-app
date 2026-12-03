@@ -42,25 +42,25 @@ export default function MemberTabs() {
   return (
     <NativeTabs tintColor={colors.accent} minimizeBehavior="never" badgeBackgroundColor={colors.danger} labelVisibilityMode="labeled" indicatorColor={colors.accentSoft}
       labelStyle={{ fontFamily: 'IBMPlexSansArabic_500Medium', fontSize: 10 }}>
-      <NativeTabs.Trigger name="index">
+      <NativeTabs.Trigger name="index" contentStyle={{ backgroundColor: colors.bg }}>
         <NativeTabs.Trigger.Label>{tr('الرئيسية')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="chat" disableAutomaticContentInsets>
+      <NativeTabs.Trigger name="chat" disableAutomaticContentInsets contentStyle={{ backgroundColor: colors.bg }}>
         <NativeTabs.Trigger.Label>{tr('المدرب')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'message', selected: 'message.fill' }} md="chat_bubble" />
         {unread ? <NativeTabs.Trigger.Badge>{arNum(unread)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="community" hidden={!community}>
+      <NativeTabs.Trigger name="community" hidden={!community} contentStyle={{ backgroundColor: colors.bg }}>
         <NativeTabs.Trigger.Label>{tr('المجتمع')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'person.3', selected: 'person.3.fill' }} md="groups" />
         {social ? <NativeTabs.Trigger.Badge>{arNum(social)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="schedule" hidden={tabHidden('schedule')}>
+      <NativeTabs.Trigger name="schedule" hidden={tabHidden('schedule')} contentStyle={{ backgroundColor: colors.bg }}>
         <NativeTabs.Trigger.Label>{tr('جدولي')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} md="calendar_month" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="account">
+      <NativeTabs.Trigger name="account" contentStyle={{ backgroundColor: colors.bg }}>
         <NativeTabs.Trigger.Label>{tr('الإعدادات')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md="settings" />
       </NativeTabs.Trigger>

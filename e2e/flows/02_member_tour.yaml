@@ -59,3 +59,31 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/${MODE}_16_chat_typing
 - hideKeyboard
 - takeScreenshot: shots/${MODE}_17_chat_after
+# الوضع الداكن من داخل التطبيق والجهاز فاتح: المحادثة لازم تبقى داكنة حتى ورا الشريط السفلي
+- tapOn: "الإعدادات"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "المظهر"
+    direction: DOWN
+- tapOn: "المظهر"
+- waitForAnimationToEnd
+- tapOn: "داكن"
+- waitForAnimationToEnd
+- tapOn: "رجوع"
+- waitForAnimationToEnd
+- tapOn: "المدرب"
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_18_chat_appdark
+- tapOn: "الرئيسية"
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_19_home_appdark
+# نرجّعه تلقائي حتى الجولة الثانية تبدي نظيفة
+- tapOn: "الإعدادات"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "المظهر"
+    direction: DOWN
+- tapOn: "المظهر"
+- waitForAnimationToEnd
+- tapOn: "تلقائي"
+- tapOn: "رجوع"

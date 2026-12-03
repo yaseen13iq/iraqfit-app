@@ -1,7 +1,7 @@
 // الهيكل الرئيسي: الخطوط، حالة الدخول، فتح الإشعارات والمكالمات
 import React, { useEffect } from 'react';
 import { AppState, Platform, View, ActivityIndicator } from 'react-native';
-import { Stack, router, useSegments } from 'expo-router';
+import { Stack, router, useSegments, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -19,8 +19,11 @@ import { AnnouncementWindow } from '@/components/Announcement';
 import { UpdateGate, newer } from '@/components/UpdateGate';
 
 function Gate() {
-  const { rtl, lang } = useTheme();
+  const { rtl, lang, scheme } = useTheme();
   const { ready, me, refresh, config, refreshConfig } = useSession();
+  // ثيم طبقة التنقّل نفسه: بدونه حاوية التبويبات تبقى بخلفية التنقّل الافتراضية الفاتحة (تبين بيضة ورا الشريط بالوضع الداكن)
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = { ...base, dark: scheme === 'dark', colors: { ...base.colors, background: colors.bg, card: colors.card, text: colors.text, border: colors.line, primary: colors.accent } };
   const segments = useSegments();
 
   // نوجّه المستخدم حسب حالته: غير مسجّل، مشترك، أو مدرب
@@ -97,7 +100,7 @@ function Gate() {
     return <View style={{ flex: 1, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#fff" /></View>;
   }
   return (
-    <>
+    <NavThemeProvider value={navTheme}>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: Platform.OS === 'ios' ? 'default' : rtl ? 'slide_from_left' : 'slide_from_right', gestureEnabled: true }}>
       <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
       <Stack.Screen name="member" options={{ animation: 'fade' }} />
@@ -116,7 +119,7 @@ function Gate() {
     <UpdateGate update={config?.update} />
     {/* النافذة تنتظر شاشة التحديث وسؤال الجنس الأول حتى ما تطلع نافذتين فوق بعض */}
     {me && !(config?.update && newer(config.update.version, APP_VERSION)) && !(me.role === 'member' && me.gender === null) ? <AnnouncementWindow a={config?.announcement} /> : null}
-    </>
+    </NavThemeProvider>
   );
 }
 
