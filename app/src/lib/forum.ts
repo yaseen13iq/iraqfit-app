@@ -2,7 +2,7 @@
 import { releaseLocal } from './cleanup';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { secureGet, secureSet, secureDel } from './secure';
 import { api, API_URL, getToken, ApiError, APP_VERSION, type Badge } from './api';
 import { tr } from './i18n';
 
@@ -30,15 +30,14 @@ const set = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f
 
 async function loadToken() {
   if (loaded) return token;
-  try { token = Platform.OS === 'web' ? globalThis.localStorage?.getItem(KEY) ?? null : await SecureStore.getItemAsync(KEY); } catch {}
+  token = await secureGet(KEY);
   loaded = true;
   return token;
 }
 export async function setForumToken(t: string | null) {
   token = t;
   try {
-    if (Platform.OS === 'web') { if (t) globalThis.localStorage?.setItem(KEY, t); else globalThis.localStorage?.removeItem(KEY); }
-    else if (t) await SecureStore.setItemAsync(KEY, t); else await SecureStore.deleteItemAsync(KEY);
+    if (t) await secureSet(KEY, t); else await secureDel(KEY);
   } catch {}
 }
 

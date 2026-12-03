@@ -1,7 +1,7 @@
 // الاتصال بخادم التطبيق
 import { releaseLocal } from './cleanup';
-import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { secureGet, secureSet, secureDel } from './secure';
 import { tr } from './i18n';
 import appJson from '../../app.json';
 
@@ -14,22 +14,8 @@ const TOKEN_KEY = 'iqf_session';
 
 let token: string | null = null;
 
-// الرمز يُحفظ في Keychain/Keystore. إذا النظام رفض (نادر، مثل نسخة بدون توقيع) نكمل بالذاكرة حتى ما يعلق التطبيق على شاشة التحميل
-const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
-const store = {
-  async get(): Promise<string | null> {
-    if (Platform.OS === 'web') { try { return globalThis.localStorage?.getItem(TOKEN_KEY) ?? null; } catch { return null; } }
-    try { return await withTimeout(SecureStore.getItemAsync(TOKEN_KEY), 4000, null); } catch { return null; }
-  },
-  async set(v: string) {
-    if (Platform.OS === 'web') { try { globalThis.localStorage?.setItem(TOKEN_KEY, v); } catch {} return; }
-    try { await SecureStore.setItemAsync(TOKEN_KEY, v); } catch {}
-  },
-  async del() {
-    if (Platform.OS === 'web') { try { globalThis.localStorage?.removeItem(TOKEN_KEY); } catch {} return; }
-    try { await SecureStore.deleteItemAsync(TOKEN_KEY); } catch {}
-  }
-};
+// الرمز يُحفظ في Keychain/Keystore، وإذا رفض النظام بتخزين التطبيق (lib/secure)
+const store = { get: () => secureGet(TOKEN_KEY), set: (v: string) => secureSet(TOKEN_KEY, v), del: () => secureDel(TOKEN_KEY) };
 
 export async function loadToken() { token = await store.get(); return token; }
 export async function saveToken(t: string) { token = t; await store.set(t); }

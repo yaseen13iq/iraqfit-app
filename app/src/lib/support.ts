@@ -1,6 +1,6 @@
 // الدعم المباشر: الزائر يحفظ رمز محادثته بالجهاز، والمسجّل يستخدم حسابه
-import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { secureGet, secureSet } from './secure';
 import { api, getToken, uploadFile, API_URL, APP_VERSION } from './api';
 
 const KEY = 'iqf_support';
@@ -11,12 +11,12 @@ export type SupportThread = { id: string; status: 'open' | 'closed'; agent: Supp
 let visitorToken: string | null = null;
 async function loadVisitor() {
   if (visitorToken) return visitorToken;
-  try { visitorToken = Platform.OS === 'web' ? globalThis.localStorage?.getItem(KEY) ?? null : await SecureStore.getItemAsync(KEY); } catch {}
+  visitorToken = await secureGet(KEY);
   return visitorToken;
 }
 async function saveVisitor(t: string) {
   visitorToken = t;
-  try { if (Platform.OS === 'web') globalThis.localStorage?.setItem(KEY, t); else await SecureStore.setItemAsync(KEY, t); } catch {}
+  await secureSet(KEY, t);
 }
 async function headers(): Promise<Record<string, string>> {
   if (getToken()) return {};
