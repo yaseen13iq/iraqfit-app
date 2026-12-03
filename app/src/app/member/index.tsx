@@ -215,7 +215,7 @@ export default function MemberHome() {
 
       {/* الالتزام والوزن */}
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Press onPress={() => router.push('/member/schedule')} scale={0.97} haptic={false} accessibilityRole="button" style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, gap: 6 }}>
+        <Press onPress={() => router.push('/journey')} scale={0.97} haptic={false} accessibilityRole="button" style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, gap: 6 }}>
           <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: '#FF9500', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flame" size={18} color="#fff" /></View>
           <T w="medium" size={13} color={colors.muted}>{tr('سلسلة الالتزام')}</T>
           <T w="bold" size={streak ? 26 : 20} style={{ lineHeight: 34 }}>{streak ? tr('{0} يوم', arNum(streak)) : tr('ابدأ اليوم')}</T>
@@ -248,6 +248,7 @@ export default function MemberHome() {
       {waiting.length ? <Section title={tr('بانتظارك')}>{waiting.map((w, i) => (i === waiting.length - 1 ? React.cloneElement(w as any, { last: true }) : w))}</Section> : null}
 
       <Section title={tr('اختصارات')}>
+        <ListRow icon="trophy" tint="#FF2D55" title={tr('رحلتي مع عراق فيت')} sub={tr('إنجازاتك وكل محطة من أول يوم')} onPress={() => router.push('/journey')} />
         <ListRow icon="folder-open" tint="#0E7C66" title={tr('ملفاتي')} sub={tr('البرامج والصور والفيديوهات مع المدرب')} onPress={() => router.push('/files')} last={!lib} />
         {lib ? <ListRow icon="play-circle" tint="#AF52DE" title={tr('مكتبة التمارين')} sub={tr('طريقة الأداء الصحيحة لكل تمرين')} onPress={() => { if (allow(feature('library'))) router.push('/library'); }} last /> : null}
       </Section>

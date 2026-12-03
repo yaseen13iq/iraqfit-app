@@ -48,6 +48,84 @@ export function workoutStreak(days, plan, today, weekday) {
   return { current, best: Math.max(best, current) };
 }
 
+// ---------- رحلتي مع عراق فيت ----------
+export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
+const WORKOUT_MILESTONES = [1, 10, 50, 100, 250, 500];
+const LOYAL_MILESTONES = [30, 90, 180, 365, 730];
+
+// متى وصل المشترك لكل حد بالسلسلة وبعدد التمارين (نمشي على الأيام من أول تمرين)
+export function milestoneDates(days, plan, today, weekday) {
+  const hasPlan = isTrainingPlan(plan);
+  const sorted = [...days].sort();
+  const dayMs = 86400000;
+  const toMs = (d) => Date.parse(d + 'T12:00:00Z');
+  const wdOf = (d) => (weekday + Math.round((toMs(d) - toMs(today)) / dayMs) % 7 + 7) % 7;
+  const counts = (d) => !hasPlan || (plan[wdOf(d)] && !plan[wdOf(d)].rest);
+  const streak = {}, total = {};
+  let run = 0, n = 0;
+  if (sorted.length) {
+    for (let t = toMs(sorted[0]); t <= toMs(today); t += dayMs) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      if (days.has(d)) {
+        run++; n++;
+        for (const m of STREAK_MILESTONES) if (run >= m && !streak[m]) streak[m] = d;
+        for (const m of WORKOUT_MILESTONES) if (n >= m && !total[m]) total[m] = d;
+      } else if (d !== today && counts(d)) run = 0;
+    }
+  }
+  return { streak, total };
+}
+
+export async function journeyData(env, u) {
+  const today = baghdadDay();
+  const { weekday } = baghdadParts();
+  const plan = parsePlan(u.week_plan);
+  const [wk, cks, subs, progs, bdg] = await Promise.all([
+    env.DB.prepare('SELECT day, at FROM workouts WHERE member_id = ? ORDER BY day').bind(u.id).all(),
+    env.DB.prepare('SELECT at, weight FROM checkins WHERE member_id = ? ORDER BY at').bind(u.id).all(),
+    env.DB.prepare('SELECT plan, starts_at, ends_at, created_at FROM subscriptions WHERE user_id = ? ORDER BY starts_at').bind(u.id).all(),
+    env.DB.prepare(`SELECT body, media_meta, created_at FROM messages WHERE member_id = ? AND sender_id = ? AND kind = 'file' AND deleted_at IS NULL ORDER BY created_at`).bind(u.id, COACH_ID).all(),
+    env.DB.prepare(`SELECT type, granted_at FROM badges WHERE user_id = ? AND status = 'active' ORDER BY granted_at`).bind(u.id).all().catch(() => ({ results: [] }))
+  ]);
+  const workouts = wk.results, checks = cks.results.filter((x) => x.weight != null);
+  const days = new Set(workouts.map((w) => w.day));
+  const atOf = new Map(workouts.map((w) => [w.day, w.at]));
+  const { current, best } = workoutStreak(days, plan, today, weekday);
+  const ms = milestoneDates(days, plan, today, weekday);
+  const joinedAt = u.created_at;
+  const withUs = Math.max(0, Math.floor((now() - joinedAt) / DAY));
+  const startWeight = u.start_weight != null ? u.start_weight : checks.length ? checks[0].weight : null;
+  const lastWeight = checks.length ? checks[checks.length - 1].weight : null;
+
+  const achievements = [
+    ...STREAK_MILESTONES.map((m) => ({ id: 'streak' + m, kind: 'streak', n: m, at: ms.streak[m] ? atOf.get(ms.streak[m]) || null : null, progress: Math.min(1, best / m) })),
+    ...WORKOUT_MILESTONES.map((m) => ({ id: 'workouts' + m, kind: 'workouts', n: m, at: ms.total[m] ? atOf.get(ms.total[m]) || null : null, progress: Math.min(1, workouts.length / m) })),
+    ...LOYAL_MILESTONES.map((m) => ({ id: 'loyal' + m, kind: 'loyal', n: m, at: withUs >= m ? joinedAt + m * DAY : null, progress: Math.min(1, withUs / m) })),
+    { id: 'checkin1', kind: 'checkin', n: 1, at: checks.length ? checks[0].at : null, progress: checks.length ? 1 : 0 },
+    { id: 'checkin10', kind: 'checkin', n: 10, at: checks.length >= 10 ? checks[9].at : null, progress: Math.min(1, checks.length / 10) }
+  ];
+
+  const tl = [{ type: 'joined', at: joinedAt }];
+  subs.results.forEach((s, i) => { if (i > 0 || s.starts_at > joinedAt + DAY) tl.push({ type: 'subscription', at: s.starts_at, plan: s.plan, renew: i > 0 }); });
+  for (const a of achievements) if (a.at) tl.push({ type: 'achievement', at: a.at, kind: a.kind, n: a.n });
+  for (const p of progs.results) { let name = p.body; try { name = name || (JSON.parse(p.media_meta || '{}').name || ''); } catch {} tl.push({ type: 'program', at: p.created_at, name: clip(name, 80) }); }
+  checks.forEach((ck, i) => tl.push({ type: 'weight', at: ck.at, weight: ck.weight, diff: i > 0 ? Math.round((ck.weight - checks[i - 1].weight) * 10) / 10 : null }));
+  for (const b of bdg.results) tl.push({ type: 'badge', at: b.granted_at, badge: b.type });
+  tl.sort((a, b) => b.at - a.at);
+
+  return {
+    joinedAt, withUs, today,
+    stats: {
+      workouts: workouts.length, currentStreak: current, bestStreak: best,
+      checkins: checks.length, startWeight, lastWeight,
+      weightChange: startWeight != null && lastWeight != null ? Math.round((lastWeight - startWeight) * 10) / 10 : null,
+      programs: progs.results.length, subscriptions: subs.results.length
+    },
+    achievements,
+    timeline: tl.slice(0, 300)
+  };
+}
+
 export function fmtWhen(t) {
   try {
     return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t));
@@ -219,6 +297,12 @@ export function registerFeatures(app, coach, h) {
     return { checkin: checkinOut({ id, member_id: memberId, at, ...f, added_by: by }), prevWeight: prev ? prev.weight : null };
   }
   app.get('/checkins', auth('member'), async (c) => c.json(await listCheckins(c, c.get('user').id)));
+  // رحلتي: سجل حياة رياضية من أول يوم، يبقى حتى بعد ما يخلص الاشتراك
+  app.get('/journey', auth('member'), async (c) => c.json(await journeyData(c.env, c.get('user'))));
+  coach.get('/members/:id/journey', async (c) => {
+    const m = await c.env.DB.prepare("SELECT * FROM users WHERE id = ? AND role = 'member'").bind(c.req.param('id')).first();
+    return m ? c.json(await journeyData(c.env, m)) : err(c, 404, 'not_found', 'المشترك غير موجود');
+  });
   app.post('/checkins', auth('member'), async (c) => {
     const u = c.get('user');
     if (!(await rateLimit(c.env, `checkin:${u.id}`, 20, DAY))) return err(c, 429, 'rate_limited', 'سجّلت كثيراً اليوم');

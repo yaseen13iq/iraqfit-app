@@ -81,6 +81,7 @@ export default function Account() {
       ) : null}
 
       <Card style={{ paddingVertical: 4 }}>
+        <SettingsRow icon="trophy" color="#FF2D55" label={tr('رحلتي مع عراق فيت')} onPress={() => router.push('/journey')} />
         <SettingsRow icon="folder-open" color="#0E7C66" label={tr('ملفاتي')} onPress={() => router.push('/files')} />
         {fVisible(feature('library')) ? <SettingsRow icon="play-circle" color="#9333EA" label={tr('مكتبة التمارين')} onPress={() => router.push('/library')} /> : null}
         {fVisible(feature('badgeRequests')) ? <SettingsRow icon="shield-checkmark" color="#1D9BF0" label={tr('التوثيق والشارات')} onPress={() => router.push('/verify')} /> : null}

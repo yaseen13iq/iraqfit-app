@@ -56,7 +56,7 @@ const SFMAP: Partial<Record<IoName, SF>> = {
   'shield-checkmark': 'checkmark.shield.fill', 'shield-checkmark-outline': 'checkmark.shield', 'shield-outline': 'shield',
   sparkles: 'sparkles', star: 'star.fill', 'stats-chart': 'chart.bar.fill', 'stop-circle': 'stop.circle.fill', text: 'textformat',
   time: 'clock.fill', 'time-outline': 'clock', today: 'calendar.badge.clock', trash: 'trash.fill', 'trash-outline': 'trash',
-  trophy: 'trophy.fill', 'trophy-outline': 'trophy', videocam: 'video.fill', 'videocam-off': 'video.slash.fill', 'videocam-outline': 'video',
+  trophy: 'trophy.fill', ribbon: 'rosette', 'trophy-outline': 'trophy', videocam: 'video.fill', 'videocam-off': 'video.slash.fill', 'videocam-outline': 'video',
   'volume-high': 'speaker.wave.3.fill', 'volume-low': 'speaker.wave.1.fill', 'volume-mute': 'speaker.slash.fill',
   walk: 'figure.walk', wifi: 'wifi'
 };
