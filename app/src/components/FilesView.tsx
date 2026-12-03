@@ -14,11 +14,11 @@ import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
 import { cacheGet, cacheSet } from '@/lib/cache';
 
-export function FilesView({ path, top = 0, header }: { path: string; top?: number; header?: React.ReactNode }) {
+export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path: string; top?: number; header?: React.ReactNode; initialTab?: 'all' | 'file' | 'image' | 'video' }) {
   useTheme();
   const [data, setData] = useState<{ pinnedId: string | null; items: Message[] } | null>(() => cacheGet<any>('files:' + path) || null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'all' | 'file' | 'image' | 'video'>('all');
+  const [tab, setTab] = useState<'all' | 'file' | 'image' | 'video'>(initialTab);
   const [viewer, setViewer] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const { width } = useWindowDimensions();

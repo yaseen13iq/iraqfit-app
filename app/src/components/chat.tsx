@@ -36,6 +36,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { SkeletonBubbles } from '@/components/Skeleton';
+import { FilesView } from '@/components/FilesView';
 
 export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '💪'];
 
@@ -421,6 +422,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   const [viewer, setViewer] = useState<ViewerItem | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mediaTab, setMediaTab] = useState<'image' | 'video' | 'file' | null>(null);
   const [showDown, setShowDown] = useState(false);
   const scrolledUp = useRef(false);
   const downTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -492,7 +494,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.card }} behavior="padding">
       <ChatWallpaper />
       {typeof header === 'function' ? header({ openSearch: () => setSearchOpen(true), typing: chat.typing }) : header}
-      {searchOpen ? <ChatSearch search={chat.search} onClose={() => setSearchOpen(false)} onPick={(m) => { setSearchOpen(false); chat.jumpTo(m).catch(() => {}); }} /> : null}
+      {searchOpen ? <ChatSearch search={chat.search} onClose={() => setSearchOpen(false)} onPick={(m) => { setSearchOpen(false); chat.jumpTo(m).catch(() => {}); }} onMedia={setMediaTab} /> : null}
       {pinned ? (
         <Pressable onPress={() => chat.jumpTo(pinned).catch(() => {})}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.barBg, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
@@ -578,11 +580,24 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         clone={menuAt?.rect ? <Bubble clone m={menu} mine={mineOf(menu)} quoted={menu.replyTo ? byId.get(menu.replyTo) : null} read={mineOf(menu) && chat.peerReadAt >= menu.createdAt} receipts={chat.receipts}
           onLong={noop} onOpen={noop} onRetry={noop} onDouble={noop} onReact={noop} /> : null} /> : null}
       {viewer ? <MediaViewer item={viewer} canSave={canSave} onClose={() => setViewer(null)} /> : null}
+      {mediaTab ? (
+        <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setMediaTab(null)}>
+          <View style={{ flex: 1, backgroundColor: colors.bg }}>
+            <FilesView path={mode === 'member' ? '/files' : `/coach/members/${memberId}/files`} initialTab={mediaTab} top={8}
+              header={(
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
+                  <T w="bold" size={20}>{tr('الوسائط والملفات')}</T>
+                  <Pressable onPress={() => setMediaTab(null)} accessibilityRole="button" hitSlop={8}><T w="semibold" size={16} color={colors.accent}>{tr('تم')}</T></Pressable>
+                </View>
+              )} />
+          </View>
+        </Modal>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
 
-function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promise<Message[]>; onClose: () => void; onPick: (m: Message) => void }) {
+function ChatSearch({ search, onClose, onPick, onMedia }: { search: (q: string) => Promise<Message[]>; onClose: () => void; onPick: (m: Message) => void; onMedia: (t: 'image' | 'video' | 'file') => void }) {
   useTheme();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Message[] | null>(null);
@@ -607,6 +622,17 @@ function ChatSearch({ search, onClose, onPick }: { search: (q: string) => Promis
         </View>
         <Pressable onPress={onClose} accessibilityRole="button" hitSlop={8}><T w="semibold" size={15} color={colors.accent}>{tr('إلغاء')}</T></Pressable>
       </View>
+      {!items && !busy ? (
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
+          {([['image', 'images-outline', tr('الصور')], ['video', 'videocam-outline', tr('الفيديو')], ['file', 'document-text-outline', tr('الملفات')]] as const).map(([k, icon, label]) => (
+            <Pressable key={k} onPress={() => { haptic.select(); onMedia(k); }} accessibilityRole="button"
+              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 38, borderRadius: 12, backgroundColor: pressed ? colors.line : colors.field })}>
+              <Ionicons name={icon} size={17} color={colors.accent} />
+              <T w="semibold" size={13}>{label}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {items ? (
         <FlatList data={items} keyExtractor={(m) => m.id} keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<T size={14} color={colors.muted} style={{ textAlign: 'center', padding: 14 }}>{tr('لا توجد نتائج')}</T>}
