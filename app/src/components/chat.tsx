@@ -477,7 +477,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   const [viewer, setViewer] = useState<ViewerItem | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [mediaTab, setMediaTab] = useState<'image' | 'video' | 'file' | null>(null);
+  const [mediaTab, setMediaTab] = useState<'image' | 'video' | 'file' | 'link' | null>(null);
   const [showDown, setShowDown] = useState(false);
   const scrolledUp = useRef(false);
   const downTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -652,7 +652,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
   );
 }
 
-function ChatSearch({ search, onClose, onPick, onMedia }: { search: (q: string) => Promise<Message[]>; onClose: () => void; onPick: (m: Message) => void; onMedia: (t: 'image' | 'video' | 'file') => void }) {
+function ChatSearch({ search, onClose, onPick, onMedia }: { search: (q: string) => Promise<Message[]>; onClose: () => void; onPick: (m: Message) => void; onMedia: (t: 'image' | 'video' | 'file' | 'link') => void }) {
   useTheme();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Message[] | null>(null);
@@ -679,7 +679,7 @@ function ChatSearch({ search, onClose, onPick, onMedia }: { search: (q: string) 
       </View>
       {!items && !busy ? (
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingBottom: 10 }}>
-          {([['image', 'images-outline', tr('الصور')], ['video', 'videocam-outline', tr('الفيديو')], ['file', 'document-text-outline', tr('الملفات')]] as const).map(([k, icon, label]) => (
+          {([['image', 'images-outline', tr('الصور')], ['video', 'videocam-outline', tr('الفيديو')], ['file', 'document-text-outline', tr('الملفات')], ['link', 'link-outline', tr('الروابط')]] as const).map(([k, icon, label]) => (
             <Pressable key={k} onPress={() => { haptic.select(); onMedia(k); }} accessibilityRole="button"
               style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 38, borderRadius: 12, backgroundColor: pressed ? colors.line : colors.field })}>
               <Ionicons name={icon} size={17} color={colors.accent} />

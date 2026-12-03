@@ -14,11 +14,11 @@ import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
 import { cacheGet, cacheSet } from '@/lib/cache';
 
-export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path: string; top?: number; header?: React.ReactNode; initialTab?: 'all' | 'file' | 'image' | 'video' }) {
+export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path: string; top?: number; header?: React.ReactNode; initialTab?: 'all' | 'file' | 'image' | 'video' | 'link' }) {
   useTheme();
-  const [data, setData] = useState<{ pinnedId: string | null; items: Message[] } | null>(() => cacheGet<any>('files:' + path) || null);
+  const [data, setData] = useState<{ pinnedId: string | null; items: Message[]; links?: { url: string; messageId: string; fromCoach: boolean; createdAt: number }[] } | null>(() => cacheGet<any>('files:' + path) || null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'all' | 'file' | 'image' | 'video'>(initialTab);
+  const [tab, setTab] = useState<'all' | 'file' | 'image' | 'video' | 'link'>(initialTab);
   const [viewer, setViewer] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const { width } = useWindowDimensions();
@@ -32,6 +32,7 @@ export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path:
   const files = items.filter((m) => m.kind === 'file');
   const images = items.filter((m) => m.kind === 'image');
   const videos = items.filter((m) => m.kind === 'video');
+  const links = data?.links || [];
   const pinned = data?.pinnedId ? items.find((m) => m.id === data.pinnedId) : null;
   const tile = Math.floor((Math.min(width, 600) - 36 - 16) / 3);
 
@@ -44,11 +45,32 @@ export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path:
         <Chip label={tr('البرامج')} count={arNum(files.length)} active={tab === 'file'} onPress={() => setTab('file')} />
         <Chip label={tr('الصور')} count={arNum(images.length)} active={tab === 'image'} onPress={() => setTab('image')} />
         <Chip label={tr('الفيديو')} count={arNum(videos.length)} active={tab === 'video'} onPress={() => setTab('video')} />
+        <Chip label={tr('الروابط')} count={arNum(links.length)} active={tab === 'link'} onPress={() => setTab('link')} />
       </ScrollView>
 
       {!data && !error ? <SkeletonList /> : null}
       {error && !data ? <Empty title={tr('تعذّر تحميل الملفات')} body={error} /> : null}
-      {data && !items.length ? <Empty title={tr('لا توجد ملفات بعد')} body={tr('تُجمع هنا تلقائياً البرامج والصور المُرسلة في المحادثة.')} /> : null}
+      {tab === 'link' && links.length ? (
+        <Card style={{ paddingVertical: 4 }}>
+          {links.map((l, i) => {
+            let host = l.url;
+            try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch {}
+            return (
+              <Pressable key={l.messageId + i} onPress={() => WebBrowser.openBrowserAsync(l.url).catch(() => {})} accessibilityRole="link"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === links.length - 1 ? 0 : 1, borderBottomColor: colors.line }}>
+                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="link" size={19} color={colors.accent} /></View>
+                <View style={{ flex: 1 }}>
+                  <T w="semibold" size={15} numberOfLines={1}>{host}</T>
+                  <T size={12} color={colors.muted} numberOfLines={1} style={{ writingDirection: 'ltr', textAlign: 'auto' }}>{l.url}</T>
+                  <T size={11} color={colors.faint}>{fmtDate(l.createdAt, true)} · {l.fromCoach ? tr('من المدرب') : tr('منك')}</T>
+                </View>
+              </Pressable>
+            );
+          })}
+        </Card>
+      ) : null}
+      {tab === 'link' && data && !links.length ? <Empty title={tr('ماكو روابط بعد')} body={tr('أي رابط ينرسل بالمحادثة يتجمّع هنا.')} /> : null}
+      {data && !items.length && tab !== 'link' ? <Empty title={tr('لا توجد ملفات بعد')} body={tr('تُجمع هنا تلقائياً البرامج والصور المُرسلة في المحادثة.')} /> : null}
 
       {pinned && pinned.kind === 'file' && (tab === 'all' || tab === 'file') ? (
         <Pressable onPress={() => pinned.mediaUrl && WebBrowser.openBrowserAsync(pinned.mediaUrl)}>

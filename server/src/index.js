@@ -622,7 +622,11 @@ async function listFiles(c, memberId) {
   const { results } = await c.env.DB.prepare(`SELECT * FROM messages WHERE member_id = ? AND kind IN (${kinds.map(() => '?').join(',')}) AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 300`)
     .bind(memberId, ...kinds).all();
   const conv = await c.env.DB.prepare('SELECT pinned_message_id FROM conversations WHERE member_id = ?').bind(memberId).first();
-  return { pinnedId: conv ? conv.pinned_message_id : null, items: await Promise.all(results.map((m) => msgOut(c, m))) };
+  // الروابط المرسلة بالمحادثة (من الرسائل النصية)
+  const { results: lr } = await c.env.DB.prepare(`SELECT id, sender_id, body, created_at FROM messages WHERE member_id = ? AND kind = 'text' AND deleted_at IS NULL AND (body LIKE '%http://%' OR body LIKE '%https://%') ORDER BY created_at DESC LIMIT 200`).bind(memberId).all();
+  const links = [];
+  for (const m of lr) for (const u of (m.body.match(/https?:\/\/[^\s<>"'«»]+/g) || []).slice(0, 5)) links.push({ url: u.replace(/[.,،)]+$/, ''), messageId: m.id, fromCoach: m.sender_id === COACH_ID, createdAt: m.created_at });
+  return { pinnedId: conv ? conv.pinned_message_id : null, items: await Promise.all(results.map((m) => msgOut(c, m))), links: links.slice(0, 200) };
 }
 
 // ---------- الملفات ----------
