@@ -1,5 +1,6 @@
 // حفظ الصور والفيديو بالجهاز، ومشاركة الملفات، وصور مصغّرة للفيديوهات
 import { Platform } from 'react-native';
+import { router } from 'expo-router';
 import { File, Directory, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library/legacy';
 import * as Sharing from 'expo-sharing';
@@ -65,4 +66,10 @@ export function videoThumb(url?: string, key?: string): Promise<string | null> {
 export async function localThumb(uri: string): Promise<string | null> {
   if (Platform.OS === 'web') return null;
   try { return (await VideoThumbnails.getThumbnailAsync(uri, { time: 500, quality: 0.7 })).uri; } catch { return null; }
+}
+
+// فتح ملف بعارض التطبيق (الاسم والحجم وزر مشاركة)
+export function openFile(m: { mediaUrl?: string | null; body?: string; media?: any; createdAt?: number }) {
+  if (!m.mediaUrl) return;
+  router.push({ pathname: '/file', params: { url: m.mediaUrl, name: m.body || m.media?.name || '', size: m.media?.size ? String(m.media.size) : '', type: m.media?.type || '', at: m.createdAt ? String(m.createdAt) : '' } });
 }

@@ -1,11 +1,11 @@
 // الرئيسية للمشترك (2.0): «يومك» بنظرة وحدة — تمرين اليوم، المدرب، الالتزام، الوزن، الاشتراك، واللي ينتظرك
 import React, { useCallback, useEffect, useState } from 'react';
+import { openFile } from '@/lib/media';
 import { RefreshControl, ScrollView, View, Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@/components/Icon';
-import * as WebBrowser from 'expo-web-browser';
 import { NameBadge } from '@/components/BadgeIcon';
 import { GenderSheet } from '@/components/GenderSheet';
 import { newer } from '@/components/UpdateGate';
@@ -176,7 +176,7 @@ export default function MemberHome() {
   if (today?.nextAppointment) waiting.push(<ListRow key="a" icon={today.nextAppointment.kind === 'video' ? 'videocam' : 'call'} tint="#34C759" title={tr('مكالمة مع المدرب')}
     sub={fmtWhen(today.nextAppointment.at) + (today.nextAppointment.status === 'requested' ? tr(' · بانتظار التأكيد') : '')} subColor={today.nextAppointment.status === 'requested' ? colors.warn : undefined} onPress={() => router.push('/member/schedule')} />);
   if (pinned && !pinned.deleted) waiting.push(<ListRow key="p" icon="pin" tint="#FF9500" title={pinned.kind === 'text' ? pinned.body : pinned.body || pinned.media?.name || tr('مرفق')}
-    sub={tr('مثبّت من المدرب · {0}', fmtRelative(pinned.createdAt))} onPress={() => (pinned.kind === 'file' && pinned.mediaUrl ? WebBrowser.openBrowserAsync(pinned.mediaUrl) : router.push('/member/chat'))} />);
+    sub={tr('مثبّت من المدرب · {0}', fmtRelative(pinned.createdAt))} onPress={() => (pinned.kind === 'file' && pinned.mediaUrl ? openFile(pinned) : router.push('/member/chat'))} />);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }}

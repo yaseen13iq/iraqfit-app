@@ -1,5 +1,6 @@
 // ملفات المحادثة: البرامج (PDF) وصور التقدّم والفيديوهات
 import React, { useCallback, useState } from 'react';
+import { openFile } from '@/lib/media';
 import { Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { useFocusEffect } from 'expo-router';
@@ -73,7 +74,7 @@ export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path:
       {data && !items.length && tab !== 'link' ? <Empty title={tr('لا توجد ملفات بعد')} body={tr('تُجمع هنا تلقائياً البرامج والصور المُرسلة في المحادثة.')} /> : null}
 
       {pinned && pinned.kind === 'file' && (tab === 'all' || tab === 'file') ? (
-        <Pressable onPress={() => pinned.mediaUrl && WebBrowser.openBrowserAsync(pinned.mediaUrl)}>
+        <Pressable onPress={() => openFile(pinned)}>
           <Card dark style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 }}>
             <View style={{ width: 48, height: 58, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}><T w="bold" size={12} color="#fff">PDF</T></View>
             <View style={{ flex: 1, gap: 2 }}>
@@ -110,7 +111,7 @@ export function FilesView({ path, top = 0, header, initialTab = 'all' }: { path:
           <T w="semibold" size={18}>{tr('البرامج والملفات')}</T>
           <Card style={{ paddingVertical: 4 }}>
             {files.filter((f) => f.id !== pinned?.id).map((m, i, arr) => (
-              <Pressable key={m.id} onPress={() => m.mediaUrl && WebBrowser.openBrowserAsync(m.mediaUrl)}
+              <Pressable key={m.id} onPress={() => openFile(m)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === arr.length - 1 ? 0 : 1, borderBottomColor: colors.line }}>
                 <View style={{ width: 40, height: 46, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}><T w="bold" size={11} color={colors.accent}>PDF</T></View>
                 <View style={{ flex: 1 }}>

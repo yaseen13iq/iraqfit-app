@@ -26,7 +26,7 @@ import { useChat } from '@/lib/useChat';
 import { useSession } from '@/lib/session';
 import { CallPill, SystemCard, LocationCard, ExerciseCard, SurveyCard, CheckinCard, kindLabel } from './MessageCards';
 import { notice, confirm } from '@/lib/confirm';
-import { shareFile, videoThumb } from '@/lib/media';
+import { videoThumb, openFile } from '@/lib/media';
 import { Composer } from './chat/Composer';
 import { VoicePlayer } from './chat/VoicePlayer';
 import { MediaViewer, type ViewerItem } from './chat/MediaViewer';
@@ -277,7 +277,7 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
     );
   } else if (m.kind === 'audio') content = <VoicePlayer id={m.id} url={m.mediaUrl} duration={m.media?.duration} mine={mine} transcript={m.media?.transcript} />;
   else if (m.kind === 'file') {
-    open = () => m.mediaUrl && shareFile(m.mediaUrl, m.media?.type, m.media?.name).catch(() => {});
+    open = () => openFile(m);
     content = (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: 236 }}>
         <View style={{ width: 44, height: 50, borderRadius: 10, backgroundColor: mine ? 'rgba(255,255,255,0.22)' : colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
