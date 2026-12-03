@@ -8,6 +8,8 @@ const schemaSql = sql1 + '\n' + sql2 + '\n' + sql3;
 // [الجدول، العمود، التعريف]
 export const COLUMNS = [
   ['messages', 'client_id', 'TEXT'],
+  ['messages', 'delivered_at', 'INTEGER'],
+  ['messages', 'read_at', 'INTEGER'],
   ['users', 'privacy', `TEXT NOT NULL DEFAULT '{}'`],
   ['users', 'prefs', `TEXT NOT NULL DEFAULT '{}'`],
   ['users', 'last_seen_at', 'INTEGER'],

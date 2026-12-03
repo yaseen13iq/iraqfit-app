@@ -50,11 +50,29 @@ export async function sendPush(env, userIds, { title, body, tk, data = {}, sound
 }
 
 // إشعار رسالة جديدة للطرف الثاني
+// وصلت: لما يكون جهاز المستلم متصل، أو يفتح التطبيق، نعلّم رسائله الواصلة ونخبر المرسل
+// toCoach = الرسائل اللي أرسلها المشترك ووصلت للمدرب
+export async function markDelivered(env, memberId, toCoach, at = Date.now()) {
+  const sender = toCoach ? memberId : COACH_ID;
+  const r = await env.DB.prepare('UPDATE messages SET delivered_at = ? WHERE member_id = ? AND sender_id = ? AND delivered_at IS NULL AND deleted_at IS NULL')
+    .bind(at, memberId, sender).run().catch(() => null);
+  if (r && r.meta && r.meta.changes) await hubPush(env, toCoach ? memberId : COACH_ID, { type: 'delivered', memberId, by: toCoach ? 'coach' : 'member', at });
+}
+
+// قُرئت: نحفظ وقت القراءة لكل رسالة (أول مرة تنقرأ بس)
+export async function markRead(env, memberId, byCoach, at = Date.now()) {
+  const sender = byCoach ? memberId : COACH_ID;
+  await env.DB.prepare('UPDATE messages SET read_at = ?, delivered_at = COALESCE(delivered_at, ?) WHERE member_id = ? AND sender_id = ? AND read_at IS NULL AND deleted_at IS NULL AND created_at <= ?')
+    .bind(at, at, memberId, sender, at).run().catch(() => null);
+}
+
 export async function notifyMessage(env, msg, memberName) {
   const toMember = msg.fromCoach;
   const { _preview, ...clean } = msg;
   const event = { type: 'message', message: clean };
-  await Promise.all([hubPush(env, msg.memberId, event), hubPush(env, COACH_ID, event)]);
+  const [toM, toC] = await Promise.all([hubPush(env, msg.memberId, event), hubPush(env, COACH_ID, event)]);
+  // جهاز المستلم متصل هسه = وصلت
+  if ((toMember ? toM : toC) > 0) await markDelivered(env, msg.memberId, !toMember);
   const body = msg.kind === 'text' ? msg.body.slice(0, 180) : msg._preview;
   const bodyK = previewKey(msg);
   if (toMember) await sendPush(env, [msg.memberId], { title: 'المدرب', body, tk: { title: ['المدرب'], body: bodyK }, data: { type: 'message', memberId: msg.memberId } });

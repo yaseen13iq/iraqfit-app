@@ -91,7 +91,9 @@ export function useChat(mode: Mode, memberId: string) {
   // التحميل الأول (بعد الرسم، والتحميل من جديد إذا تغيّرت المحادثة)
   useEffect(() => { let alive = true; Promise.resolve().then(() => { if (alive) load(); }); return () => { alive = false; }; }, [load]);
 
-  useEffect(() => realtime.on((ev) => {
+  useEffect(() => {
+  const isMine = (m: Message) => (mode === 'member' ? !m.fromCoach : m.fromCoach);
+  return realtime.on((ev) => {
     if (ev.type === 'message' && ev.message.memberId === memberId) {
       upsert(ev.message);
       const fromPeer = mode === 'member' ? ev.message.fromCoach : !ev.message.fromCoach;
@@ -102,6 +104,10 @@ export function useChat(mode: Mode, memberId: string) {
       typingTimer.current = setTimeout(() => setTyping(false), 4000);
     } else if (ev.type === 'read' && ((mode === 'member' && ev.by === 'coach') || (mode === 'coach' && ev.by === 'member' && ev.memberId === memberId))) {
       setPeerReadAt(ev.at);
+      // وقت القراءة لكل رسالة من رسائلي اللي انقرت هسه
+      setMessages((prev) => prev.map((m) => (isMine(m) && !m.readAt && !m.pending && m.createdAt <= ev.at ? { ...m, readAt: ev.at, deliveredAt: m.deliveredAt || ev.at } : m)));
+    } else if (ev.type === 'delivered' && ((mode === 'member' && ev.by === 'coach') || (mode === 'coach' && ev.by === 'member' && ev.memberId === memberId))) {
+      setMessages((prev) => prev.map((m) => (isMine(m) && !m.deliveredAt && !m.pending && m.createdAt <= ev.at ? { ...m, deliveredAt: ev.at } : m)));
     } else if (ev.type === 'pin') {
       if (mode === 'member') setPinnedId(ev.message ? ev.message.id : null);
     } else if (ev.type === 'message.deleted') {
@@ -110,7 +116,8 @@ export function useChat(mode: Mode, memberId: string) {
     } else if (ev.type === 'message.updated' && ev.message.memberId === memberId) {
       setMessages((prev) => prev.map((m) => (m.id === ev.message.id ? ev.message : m)));
     }
-  }), [memberId, mode, upsert, markRead]);
+  });
+  }, [memberId, mode, upsert, markRead]);
 
 
   const notifyTyping = useCallback(() => {

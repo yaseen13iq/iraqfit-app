@@ -209,6 +209,33 @@ await req('PATCH', '/me/privacy', { token: sara, body: { photo: 'everyone' } });
 const { tt } = await import('../src/i18n.js');
 ok(tt('en', ['{0} يتصل بك', 'سارة']) === 'سارة is calling you' && tt('ar', ['المدرب']) === 'المدرب' && tt('kmr', ['بعد {0} دقيقة تقريباً', 5]).includes('5'), 'ترجمة الإشعارات');
 
+console.log('وصلت وقُرئت مع الوقت');
+// المدرب متصل: رسالة المشترك تصير «وصلت» فوراً ويوصل الخبر للمشترك
+mws.events.length = 0;
+r = await req('POST', '/messages', { token: sara, body: { body: 'وصلتك؟' } });
+const dm = r.data.id;
+ok(await waitFor(() => mws.events.some((e) => e.type === 'delivered' && e.by === 'coach')), 'المشترك يعرف إن رسالته وصلت للمدرب');
+r = await req('GET', `/messages`, { token: sara });
+let mine = r.data.messages.find((x) => x.id === dm);
+ok(mine && mine.deliveredAt > 0 && !mine.readAt, 'وقت الوصول محفوظ والرسالة مو مقروءة بعد', mine);
+await req('POST', '/coach/members/' + sid + '/read', { token: coach });
+r = await req('GET', `/messages`, { token: sara });
+mine = r.data.messages.find((x) => x.id === dm);
+ok(mine && mine.readAt >= mine.deliveredAt, 'وقت القراءة محفوظ لكل رسالة', mine);
+// المشترك مو متصل: رسالة المدرب تبقى «أُرسلت» لحد ما يفتح
+mws.ws.close(); await wait(300);
+r = await req('POST', `/coach/members/${sid}/messages`, { token: coach, body: { body: 'هلا سارة' } });
+const cmid = r.data.id;
+r = await req('GET', `/coach/members/${sid}/messages`, { token: coach });
+let cmsg = r.data.messages.find((x) => x.id === cmid);
+ok(cmsg && !cmsg.deliveredAt, 'المشترك غير متصل: ما وصلت بعد', cmsg);
+const mws2 = await wsConnect(sara);
+ok(await waitFor(() => cws.events.some((e) => e.type === 'delivered' && e.by === 'member' && e.memberId === sid)), 'أول ما يتصل المشترك يوصل للمدرب إنها وصلت');
+r = await req('GET', `/coach/members/${sid}/messages`, { token: coach });
+cmsg = r.data.messages.find((x) => x.id === cmid);
+ok(cmsg && cmsg.deliveredAt > 0, 'وقت الوصول بعد الاتصال', cmsg);
+mws2.ws.close();
+
 cws.ws.close(); mws.ws.close();
 await wait(300);
 r = await req('GET', `/coach/members/${sid}/presence`, { token: coach });

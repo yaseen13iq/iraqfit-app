@@ -176,12 +176,15 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
     if (open) single.current = setTimeout(() => { single.current = null; open(); }, 260);
   };
 
+  // أُرسلت ✓ · وصلت ✓✓ · قُرئت ✓✓ ملوّنة
+  const seen = receipts && (read || !!m.readAt);
+  const reached = seen || !!m.deliveredAt;
   const meta = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: mine ? 'flex-end' : 'flex-start', marginTop: 2, direction: 'ltr' }}>
       {m.editedAt ? <T size={11} color={mine ? 'rgba(255,255,255,0.75)' : colors.faint}>{tr('معدّلة')}</T> : null}
       <T size={11} color={media || bare ? '#fff' : mine ? 'rgba(255,255,255,0.8)' : colors.faint}>{fmtTime(m.createdAt)}</T>
       {mine ? (m.pending ? <Ionicons name="time-outline" size={12} color="#E0E0FF" /> : m.failed ? null
-        : <Ionicons name={receipts && read ? 'checkmark-done' : 'checkmark'} size={15} color={receipts && read ? '#A5F3FC' : media || bare ? '#fff' : 'rgba(255,255,255,0.85)'} />) : null}
+        : <Ionicons name={seen || reached ? 'checkmark-done' : 'checkmark'} size={15} color={seen ? '#A5F3FC' : media || bare ? '#fff' : 'rgba(255,255,255,0.85)'} />) : null}
     </View>
   );
 
@@ -299,8 +302,8 @@ const noop = () => {};
 
 // قائمة الضغطة المطولة مثل آيمسج: الخلفية تتضبّب، والرسالة نفسها ترتفع من مكانها،
 // فوقها شريط التفاعلات وتحتها الأوامر. إذا الرسالة قريبة من الحافة تنزاح حتى يبين كلشي.
-const BAR_H = 52, GAP = 10, ROW_H = 47;
-function MessageMenu({ m, mine, rect, clone, actions, reactions, current, onReact, onClose }: { m: Message; mine: boolean; rect: Rect | null; clone: React.ReactNode; actions: Action[]; reactions: string[]; current?: string; onReact: (e: string) => void; onClose: () => void }) {
+const BAR_H = 52, GAP = 10, ROW_H = 47, INFO_ROW = 28;
+function MessageMenu({ m, mine, rect, clone, actions, reactions, current, onReact, onClose, info }: { m: Message; mine: boolean; rect: Rect | null; clone: React.ReactNode; actions: Action[]; reactions: string[]; current?: string; onReact: (e: string) => void; onClose: () => void; info?: { icon: any; label: string; time?: string; color?: string }[] }) {
   const { scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -314,7 +317,7 @@ function MessageMenu({ m, mine, rect, clone, actions, reactions, current, onReac
   };
 
   // مكان الرسالة: نفس مكانها بالمحادثة، وإذا ما يكفي فوق أو جوّا ننقلها لأقرب مكان يكفي
-  const menuH = actions.length * ROW_H;
+  const menuH = actions.length * ROW_H + (info && info.length ? info.length * INFO_ROW + 12 : 0);
   const r = rect || { x: mine ? 14 : W * 0.18, y: H * 0.35, w: W * 0.68, h: 60 };
   const minTop = insets.top + 12 + BAR_H + GAP;
   const room = H - insets.bottom - 12 - menuH - GAP - minTop;
@@ -367,6 +370,19 @@ function MessageMenu({ m, mine, rect, clone, actions, reactions, current, onReac
       {/* الأوامر */}
       <Animated.View style={[{ position: 'absolute', top: top + h + GAP, left: side(menuW), width: menuW }, pop(-menuH / 3)]}>
         <Glass fallback="blur" style={{ borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 18 }}>
+          {info && info.length ? (
+            <View accessible accessibilityLabel={info.map((x) => x.label + ' ' + (x.time || '')).join('، ')} style={{ paddingVertical: 6, paddingHorizontal: 16, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
+              {info.map((x) => (
+                <View key={x.label} style={{ height: INFO_ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name={x.icon} size={15} color={x.color || colors.muted} />
+                    <T size={13} color={colors.muted}>{x.label}</T>
+                  </View>
+                  {x.time ? <T size={13} color={colors.muted} style={{ fontVariant: ['tabular-nums'] }}>{x.time}</T> : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
           {actions.map((x, i) => (
             <Pressable key={x.label} onPress={() => close(x.run)} accessibilityRole="button"
               style={({ pressed }) => ({ height: ROW_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: pressed ? colors.line : 'transparent', borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line })}>
@@ -446,6 +462,13 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
     chat.react(m, e);
   }, [chat]);
 
+  // حالة رسالتي بالضبط: وقت الإرسال والوصول والقراءة
+  const menuInfo = menu && mineOf(menu) && !menu.pending && !['call', 'system'].includes(menu.kind) ? [
+    { icon: 'checkmark', label: tr('أُرسلت'), time: fmtTime(menu.createdAt) },
+    ...(menu.deliveredAt || menu.readAt ? [{ icon: 'checkmark-done', label: tr('وصلت'), time: fmtTime(menu.deliveredAt || menu.readAt!) }] : []),
+    ...(chat.receipts && menu.readAt ? [{ icon: 'checkmark-done', label: tr('قُرئت'), time: fmtTime(menu.readAt), color: colors.accent }]
+      : chat.receipts && chat.peerReadAt >= menu.createdAt ? [{ icon: 'checkmark-done', label: tr('قُرئت'), color: colors.accent }] : []),
+  ] : undefined;
   const own = menu ? mineOf(menu) && !['call', 'system', 'survey', 'checkin'].includes(menu.kind) : false;
   const editable = !!menu && own && menu.kind === 'text' && !menu.media?.sticker && now - menu.createdAt < 48 * 3600000;
   const actions: Action[] = menu ? [
@@ -536,10 +559,10 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         </Pressable>
       ) : null}
       </View>
-      <Composer inTabs={inTabs} mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
+      <Composer inTabs={inTabs} draftKey={'draft:' + mode + ':' + memberId} mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
         editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)} inputRef={inputRef}
         extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />
-      {menu ? <MessageMenu m={menu} mine={mineOf(menu)} rect={menuAt?.rect ?? null} actions={actions} reactions={reactions} current={menu.reactions?.[side]} onReact={(e) => react(menu, e)} onClose={() => setMenuAt(null)}
+      {menu ? <MessageMenu m={menu} mine={mineOf(menu)} rect={menuAt?.rect ?? null} info={menuInfo} actions={actions} reactions={reactions} current={menu.reactions?.[side]} onReact={(e) => react(menu, e)} onClose={() => setMenuAt(null)}
         clone={menuAt?.rect ? <Bubble clone m={menu} mine={mineOf(menu)} quoted={menu.replyTo ? byId.get(menu.replyTo) : null} read={mineOf(menu) && chat.peerReadAt >= menu.createdAt} receipts={chat.receipts}
           onLong={noop} onOpen={noop} onRetry={noop} onDouble={noop} onReact={noop} /> : null} /> : null}
       {viewer ? <MediaViewer item={viewer} canSave={canSave} onClose={() => setViewer(null)} /> : null}

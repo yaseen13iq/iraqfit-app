@@ -193,7 +193,7 @@ export type Message = {
     lat?: number; lng?: number; label?: string; exerciseId?: string; caller?: 'coach' | 'member'; sticker?: string; caption?: string; color?: string; outline?: boolean; muscle?: string; sets?: string; coverUrl?: string; surveyId?: string; questions?: number;
     weight?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; arm?: number | null; thigh?: number | null; bodyFat?: number | null; prevWeight?: number | null; note?: string;
   };
-  pending?: boolean; failed?: boolean; clientId?: string | null;
+  pending?: boolean; failed?: boolean; deliveredAt?: number | null; readAt?: number | null; clientId?: string | null;
 };
 export type Checkin = { id: string; at: number; weight: number | null; waist: number | null; chest: number | null; hips: number | null; arm: number | null; thigh: number | null; bodyFat: number | null; note: string; addedBy: string };
 export type DayPlan = { rest: boolean; title: string; note: string; exercises: string[] };

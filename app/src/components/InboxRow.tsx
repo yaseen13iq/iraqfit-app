@@ -13,6 +13,7 @@ import type { InboxItem } from '@/lib/api';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { cacheGet } from '@/lib/cache';
 
 const ACTION_W = 74;
 const OPEN = ACTION_W * 3;
@@ -55,6 +56,7 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
 
   const flag = item.flags[0];
   const flagText = flag ? (flag.type === 'expiring' ? (flag.days === 0 ? tr('ينتهي اليوم') : tr('ينتهي بعد {0} يوم', arNum(flag.days || 0))) : flag.type === 'expired' ? tr('الاشتراك منتهي') : tr('لا تواصل منذ {0} أيام', arNum(flag.days || 0))) : null;
+  const draft = (cacheGet<string>('draft:coach:' + item.id) || '').trim();
   const flagColor = flag?.type === 'expired' ? colors.danger : flag?.type === 'expiring' ? colors.warn : colors.muted;
   const act = (fn: (i: InboxItem) => void) => () => { settle(0); setTimeout(() => fn(item), 150); };
 
@@ -82,7 +84,8 @@ export function InboxRow({ item, actions, openId, setOpenId }: { item: InboxItem
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T size={14} color={item.unread ? colors.text2 : colors.muted} numberOfLines={1} style={{ flex: 1 }}>
-                {item.preview ? (item.lastFromCoach ? tr('أنت: ') : '') + tr(item.preview) : tr('لا توجد رسائل')}
+                {draft && !item.unread ? <T size={14} color={colors.danger}>{tr('مسودة: ')}</T> : null}
+                {draft && !item.unread ? draft : item.preview ? (item.lastFromCoach ? tr('أنت: ') : '') + tr(item.preview) : tr('لا توجد رسائل')}
               </T>
               {item.pinned && !item.unread ? <MaterialCommunityIcons name="pin" size={16} color={colors.faint} style={{ transform: [{ rotate: '45deg' }] }} /> : null}
               {item.unread ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, backgroundColor: item.muted ? '#A1A1AA' : colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }}><T w="bold" size={12} color="#fff" style={{ lineHeight: 18 }}>{arNum(item.unread)}</T></View> : null}

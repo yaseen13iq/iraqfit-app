@@ -25,6 +25,7 @@ import { Glass, hasLiquidGlass } from '../Glass';
 import { useTheme } from '@/lib/appearance';
 import { tr, isRTL } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
+import { cacheGet, cacheSet } from '@/lib/cache';
 
 const CANCEL_X = -110;
 const LOCK_Y = -80;
@@ -41,16 +42,18 @@ function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { ic
   );
 }
 
-export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef, inTabs }: {
+export function Composer({ draftKey, mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef, inTabs }: {
   inTabs?: boolean;
-  mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
+  draftKey?: string; mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
   editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>; inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
 }) {
   useTheme();
   // داخل تبويب أصلي: الشاشة نفسها تحسب مسافة الشريط السفلي، فما نضيف مسافة ثانية
   const rawInsets = useSafeAreaInsets();
   const insets = inTabs ? { ...rawInsets, bottom: 0 } : rawInsets;
-  const [text, setText] = useState('');
+  // المسودة: اللي تكتبه يبقى محفوظ إذا طلعت من المحادثة ورجعت
+  const [text, setTextState] = useState(() => (draftKey && cacheGet<string>(draftKey)) || '');
+  const setText = (v: string) => { setTextState(v); if (draftKey) cacheSet(draftKey, v); };
   const [attach, setAttach] = useState(false);
   const [stickers, setStickers] = useState(false);
   const [picker, setPicker] = useState(false);
@@ -234,7 +237,7 @@ export function Composer({ mode, onSend, onTyping, replyTo, onCancelReply, disab
     if (!body) return;
     setText('');
     onCancelReply();
-    haptic.select();
+    haptic.send();
     onSend({ kind: 'text', body, replyTo: replyTo?.id }).catch(() => {});
   };
   const saveEdit = async () => {

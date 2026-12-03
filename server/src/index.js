@@ -10,7 +10,7 @@ import {
 import { registerFeatures, logEvent, runFeatureCron } from './features.js';
 import { ensureSchema } from './schema.js';
 import { registerChatPlus } from './chatplus.js';
-import { hubPush, isOnline, sendPush, notifyMessage } from './notify.js';
+import { hubPush, isOnline, sendPush, notifyMessage, markDelivered, markRead } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
 import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf } from './platform.js';
 import { registerAdmin, runBadgeExpiry } from './admin.js';
@@ -291,8 +291,15 @@ async function msgOut(c, m) {
   if (out.media && out.media.coverKey) out.media.coverUrl = await signMedia(c.env, origin(c), out.media.coverKey);
   if (m.reactions && m.reactions !== '{}') { try { out.reactions = JSON.parse(m.reactions); } catch {} }
   if (m.client_id) out.clientId = m.client_id;
+  if (m.delivered_at) out.deliveredAt = m.delivered_at;
+  if (m.read_at) out.readAt = m.read_at;
   if (m.deleted_at) { out.body = ''; out.deleted = true; delete out.mediaUrl; delete out.media; delete out.reactions; }
   return out;
+}
+// إذا إشعار القراءة مطفي عند أحد الطرفين ما نرجع وقت القراءة
+function hideReads(list, receipts) {
+  if (!receipts) for (const m of list) if (m) delete m.readAt;
+  return list;
 }
 async function messageById(c, id) {
   const m = await c.env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(id).first();
@@ -316,6 +323,8 @@ async function listMessages(c, memberId) {
   const isCoachReq = c.get('user').role === 'coach';
   const cleared = isCoachReq ? ((await c.env.DB.prepare('SELECT coach_cleared_at FROM conversations WHERE member_id = ?').bind(memberId).first()) || {}).coach_cleared_at || 0 : 0;
   const receipts = await receiptsOn(c.env, memberId);
+  // فتح المحادثة = كل الرسائل الواصلة للطرف هذا صارت «وصلت»
+  c.executionCtx.waitUntil(markDelivered(c.env, memberId, isCoachReq));
   const before = Number(c.req.query('before')) || now() + 1;
   const after = Number(c.req.query('after')) || 0;
   const limit = Math.min(100, Math.max(1, Number(c.req.query('limit')) || 50));
@@ -326,7 +335,7 @@ async function listMessages(c, memberId) {
     const newer = (await c.env.DB.prepare('SELECT * FROM messages WHERE member_id = ? AND deleted_at IS NULL AND created_at > ? AND created_at >= ? ORDER BY created_at ASC LIMIT 25').bind(memberId, cleared, around).all()).results;
     const conv = await c.env.DB.prepare('SELECT coach_read_at, member_read_at, pinned_message_id FROM conversations WHERE member_id = ?').bind(memberId).first();
     return {
-      messages: await Promise.all([...older, ...newer].map((m) => msgOut(c, m))),
+      messages: hideReads(await Promise.all([...older, ...newer].map((m) => msgOut(c, m))), receipts),
       coachReadAt: conv && receipts ? conv.coach_read_at : 0, memberReadAt: conv && receipts ? conv.member_read_at : 0, pinnedId: conv ? conv.pinned_message_id : null, receipts,
       hasMore: older.length === 25, hasNewer: newer.length === 25
     };
@@ -337,7 +346,7 @@ async function listMessages(c, memberId) {
   const rows = after ? results : results.reverse();
   const conv = await c.env.DB.prepare('SELECT coach_read_at, member_read_at, pinned_message_id FROM conversations WHERE member_id = ?').bind(memberId).first();
   return {
-    messages: await Promise.all(rows.map((m) => msgOut(c, m))),
+    messages: hideReads(await Promise.all(rows.map((m) => msgOut(c, m))), receipts),
     coachReadAt: conv && receipts ? conv.coach_read_at : 0,
     memberReadAt: conv && receipts ? conv.member_read_at : 0,
     pinnedId: conv ? conv.pinned_message_id : null,
@@ -520,6 +529,7 @@ app.post('/messages/read', auth('member'), async (c) => {
   const u = c.get('user');
   const t = now();
   await c.env.DB.prepare('INSERT INTO conversations (member_id, member_read_at) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET member_read_at = excluded.member_read_at').bind(u.id, t).run();
+  await markRead(c.env, u.id, false, t);
   if (await receiptsOn(c.env, u.id)) c.executionCtx.waitUntil(hubPush(c.env, COACH_ID, { type: 'read', memberId: u.id, by: 'member', at: t }));
   return c.json({ ok: true, at: t });
 });
@@ -991,6 +1001,7 @@ coach.post('/members/:id/messages', async (c) => {
 coach.post('/members/:id/read', async (c) => {
   const t = now();
   await c.env.DB.prepare('INSERT INTO conversations (member_id, coach_read_at) VALUES (?, ?) ON CONFLICT(member_id) DO UPDATE SET coach_read_at = excluded.coach_read_at').bind(c.req.param('id'), t).run();
+  await markRead(c.env, c.req.param('id'), true, t);
   if (await receiptsOn(c.env, c.req.param('id'))) c.executionCtx.waitUntil(hubPush(c.env, c.req.param('id'), { type: 'read', by: 'coach', at: t }));
   return c.json({ ok: true, at: t });
 });
