@@ -15,7 +15,8 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { realtime } from '@/lib/realtime';
 import { useFeatures } from '@/lib/features';
-import { fapi, refreshForum, useForum, type FPost, type FStoryGroup } from '@/lib/forum';
+import { fapi, refreshForum, useForum, patchForumMe, type FPost, type FStoryGroup } from '@/lib/forum';
+import { notice } from '@/lib/confirm';
 import { haptic } from '@/lib/haptics';
 import { SkeletonPosts } from '@/components/Skeleton';
 
@@ -71,6 +72,14 @@ export function Community() {
   useFocusEffect(useCallback(() => { refreshForum(); load(); }, [load]));
   useEffect(() => realtime.on((ev: any) => { if (ev.type === 'forum.notif' || ev.type === 'forum.dm') refreshForum(); }), []);
   useEffect(() => { if (me && !me.rulesAccepted) router.push('/forum/rules'); }, [me]);
+  // المشرف غيّر اسم المستخدم: نخبره مرة وحدة أول ما يفتح المجتمع
+  const renamed = me?.usernameChanged;
+  useEffect(() => {
+    if (!renamed) return;
+    notice(tr('تغيّر اسم المستخدم'), tr('قام المشرف بتغيير اسم المستخدم الخاص بك من @{0} إلى @{1}.', renamed.from, renamed.to));
+    fapi('/me/username-seen', { method: 'POST' }).catch(() => {});
+    patchForumMe({ usernameChanged: null });
+  }, [renamed]);
 
   const more = async () => {
     if (!next) return;

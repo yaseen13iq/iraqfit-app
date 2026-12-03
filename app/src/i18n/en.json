@@ -1530,5 +1530,15 @@
 "بدء التسجيل": "Start recording",
 "تبديل الكاميرا": "Switch camera",
 "فيديو دائري": "Round video",
-"تشغيل بالصوت": "Play with sound"
+"تشغيل بالصوت": "Play with sound",
+"حذف حساب المجتمع": "Delete community account",
+"ينحذف اسم المستخدم والإيميل وكل منشوراتك وقصصك وومضاتك وتعليقاتك ورسائلك الخاصة نهائياً، وما تنسترجع.": "Your username, email and all your posts, stories, reels, comments and private messages are deleted for good and cannot be recovered.",
+"حسابك بالتطبيق ومحادثتك وملفاتك مع المدرب تبقى كما هي، وتقدر تسوي حساب مجتمع جديد بأي وقت.": "Your app account, chat and files with the coach stay as they are, and you can create a new community account any time.",
+"اكتب كلمة مرور المجتمع للتأكيد": "Enter your community password to confirm",
+"حذف نهائياً": "Delete for good",
+"حذف حساب المجتمع نهائياً؟": "Delete your community account for good?",
+"كل محتواك بالمجتمع ينحذف وما ينسترجع.": "All your community content will be deleted and cannot be recovered.",
+"انحذف حساب المجتمع": "Community account deleted",
+"تغيّر اسم المستخدم": "Username changed",
+"قام المشرف بتغيير اسم المستخدم الخاص بك من @{0} إلى @{1}.": "The admin changed your username from @{0} to @{1}."
 }

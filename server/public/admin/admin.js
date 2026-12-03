@@ -784,20 +784,29 @@
       const pr = h('select', { class: 'input' }, [['', 'بدون تغيير'], ['0', 'إلغاء الأولوية'], ['1', 'يوم'], ['7', 'أسبوع'], ['30', 'شهر'], ['-1', 'دائماً']].map(([v, l]) => h('option', { value: v }, l)));
       const scope = h('select', { class: 'input' }, Object.entries({ all: 'الكل', posts: 'المنشورات', comments: 'التعليقات', stories: 'القصص', reels: 'ومضات' }).map(([v, l]) => h('option', { value: v, selected: st.priorityScope === v ? true : null }, l)));
       const pw = h('input', { class: 'input ltr', type: 'text', autocomplete: 'off', placeholder: '8 أحرف على الأقل' });
+      const uname = h('input', { class: 'input ltr', type: 'text', autocomplete: 'off', value: u.username, placeholder: 'username' });
       const body = h('div', { class: 'db' },
         h('div', { class: 'card' }, h('div', { class: 'row' }, avatar(u, 'lg'), h('div', null, h('div', { style: { fontWeight: 700, fontSize: '18px' } }, u.name), h('div', { class: 'ltr muted' }, '@' + u.username), u.email ? h('div', { class: 'ltr small muted' }, u.email) : null)),
           u.userId && can('users') ? h('button', { class: 'btn ghost sm', type: 'button', style: { marginTop: '12px' }, onclick: () => openUser(u.userId) }, 'ملف التطبيق (للحظر من المنتدى أو التطبيق)') : null),
         h('div', { class: 'card grid' }, h('h3', null, 'منع النشر'), u.postBan ? h('p', { class: 'small', style: { color: 'var(--bad)', margin: 0 } }, `ممنوع لحد ${date(u.postBan.until, true)}${u.postBan.reason ? ' · ' + u.postBan.reason : ''}`) : null, ban, banReason),
         h('div', { class: 'card grid' }, h('h3', null, 'الأولوية بالنشر'), h('p', { class: 'hint' }, 'منشوراته وتعليقاته وقصصه تطلع للكل أول.'), u.priority ? h('p', { class: 'small', style: { margin: 0, color: 'var(--ok)' } }, u.priority.until ? 'لحد ' + date(u.priority.until, true) : 'دائماً') : null, h('div', { class: 'grid g2' }, field('المدة', pr), field('على', scope)),
           h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: u.featured, onchange: (e) => { st.featured = e.target.checked; } }), 'حساب مميز (قصصه تبين للكل وملفه بتصميم خاص)')),
+        u.kind === 'user' ? h('div', { class: 'card grid' }, h('h3', null, 'اسم المستخدم'), h('p', { class: 'hint' }, 'إذا غيّرته، يطلع له تنبيه أول ما يفتح المجتمع: «قام المشرف بتغيير اسم المستخدم الخاص بك».'), uname) : null,
         u.kind === 'founder' ? null : h('div', { class: 'card grid' }, h('h3', null, 'كلمة سر جديدة'), h('p', { class: 'hint' }, 'لما يطلب استرجاع حسابه من الدعم، اكتب كلمة سر جديدة ودزها له. راح ينطلع من كل الأجهزة.'), pw),
         h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
           const payload = { featured: st.featured };
           if (ban.value !== '') { payload.postBanDays = Number(ban.value); payload.postBanReason = banReason.value; }
           if (pr.value !== '') { payload.priorityDays = Number(pr.value); payload.priorityScope = scope.value; }
           if (pw.value) payload.password = pw.value;
+          if (u.kind === 'user' && uname.value.trim().toLowerCase().replace(/^@/, '') !== u.username) payload.username = uname.value.trim();
           try { await api('/forum/users/' + u.id, { method: 'PATCH', body: payload }); toast('انحفظ'); d.close(); done(); } catch (e) { fail(e); }
-        } }, 'حفظ')));
+        } }, 'حفظ')),
+        u.kind === 'user' ? h('div', { class: 'card grid' }, h('h3', { style: { color: 'var(--bad)' } }, 'حذف حساب المجتمع نهائياً'),
+          h('p', { class: 'hint' }, 'ينحذف اليوزر والإيميل وكل منشوراته وقصصه وومضاته وتعليقاته ورسائله الخاصة وملفاتها، بدون استرجاع. حسابه بالتطبيق وملفاته عند المدرب ما تنمس.'),
+          h('div', { class: 'row end' }, h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+            if (!(await confirmBox({ title: 'حذف حساب المجتمع نهائياً', text: `كل محتوى @${u.username} بالمجتمع ينحذف وما ينسترجع.`, ok: 'حذف نهائياً', danger: true, typeWord: u.username }))) return;
+            try { await api('/forum/users/' + u.id, { method: 'DELETE' }); toast('انحذف'); d.close(); done(); } catch (e) { fail(e); }
+          } }, 'حذف نهائياً'))) : null);
       const d = drawer('حساب منتدى', body);
     }
     async function founder() {

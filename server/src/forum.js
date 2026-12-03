@@ -25,8 +25,8 @@ export const DEFAULT_RULES = [
   'يحق للإدارة حذف أي محتوى أو إيقاف أي حساب يخالف القواعد.'
 ];
 const REPORT_REASONS = ['إساءة أو تنمّر', 'محتوى غير لائق', 'إزعاج أو سبام', 'معلومات كاذبة', 'انتحال شخصية', 'غير ذلك'];
-const USERNAME_RE = /^[a-z0-9_.]{3,24}$/;
-const RESERVED = ['admin', 'owner', 'founder', 'iraqfit', 'support', 'coach', 'help', 'official', 'moderator', 'mod'];
+export const USERNAME_RE = /^[a-z0-9_.]{3,24}$/;
+export const RESERVED = ['admin', 'owner', 'founder', 'iraqfit', 'support', 'coach', 'help', 'official', 'moderator', 'mod'];
 
 // ---------- كلمات السر ----------
 async function pbkdf2(password, salt, iter = 20000) {
@@ -227,6 +227,24 @@ export function registerForum(app, h) {
     if (!row || !(await checkPassword(String(b.password || ''), row.pass_hash))) return R(c, 401, 'wrong', 'اسم المستخدم أو كلمة المرور غير صحيحة');
     return c.json({ token: await newSession(c.env, row.id), me: await meOut(c, row) });
   });
+  // شاف تنبيه تغيير اسم المستخدم
+  f.post('/me/username-seen', async (c) => {
+    const me = c.get('fme');
+    if (!me) return R(c, 401, 'forum_auth', 'سجّل دخولك للمجتمع');
+    await c.env.DB.prepare('UPDATE forum_users SET username_notice = NULL WHERE id = ?').bind(me.id).run();
+    return c.json({ ok: true });
+  });
+  // المشترك يحذف حسابه بالمجتمع بنفسه (بعد تأكيد كلمة المرور)
+  f.delete('/me', async (c) => {
+    const me = c.get('fme');
+    if (!me) return R(c, 401, 'forum_auth', 'سجّل دخولك للمجتمع');
+    if (me.kind !== 'user') return R(c, 403, 'forbidden', 'هذا الحساب ما ينحذف من هنا');
+    if (!(await rateLimit(c.env, 'fdel:' + me.id, 5, 3600000))) return R(c, 429, 'rate_limited', 'محاولات كثيرة، انتظر قليلاً');
+    const b = await c.req.json().catch(() => ({}));
+    if (!(await checkPassword(String(b.password || ''), me.pass_hash))) return R(c, 401, 'wrong', 'كلمة المرور غير صحيحة');
+    await purgeForumAccount(c.env, me);
+    return c.json({ ok: true });
+  });
   f.post('/logout', async (c) => {
     const tok = c.req.header('x-forum-token') || '';
     await c.env.DB.prepare('DELETE FROM forum_sessions WHERE token_hash = ?').bind(await sha256('fs:' + tok)).run();
@@ -249,7 +267,8 @@ export function registerForum(app, h) {
     return {
       ...a, email: row.email, bio: row.bio, privacy: privOf(row), rulesAccepted: !!row.rules_at, createdAt: row.created_at,
       postBan: row.post_ban_until && row.post_ban_until > now() ? { until: row.post_ban_until, reason: row.post_ban_reason || '' } : null,
-      counts: await counts(c.env, row.id), unread: unread.n, dmUnread: dm.n, friendRequests: reqs.n
+      counts: await counts(c.env, row.id), unread: unread.n, dmUnread: dm.n, friendRequests: reqs.n,
+      usernameChanged: row.username_notice ? j(row.username_notice, null) : null
     };
   }
   f.get('/me', async (c) => {
@@ -1008,6 +1027,45 @@ export function registerForum(app, h) {
 <div style="max-width:480px;width:100%;padding:14px 16px;box-sizing:border-box"><b>${who}</b><p style="opacity:.85;white-space:pre-wrap;margin:6px 0 16px">${esc(r.caption)}</p>
 <p style="opacity:.6;font-size:14px">شوف ومضات أكثر بتطبيق عراق فيت</p></div></body></html>`);
   });
+}
+
+// ---------- حذف حساب المجتمع نهائياً ----------
+// ينحذف اليوزر والإيميل وكلمة المرور وكل منشوراته وقصصه وومضاته وتعليقاته وإعجاباته ومحادثاته الخاصة (والملفات من التخزين)،
+// بدون أي استرجاع. حسابه بالتطبيق وملفاته عند المدرب خط أحمر: ما تنمس.
+export async function purgeForumAccount(env, me) {
+  const id = me.id;
+  const all = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).all()).results;
+  for (const p of await all('SELECT * FROM posts WHERE author_id = ? AND deleted_at IS NULL', id)) await deletePost(env, p);
+  for (const s of await all('SELECT * FROM stories WHERE author_id = ?', id)) await deleteStory(env, s);
+  for (const r of await all('SELECT * FROM reels WHERE author_id = ? AND deleted_at IS NULL', id)) await deleteReel(env, r);
+  // المحادثات الخاصة معه: تنمسح كلها مع ملفاتها
+  const threads = await all('SELECT id FROM dm_threads WHERE a = ? OR b = ?', id, id);
+  for (const t of threads) {
+    for (const m of await all('SELECT media_key FROM dm_messages WHERE thread_id = ? AND media_key IS NOT NULL', t.id)) await env.MEDIA.delete(m.media_key).catch(() => {});
+    await env.DB.batch([env.DB.prepare('DELETE FROM dm_messages WHERE thread_id = ?').bind(t.id), env.DB.prepare('DELETE FROM dm_threads WHERE id = ?').bind(t.id)]);
+  }
+  // تعليقاته وإعجاباته على منشورات غيره: نمسحها ونرجع نحسب العدادات
+  const touched = await all(`SELECT DISTINCT target_type, target_id FROM comments WHERE author_id = ? UNION SELECT DISTINCT target_type, target_id FROM likes WHERE user_id = ?`, id, id);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM comments WHERE author_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM likes WHERE user_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM story_views WHERE viewer_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM follows WHERE follower = ? OR followee = ?').bind(id, id),
+    env.DB.prepare('DELETE FROM friends WHERE a = ? OR b = ?').bind(id, id),
+    env.DB.prepare('DELETE FROM blocks WHERE blocker = ? OR blocked = ?').bind(id, id),
+    env.DB.prepare('DELETE FROM hides WHERE owner = ? OR target = ?').bind(id, id),
+    env.DB.prepare('DELETE FROM forum_notifs WHERE forum_id = ? OR actor_id = ?').bind(id, id),
+    env.DB.prepare('DELETE FROM rankings WHERE forum_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM forum_sessions WHERE forum_id = ?').bind(id),
+  ]);
+  for (const t of touched) {
+    const table = t.target_type === 'post' ? 'posts' : t.target_type === 'reel' ? 'reels' : null;
+    if (!table) continue;
+    await env.DB.prepare(`UPDATE ${table} SET like_count = (SELECT count(*) FROM likes WHERE target_type = ? AND target_id = ?), comment_count = (SELECT count(*) FROM comments WHERE target_type = ? AND target_id = ? AND deleted_at IS NULL) WHERE id = ?`)
+      .bind(t.target_type, t.target_id, t.target_type, t.target_id, t.target_id).run().catch(() => {});
+  }
+  if (me.avatar_key && me.avatar_key.startsWith('fa/')) await env.MEDIA.delete(me.avatar_key).catch(() => {});
+  await env.DB.prepare('DELETE FROM forum_users WHERE id = ?').bind(id).run();
 }
 
 // ---------- الحذف (يمسح الملفات من التخزين) ----------

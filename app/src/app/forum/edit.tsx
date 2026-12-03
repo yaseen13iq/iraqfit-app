@@ -11,7 +11,8 @@ import { FAvatar } from '@/components/forum/FAvatar';
 import { colors, chev } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { fapi, forumUpload, forumLogout, refreshForum, patchForumMe, useForum, type FAuthor, type FMe, type FPrivacy } from '@/lib/forum';
+import { fapi, forumUpload, forumLogout, refreshForum, patchForumMe, useForum, deleteForumAccount, type FAuthor, type FMe, type FPrivacy } from '@/lib/forum';
+import { haptic } from '@/lib/haptics';
 import { confirm, notice } from '@/lib/confirm';
 import { SkeletonCards } from '@/components/Skeleton';
 
@@ -29,6 +30,7 @@ function EditForm({ me }: { me: FMe }) {
   const [priv, setPriv] = useState<FPrivacy>(me.privacy);
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ old: '', next: '' });
+  const [del, setDel] = useState<{ open: boolean; pass: string; busy: boolean }>({ open: false, pass: '', busy: false });
   const [blocked, setBlocked] = useState<{ blocked: FAuthor[]; hidden: { user: FAuthor; noStory: boolean; noPosts: boolean }[] } | null>(null);
   useEffect(() => { fapi('/me/blocked').then(setBlocked).catch(() => {}); }, []);
   const save = async () => {
@@ -98,6 +100,25 @@ function EditForm({ me }: { me: FMe }) {
           <Button title={tr('تغيير كلمة المرور')} kind="light" disabled={!pw.old || pw.next.length < 8} onPress={changePw} />
         </Card>
         <Button title={tr('تسجيل الخروج من المجتمع')} kind="danger" onPress={async () => { if (await confirm(tr('تسجيل الخروج من المجتمع؟'), tr('يمكنك تسجيل الدخول مجدداً باسم المستخدم وكلمة المرور.'), tr('خروج'))) { await forumLogout(); router.back(); router.back(); } }} />
+
+        {/* حذف حساب المجتمع نهائياً */}
+        <T w="semibold" size={13} color={colors.danger} style={{ paddingHorizontal: 4, marginTop: 10 }}>{tr('حذف حساب المجتمع')}</T>
+        <Card style={{ gap: 10 }}>
+          <T size={14} color={colors.text2} style={{ lineHeight: 22 }}>{tr('ينحذف اسم المستخدم والإيميل وكل منشوراتك وقصصك وومضاتك وتعليقاتك ورسائلك الخاصة نهائياً، وما تنسترجع.')}</T>
+          <T size={14} color={colors.text2} style={{ lineHeight: 22 }}>{tr('حسابك بالتطبيق ومحادثتك وملفاتك مع المدرب تبقى كما هي، وتقدر تسوي حساب مجتمع جديد بأي وقت.')}</T>
+          {del.open ? (
+            <>
+              <TextInput value={del.pass} onChangeText={(v) => setDel({ ...del, pass: v })} placeholder={tr('اكتب كلمة مرور المجتمع للتأكيد')} placeholderTextColor={colors.faint} secureTextEntry autoFocus
+                style={[inputStyle, { writingDirection: 'ltr', textAlign: 'left' }]} accessibilityLabel={tr('كلمة المرور')} />
+              <Button title={tr('حذف نهائياً')} kind="danger" loading={del.busy} disabled={del.pass.length < 8} onPress={async () => {
+                if (!(await confirm(tr('حذف حساب المجتمع نهائياً؟'), tr('كل محتواك بالمجتمع ينحذف وما ينسترجع.'), tr('حذف'), true))) return;
+                setDel({ ...del, busy: true });
+                try { await deleteForumAccount(del.pass); haptic.success(); notice(tr('انحذف حساب المجتمع')); router.back(); router.back(); }
+                catch (e: any) { haptic.error(); setDel({ ...del, busy: false }); notice(tr('تعذّر الحذف'), e.message); }
+              }} />
+            </>
+          ) : <Button title={tr('حذف حساب المجتمع')} kind="light" onPress={() => setDel({ ...del, open: true })} />}
+        </Card>
       </ScrollView>
     </KeyboardAvoidingView>
   );

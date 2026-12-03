@@ -6,7 +6,7 @@ import {
   signMedia, subStatus, pickSub, b64url, baghdadDay, dayStart
 } from './lib.js';
 import { hubPush, sendPush } from './notify.js';
-import { ensureFounder, deletePost, deleteStory, deleteReel, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
+import { ensureFounder, deletePost, deleteStory, deleteReel, purgeForumAccount, USERNAME_RE, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
   FEATURES, FEATURE_KEYS, globalFeatures, activeBan, BADGES, BADGE_MAP, badgeOut, badgeMap,
   UPDATE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX, SUPPORT_DEFAULT
@@ -863,13 +863,31 @@ export function registerAdmin(app, h) {
     if (b.postBanDays !== undefined) { const d = Number(b.postBanDays); banUntil = d > 0 ? t + Math.min(d, 3650) * DAY : d < 0 ? t + 3650 * DAY : null; banReason = banUntil ? clip(b.postBanReason, 200) : null; }
     if (b.priorityDays !== undefined) { const d = Number(b.priorityDays); pUntil = d > 0 ? t + Math.min(d, 3650) * DAY : d < 0 ? 9000000000000000 : null; pScope = pUntil ? (['posts', 'comments', 'stories', 'reels', 'all'].includes(b.priorityScope) ? b.priorityScope : 'all') : null; }
     if (b.featured !== undefined) featured = b.featured ? 1 : 0;
+    // تغيير اسم المستخدم: يوصله تنبيه أول ما يفتح المجتمع
+    let username = f.username, notice = f.username_notice;
+    if (b.username !== undefined && String(b.username).toLowerCase().replace(/^@/, '') !== f.username) {
+      const u = clip(b.username, 24).toLowerCase().replace(/^@/, '');
+      if (!USERNAME_RE.test(u)) return err(c, 400, 'bad_username', 'اسم المستخدم: أحرف إنجليزية صغيرة وأرقام والرمزان _ و . (من 3 إلى 24)');
+      if (await c.env.DB.prepare('SELECT id FROM forum_users WHERE username = ? AND id != ?').bind(u, f.id).first()) return err(c, 409, 'taken', 'هذا الاسم مستخدم');
+      notice = JSON.stringify({ from: f.username, to: u, at: t });
+      username = u;
+    }
     if (b.password) {
       if (String(b.password).length < 8) return err(c, 400, 'weak', 'كلمة المرور 8 أحرف على الأقل');
       pass = await forumHash(String(b.password));
       await c.env.DB.prepare('DELETE FROM forum_sessions WHERE forum_id = ?').bind(f.id).run();
     }
-    await c.env.DB.prepare('UPDATE forum_users SET post_ban_until = ?, post_ban_reason = ?, priority_until = ?, priority_scope = ?, featured = ?, pass_hash = ? WHERE id = ?').bind(banUntil, banReason, pUntil, pScope, featured, pass, f.id).run();
+    await c.env.DB.prepare('UPDATE forum_users SET post_ban_until = ?, post_ban_reason = ?, priority_until = ?, priority_scope = ?, featured = ?, pass_hash = ?, username = ?, username_notice = ? WHERE id = ?').bind(banUntil, banReason, pUntil, pScope, featured, pass, username, notice, f.id).run();
     await log(c, 'forum_user', f.id, Object.keys(b).filter((k) => k !== 'password').concat(b.password ? ['password_reset'] : []).join(','));
+    return c.json({ ok: true });
+  });
+  // حذف حساب المجتمع نهائياً (حسابه بالتطبيق وملفاته عند المدرب ما تنمس)
+  admin.delete('/forum/users/:fid', need('forum'), async (c) => {
+    const f = await c.env.DB.prepare('SELECT * FROM forum_users WHERE id = ?').bind(c.req.param('fid')).first();
+    if (!f) return err(c, 404, 'not_found', 'الحساب غير موجود');
+    if (f.kind !== 'user') return err(c, 403, 'forbidden', 'هذا الحساب ما ينحذف');
+    await purgeForumAccount(c.env, f);
+    await log(c, 'forum_user_delete', f.id, '@' + f.username);
     return c.json({ ok: true });
   });
   admin.get('/forum/settings', need('forum'), async (c) => {

@@ -242,5 +242,65 @@ r = await req('GET', '/forum/reels', { token: B.t, ft: Bt });
 ok(r.status === 200, 'وومضات تبقى إذا ظاهرة');
 await req('PUT', '/admin/api/features', { cookie: owner, body: { forum: { hidden: true }, stories: { hidden: true }, reels: { hidden: true } } });
 
+console.log('حذف حساب المجتمع وتغيير اسم المستخدم');
+{
+  await req('PUT', '/admin/api/features', { cookie: owner, body: { forum: { hidden: false }, stories: { hidden: false }, reels: { hidden: false } } });
+  const D = await member('دلشاد الحذف'), E = await member('آية الحذف');
+  let x = await req('POST', '/forum/signup', { token: D.t, body: { name: 'دلشاد', username: 'dilshad', email: 'd@example.com', password: 'dilshad-pass-1' } });
+  let Dt = x.data.token;
+  x = await req('POST', '/forum/signup', { token: E.t, body: { name: 'آية', username: 'aya.e', email: 'e@example.com', password: 'aya-pass-123' } });
+  const Et = x.data.token;
+  await req('POST', '/forum/rules', { token: D.t, ft: Dt }); await req('POST', '/forum/rules', { token: E.t, ft: Et });
+  x = await req('POST', '/forum/posts', { token: D.t, ft: Dt, body: { body: 'منشور دلشاد' } });
+  const dpost = x.data.id;
+  x = await req('POST', '/forum/posts', { token: E.t, ft: Et, body: { body: 'منشور آية' } });
+  const epost = x.data.id;
+  await req('POST', `/forum/posts/${epost}/like`, { token: D.t, ft: Dt });
+  await req('POST', `/forum/posts/${epost}/comments`, { token: D.t, ft: Dt, body: { body: 'تعليق دلشاد' } });
+  await req('POST', '/forum/dms/with/aya.e', { token: D.t, ft: Dt, body: { body: 'هلا' } });
+  // المدير يغيّر اسم المستخدم
+  const list = await req('GET', '/admin/api/forum/users?q=dilshad', { cookie: owner });
+  const fid = (list.data.items || []).find((u) => u.username === 'dilshad').id;
+  x = await req('PATCH', `/admin/api/forum/users/${fid}`, { cookie: owner, body: { username: 'aya.e' } });
+  ok(x.status === 409, 'ما يغيّره لاسم مستخدم مأخوذ', x.status);
+  x = await req('PATCH', `/admin/api/forum/users/${fid}`, { cookie: owner, body: { username: 'Dilshad.Fit' } });
+  ok(x.status === 200, 'المدير يغيّر اسم المستخدم');
+  x = await req('GET', '/forum/me', { token: D.t, ft: Dt });
+  ok(x.data.me.username === 'dilshad.fit' && x.data.me.usernameChanged && x.data.me.usernameChanged.from === 'dilshad' && x.data.me.usernameChanged.to === 'dilshad.fit', 'المستخدم يشوف تنبيه بالاسم الجديد', x.data.me);
+  await req('POST', '/forum/me/username-seen', { token: D.t, ft: Dt });
+  x = await req('GET', '/forum/me', { token: D.t, ft: Dt });
+  ok(x.data.me.usernameChanged === null, 'التنبيه يطلع مرة وحدة');
+  // الحذف
+  x = await req('DELETE', '/forum/me', { token: D.t, ft: Dt, body: { password: 'wrong-pass-1' } });
+  ok(x.status === 401, 'الحذف يحتاج كلمة المرور الصحيحة', x.status);
+  x = await req('DELETE', '/forum/me', { token: D.t, ft: Dt, body: { password: 'dilshad-pass-1' } });
+  ok(x.status === 200, 'حذف حساب المجتمع');
+  x = await req('GET', '/forum/me', { token: D.t, ft: Dt });
+  ok(x.status === 200 && x.data.me === null, 'الجلسة انتهت وماكو حساب');
+  x = await req('POST', '/forum/login', { token: D.t, body: { username: 'dilshad.fit', password: 'dilshad-pass-1' } });
+  ok(x.status === 401, 'ما يقدر يدخل بالحساب المحذوف');
+  x = await req('GET', `/forum/posts/${dpost}`, { token: E.t, ft: Et });
+  ok(x.status === 404, 'منشوراته انحذفت', x.status);
+  x = await req('GET', `/forum/posts/${epost}`, { token: E.t, ft: Et });
+  const ep = x.data.post || x.data;
+  ok(ep.likes === 0 && (ep.comments === 0 || ep.commentCount === 0), 'لايكاته وتعليقاته على غيره انحذفت والعدادات رجعت', ep);
+  x = await req('GET', '/forum/dms', { token: E.t, ft: Et });
+  ok(!(x.data.items || x.data.threads || []).length, 'محادثاته الخاصة انمسحت', x.data);
+  x = await req('GET', '/me', { token: D.t });
+  ok(x.status === 200, 'حسابه بالتطبيق باقي (خط أحمر)');
+  x = await req('POST', '/forum/signup', { token: D.t, body: { name: 'دلشاد', username: 'dilshad', email: 'd2@example.com', password: 'new-pass-1234' } });
+  ok(x.status === 201, 'يقدر يرجع يسجّل من جديد', x.data);
+  const D2 = x.data.token;
+  await req('POST', '/forum/rules', { token: D.t, ft: D2 });
+  x = await req('POST', '/forum/posts', { token: D.t, ft: D2, body: { body: 'منشور جديد' } });
+  const list2 = await req('GET', '/admin/api/forum/users?q=dilshad', { cookie: owner });
+  const fid2 = (list2.data.items || []).find((u) => u.username === 'dilshad').id;
+  x = await req('DELETE', `/admin/api/forum/users/${fid2}`, { cookie: owner });
+  ok(x.status === 200, 'المدير يحذف حساب المجتمع نهائياً');
+  x = await req('GET', '/forum/me', { token: D.t, ft: D2 });
+  ok(x.data.me === null, 'بعد حذف المدير ماكو حساب');
+  await req('PUT', '/admin/api/features', { cookie: owner, body: { forum: { hidden: true }, stories: { hidden: true }, reels: { hidden: true } } });
+}
+
 console.log(`\nالنتيجة: ${passed} نجح، ${failed} فشل`);
 process.exit(failed ? 1 : 0);

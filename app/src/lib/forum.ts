@@ -17,7 +17,7 @@ export type FStoryGroup = { author: FAuthor; mine: boolean; allSeen: boolean; la
 export type FReel = { id: string; url: string; coverUrl: string | null; caption: string; duration: number | null; width: number | null; height: number | null; views: number; likes: number; comments: number; liked: boolean; commentsLocked: boolean; createdAt: number; author: FAuthor; mine: boolean; shareUrl: string };
 export type FRelation = { self?: boolean; friend?: 'none' | 'sent' | 'received' | 'friends'; following?: boolean; followsMe?: boolean; blocked?: boolean; blockedMe?: boolean; hideStory?: boolean; hidePosts?: boolean };
 export type FPrivacy = { dm: 'all' | 'friends' | 'none'; hideFollows: boolean; protectStories: boolean };
-export type FMe = FAuthor & { email: string; bio: string; privacy: FPrivacy; rulesAccepted: boolean; createdAt: number; postBan: { until: number; reason: string } | null; counts: { posts: number; reels: number; followers: number; following: number; friends: number }; unread: number; dmUnread: number; friendRequests: number };
+export type FMe = FAuthor & { email: string; bio: string; privacy: FPrivacy; rulesAccepted: boolean; createdAt: number; postBan: { until: number; reason: string } | null; counts: { posts: number; reels: number; followers: number; following: number; friends: number }; unread: number; dmUnread: number; friendRequests: number; usernameChanged?: { from: string; to: string; at: number } | null };
 export type FConfig = { rules: string[]; supportEmail: string; reasons: string[]; keepDays: number; features: { forum: boolean; stories: boolean; reels: boolean } };
 
 let token: string | null = null;
@@ -85,6 +85,12 @@ export async function forumLogout() {
   try { await fapi('/logout', { method: 'POST' }); } catch {}
   await setForumToken(null);
   set({ me: null });
+}
+// حذف حساب المجتمع نهائياً (حسابه بالتطبيق وملفاته عند المدرب ما تنمس)
+export async function deleteForumAccount(password: string) {
+  await fapi('/me', { method: 'DELETE', body: { password } });
+  await setForumToken(null);
+  set({ me: null, hasAccount: null });
 }
 export function patchForumMe(p: Partial<FMe>) { if (state.me) set({ me: { ...state.me, ...p } }); }
 
