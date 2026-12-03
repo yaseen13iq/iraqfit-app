@@ -45,6 +45,9 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const feature = useFeatures();
   const [code, setCode] = useState('');
+  // الحقل يملك نصه (غير متحكَّم): بالآيفون (المعمارية الجديدة) لما الـ JS يتأخر، القيمة القديمة كانت ترجع وتمسح اللي ينكتب.
+  // نعيد رسمه بقيمة جديدة بس لما ننظّف النص (لصق رسالة كاملة أو رموز مو مسموحة)
+  const [fieldKey, setFieldKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -69,6 +72,7 @@ export default function Welcome() {
     const pasted = v.length - code.length > 1;
     const c = pasted ? extractCode(v) : cleanCode(v);
     setCode(c); setError(null);
+    if (c !== v.toUpperCase()) setFieldKey((k) => k + 1);
     // أول ما يكتمل الكود (كتابة أو لصق) ندخل مباشرة، بدون ما يحتاج يدور زر «متابعة» تحت الكيبورد
     if (c.length === 6 && c !== code) { haptic.select(); submit(c); }
   };
@@ -76,7 +80,7 @@ export default function Welcome() {
     const t = text ?? (await Clipboard.getStringAsync().catch(() => ''));
     const c = extractCode(t || '');
     if (c.length !== 6) { setError(tr('لا يوجد كود دعوة صالح في النص المنسوخ.')); haptic.error(); return; }
-    setCode(c); setError(null);
+    setCode(c); setError(null); setFieldKey((k) => k + 1);
     haptic.select();
     submit(c);
   };
@@ -143,8 +147,10 @@ export default function Welcome() {
               <Ionicons name="key-outline" size={20} color={focused ? colors.accent : colors.faint} />
               <TextInput
                 ref={input}
+                key={fieldKey}
+                autoFocus={fieldKey > 0}
                 testID="invite-code"
-                value={code}
+                defaultValue={code}
                 onChangeText={onChange}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
