@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/refs, react-hooks/immutability -- React Compiler غير مفعّل؛ الـrefs تُقرأ فقط داخل معالجات اللمس (PanResponder) وقيم Animated، وهذا هو النمط الصحيح لـ RN */
 // عارض الصور والفيديو بملء الشاشة: مشغّل فيديو خاص (تشغيل، تقديم، وقت، كتم)، حفظ بالجهاز ومشاركة
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, PanResponder, Platform, Pressable, ScrollView, StatusBar, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StatusBar, View, useWindowDimensions } from 'react-native';
 import { Modal } from '@/components/Modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -18,7 +18,7 @@ import { Glass, hasLiquidGlass } from '../Glass';
 import { useTheme } from '@/lib/appearance';
 import { haptic } from '@/lib/haptics';
 
-export type ViewerItem = { url: string; type: 'image' | 'video'; mime?: string; title?: string; poster?: string | null };
+export type ViewerItem = { url: string; type: 'image' | 'video'; mime?: string; title?: string; poster?: string | null; from?: { x: number; y: number; w: number; h: number } | null; aspect?: number };
 
 function TopButton({ icon, label, onPress, busy }: { icon: any; label: string; onPress: () => void; busy?: boolean }) {
   useTheme();
@@ -30,9 +30,30 @@ function TopButton({ icon, label, onPress, busy }: { icon: any; label: string; o
   );
 }
 
-export function MediaViewer({ item, canSave, onClose }: { item: ViewerItem; canSave: boolean; onClose: () => void }) {
+export function MediaViewer({ item, canSave, onClose: done }: { item: ViewerItem; canSave: boolean; onClose: () => void }) {
   useTheme();
   const insets = useSafeAreaInsets();
+  const { width: W, height: H } = useWindowDimensions();
+  // الصورة تكبر من مكانها بالمحادثة، وترجع لمكانها لما تسكّر
+  const grow = item.type === 'image' && !!item.from;
+  const p = useRef(new Animated.Value(grow ? 0 : 1)).current;
+  useEffect(() => { if (grow) Animated.spring(p, { toValue: 1, useNativeDriver: true, damping: 24, stiffness: 260, mass: 0.9 }).start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const closing = useRef(false);
+  const onClose = () => {
+    if (closing.current) return;
+    closing.current = true;
+    if (grow) Animated.timing(p, { toValue: 0, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => done());
+    else done();
+  };
+  const from = item.from || { x: 0, y: 0, w: W, h: H };
+  const aspect = item.aspect || from.w / Math.max(1, from.h);
+  const cw = Math.min(W, H * aspect);
+  const s0 = from.w / Math.max(1, cw);
+  const flyStyle = grow ? { transform: [
+    { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [from.x + from.w / 2 - W / 2, 0] }) },
+    { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [from.y + from.h / 2 - H / 2, 0] }) },
+    { scale: p.interpolate({ inputRange: [0, 1], outputRange: [s0, 1] }) },
+  ] } : null;
   const [chrome, setChrome] = useState(true);
   const [saving, setSaving] = useState(false);
   const fade = useRef(new Animated.Value(1)).current;
@@ -50,13 +71,14 @@ export function MediaViewer({ item, canSave, onClose }: { item: ViewerItem; canS
   const share = () => shareFile(item.url, item.mime).catch(() => {});
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']} statusBarTranslucent>
+    <Modal visible transparent={grow} animationType={grow ? 'none' : 'fade'} onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']} statusBarTranslucent>
       <StatusBar hidden={!chrome} barStyle="light-content" />
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
+      <View style={{ flex: 1 }}>
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000', opacity: p }} />
         {item.type === 'image'
-          ? <ZoomImage url={item.url} onTap={() => setChrome((v) => !v)} />
+          ? <Animated.View style={[{ flex: 1 }, flyStyle]}><ZoomImage url={item.url} onTap={() => setChrome((v) => !v)} /></Animated.View>
           : <VideoPlayerView url={item.url} chrome={chrome} setChrome={setChrome} fade={fade} bottomInset={insets.bottom} poster={item.poster} onClose={onClose} />}
-        <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', opacity: fade, direction: 'ltr' }}>
+        <Animated.View pointerEvents={chrome ? 'box-none' : 'none'} style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between', opacity: Animated.multiply(fade, p), direction: 'ltr' }}>
           <TopButton icon="close" label={tr('إغلاق')} onPress={onClose} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {canSave && Platform.OS !== 'web' ? <TopButton icon="share-outline" label={tr('مشاركة')} onPress={share} /> : null}

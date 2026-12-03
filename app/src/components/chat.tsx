@@ -194,7 +194,13 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
     content = <CustomSticker url={m.mediaUrl} caption={m.media?.caption} color={m.media?.color} outline={m.media?.outline !== false} size={150} />;
   } else if (m.kind === 'image') {
     const w = 230, h = m.media?.width && m.media?.height ? Math.min(320, Math.max(140, (w * m.media.height) / m.media.width)) : 240;
-    open = () => m.mediaUrl && onOpen({ url: m.mediaUrl, type: 'image', mime: m.media?.type });
+    open = () => {
+      if (!m.mediaUrl) return;
+      const base = { url: m.mediaUrl, type: 'image' as const, mime: m.media?.type, aspect: m.media?.width && m.media?.height ? m.media.width / m.media.height : undefined };
+      const node = body.current;
+      if (!node?.measureInWindow) { onOpen(base); return; }
+      node.measureInWindow((x, y, w, h) => onOpen({ ...base, from: w ? { x, y, w, h } : null }));
+    };
     content = !mine && !dl.show ? <DownloadCard m={m} w={w} h={h} onLoad={dl.load} /> : (
       <View>
         <Image source={{ uri: m.mediaUrl }} style={{ width: w, height: h, borderRadius: 18, backgroundColor: colors.placeholder }} contentFit="cover" transition={150} recyclingKey={m.id} />
