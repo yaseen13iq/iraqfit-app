@@ -43,7 +43,7 @@ function Sparks({ size }: { size: number }) {
 
 // الإطار الملكي المتحرك حول الصورة
 function RoyalFrame({ uri, name, size }: { uri: string | null; name: string; size: number }) {
-  // ثابت وهادئ: بدون دوران أو ارتداد (قرار ياسين: لا حركات بلا داعي عند فتح الملفات والشارات)
+  // ثابت وهادئ: بدون دوران أو ارتداد
   const inner = size - 16;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>

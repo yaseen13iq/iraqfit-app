@@ -1,5 +1,5 @@
 // أيقونات آبل الأصلية (SF Symbols) على الآيفون، وأيقونات Ionicons على أندرويد والويب.
-// نفس واجهة Ionicons حتى كل الشاشات تتحول بدون تغيير بالاستدعاء (قرار ياسين، الرقم 6 بالخطة).
+// نفس واجهة Ionicons حتى كل الشاشات تتحول بدون تغيير بالاستدعاء.
 // الخريطة مقيّدة بأنواع رموز SF Symbols 4 وأقدم، يعني كل رمز موجود فعلاً على iOS 16.4 وأحدث (يتأكد منه tsc).
 import React from 'react';
 import { Platform, type StyleProp, type TextStyle } from 'react-native';

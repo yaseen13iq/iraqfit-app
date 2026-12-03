@@ -1,4 +1,4 @@
-// تبويبات المشترك: شريط آيفون الأصلي (زجاج Liquid Glass حقيقي على iOS 26 وأحدث، وشريط Material على أندرويد)
+// تبويبات المشترك (خمسة بالكثير حتى ما يطلع تبويب More بالآيفون؛ التقدّم صفحة تنفتح من الرئيسية والإعدادات): شريط آيفون الأصلي (زجاج Liquid Glass حقيقي على iOS 26 وأحدث، وشريط Material على أندرويد)
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
@@ -14,7 +14,7 @@ export default function MemberTabs() {
   useTheme();
   const { me, refresh } = useSession();
   const feature = useFeatures();
-  const tabHidden = (k: 'schedule' | 'progress') => !!feature(k).hidden;
+  const tabHidden = (k: 'schedule') => !!feature(k).hidden;
   // المجتمع يبين بس إذا المالك أظهر المنتدى أو ومضات من لوحة التحكم
   const community = visible(feature('forum')) || visible(feature('reels'));
   const fm = useForum().me;
@@ -40,7 +40,7 @@ export default function MemberTabs() {
   const unread = onChat ? 0 : (me?.unread || 0) + extra;
 
   return (
-    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown" badgeBackgroundColor={colors.danger} labelVisibilityMode="labeled" indicatorColor={colors.accentSoft}
+    <NativeTabs tintColor={colors.accent} minimizeBehavior="never" badgeBackgroundColor={colors.danger} labelVisibilityMode="labeled" indicatorColor={colors.accentSoft}
       labelStyle={{ fontFamily: 'IBMPlexSansArabic_500Medium', fontSize: 10 }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{tr('الرئيسية')}</NativeTabs.Trigger.Label>
@@ -48,7 +48,7 @@ export default function MemberTabs() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="chat" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{tr('المدرب')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' }} md="forum" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'message', selected: 'message.fill' }} md="chat_bubble" />
         {unread ? <NativeTabs.Trigger.Badge>{arNum(unread)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="community" hidden={!community}>
@@ -60,13 +60,9 @@ export default function MemberTabs() {
         <NativeTabs.Trigger.Label>{tr('جدولي')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} md="calendar_month" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="progress" hidden={tabHidden('progress')}>
-        <NativeTabs.Trigger.Label>{tr('تقدّمي')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'chart.line.uptrend.xyaxis', selected: 'chart.line.uptrend.xyaxis' }} md="monitoring" />
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Label>{tr('حسابي')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="account_circle" />
+        <NativeTabs.Trigger.Label>{tr('الإعدادات')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md="settings" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

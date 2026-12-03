@@ -77,7 +77,7 @@ export default function VerifyRequest() {
         </Press>
       </View>
       <KeyboardAwareScrollView bottomOffset={90} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140, gap: 18 }}>
-        <Animated.View entering={en(FadeInDown.springify().damping(18))} style={{ alignItems: 'center', gap: 10, paddingTop: 6 }}>
+        <Animated.View entering={en(FadeInDown.duration(220))} style={{ alignItems: 'center', gap: 10, paddingTop: 6 }}>
           <View style={{ width: 84, height: 84, borderRadius: 28, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}>
             <BadgeIcon type={type} size={52} />
           </View>
@@ -85,7 +85,7 @@ export default function VerifyRequest() {
           {desc ? <T size={14} color={colors.muted} style={{ textAlign: 'center', lineHeight: 22 }}>{tr(desc)}</T> : null}
         </Animated.View>
 
-        <Animated.View entering={en(FadeInDown.springify().damping(18))} style={{ backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 10 }}>
+        <Animated.View entering={en(FadeInDown.duration(220))} style={{ backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 10 }}>
           <T w="semibold" size={15}>{tr('شروط التوثيق')}</T>
           {[
             ['call-outline', tr('رقم هاتف صحيح')],
@@ -100,7 +100,7 @@ export default function VerifyRequest() {
           ))}
         </Animated.View>
 
-        <Animated.View entering={en(FadeInDown.springify().damping(18))} style={{ gap: 14 }}>
+        <Animated.View entering={en(FadeInDown.duration(220))} style={{ gap: 14 }}>
           <Field icon="call-outline" label={tr('رقم الهاتف')} ok={phoneOk} error={touched && !phoneOk ? tr('أدخل رقم هاتف صحيح، مثل 07701234567') : null}>
             <T w="semibold" size={15} color={colors.muted} style={{ writingDirection: 'ltr' }}>+964</T>
             <TextInput value={phone} onChangeText={setPhone} placeholder="770 123 4567" placeholderTextColor={colors.faint} keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel"

@@ -71,7 +71,7 @@ export default function ExerciseEditor() {
 
   const save = async () => {
     setBusy(true);
-    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/coach/library'); } } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
+    try { const e = await ensureSaved(); if (e) { savedRef.current = true; if (router.canGoBack()) router.back(); else router.replace('/c/library'); } } catch (e: any) { notice(tr('تعذّر الحفظ'), e.message); } finally { setBusy(false); }
   };
 
   const pickVideo = async () => {
@@ -133,13 +133,13 @@ export default function ExerciseEditor() {
   const remove = async () => {
     if (!ex || !(await confirm(tr('حذف التمرين'), tr('سيُحذف الفيديو ويختفي من جداول المشتركين.'), tr('حذف'), true))) return;
     await api(`/coach/exercises/${ex.id}`, { method: 'DELETE' }).catch((e) => notice(tr('تعذّر الحذف'), e.message));
-    router.replace('/coach/library');
+    router.replace('/c/library');
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior="padding">
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/coach/library'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/c/library'))} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: 6 }}>
           <Ionicons name={chev.back} size={26} color={colors.accent} />
           <T size={16} color={colors.accent}>{tr('المكتبة')}</T>
         </Pressable>

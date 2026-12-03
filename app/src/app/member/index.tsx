@@ -223,7 +223,7 @@ export default function MemberHome() {
           <T w="bold" size={streak ? 26 : 20} style={{ lineHeight: 34 }}>{streak ? tr('{0} يوم', arNum(streak)) : tr('ابدأ اليوم')}</T>
           <T size={12} color={colors.muted} numberOfLines={2}>{nextMilestone ? tr('باقي {0} لشارة {1} يوم', arNum(nextMilestone - streak), arNum(nextMilestone)) : tr('أفضل سلسلة: {0} يوم', arNum(best))}</T>
         </Press>
-        <Press onPress={() => router.push('/member/progress')} scale={0.97} haptic={false} accessibilityRole="button" style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, gap: 6 }}>
+        <Press onPress={() => router.push('/progress')} scale={0.97} haptic={false} accessibilityRole="button" style={{ flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 14, gap: 6 }}>
           <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: weighOld ? colors.warn : '#30B0C7', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="scale" size={18} color="#fff" /></View>
           <T w="medium" size={13} color={colors.muted}>{tr('وزنك')}</T>
           <T w="bold" size={26} style={{ lineHeight: 34 }}>{today?.lastCheckin?.weight ? tr('{0} كغم', n1(today.lastCheckin.weight)) : '—'}</T>

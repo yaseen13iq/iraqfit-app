@@ -4,7 +4,7 @@ import { Platform, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import Animated, { FadeIn, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, Easing, withSpring } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, Easing } from 'react-native-reanimated';
 import * as WebBrowser from 'expo-web-browser';
 import * as Clipboard from 'expo-clipboard';
 import Svg, { Path } from 'react-native-svg';
@@ -32,7 +32,7 @@ function Float({ delay, children, style }: { delay: number; children: React.Reac
   }, [y, delay]);
   const a = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   return (
-    <Animated.View entering={en(FadeInDown.springify().damping(16))} style={[style, a]}>
+    <Animated.View entering={en(FadeInDown.duration(220))} style={[style, a]}>
       {children}
     </Animated.View>
   );
@@ -49,8 +49,6 @@ export default function Welcome() {
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const shake = useSharedValue(0);
-  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
   const dark = scheme === 'dark';
   const shadow = { shadowColor: '#000', shadowOpacity: dark ? 0.4 : 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 4 };
 
@@ -63,7 +61,6 @@ export default function Welcome() {
     } catch (e: any) {
       setError(e.message);
       haptic.error();
-      shake.set(withSequence(withTiming(-10, { duration: 50 }), withTiming(10, { duration: 50 }), withTiming(-6, { duration: 50 }), withTiming(6, { duration: 50 }), withSpring(0)));
     } finally { setBusy(false); }
   };
 
@@ -140,7 +137,7 @@ export default function Welcome() {
               </Press>
             ) : null}
           </View>
-          <Animated.View style={shakeStyle}>
+          <View>
             <Press haptic={false} scale={0.99} accessible={false} onPress={() => input.current?.focus()} style={{ height: 66, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : focused ? colors.accent : colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
               <Ionicons name="key-outline" size={20} color={focused ? colors.accent : colors.faint} />
               <TextInput
@@ -165,7 +162,7 @@ export default function Welcome() {
               />
               <T size={12} color={code.length === 6 ? colors.success : colors.muted}>{`${code.length}/6`}</T>
             </Press>
-          </Animated.View>
+          </View>
           {error ? <Animated.View entering={en(FadeIn)}><T size={14} color={colors.danger}>{error}</T></Animated.View> : null}
         </Animated.View>
 

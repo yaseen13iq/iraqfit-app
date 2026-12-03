@@ -1,6 +1,5 @@
 appId: com.iraqfit.app
 ---
-# شريط التبويبات بآيفون 26 يصغر لزر واحد وقت التمرير، فنرجع لأعلى الصفحة (يكبر الشريط) قبل كل ضغطة على تبويب
 - launchApp
 - waitForAnimationToEnd:
     timeout: 8000
@@ -15,51 +14,36 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/${MODE}_10_home
 - scroll
 - takeScreenshot: shots/${MODE}_11_home_scrolled
-- swipe:
-    direction: DOWN
-- swipe:
-    direction: DOWN
-- tapOn:
-    text: "جدولي"
-    optional: true
+- tapOn: "جدولي"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_20_schedule
 - scroll
 - takeScreenshot: shots/${MODE}_21_schedule_scrolled
-- swipe:
-    direction: DOWN
-- swipe:
-    direction: DOWN
-- tapOn:
-    text: "تقدّمي"
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: shots/${MODE}_22_progress
 - runFlow:
     when:
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
-- swipe:
-    direction: DOWN
-- swipe:
-    direction: DOWN
-- tapOn: "حسابي"
+- tapOn: "الإعدادات"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_12_account
 - scroll
 - takeScreenshot: shots/${MODE}_13_account_scrolled
 - scroll
 - takeScreenshot: shots/${MODE}_14_account_bottom
+- scrollUntilVisible:
+    element: "تقدّمي"
+    direction: UP
+- tapOn: "تقدّمي"
+- waitForAnimationToEnd
+- takeScreenshot: shots/${MODE}_22_progress
+- tapOn: "رجوع"
+- waitForAnimationToEnd
 - runFlow:
     when:
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
-- swipe:
-    direction: DOWN
-- swipe:
-    direction: DOWN
 - tapOn: "المدرب"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_15_chat

@@ -46,7 +46,7 @@ export default function Account() {
 
   return (
     <ScrollView {...scrollInsets} style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingTop: top, paddingHorizontal: 18, paddingBottom: 40, gap: 14 }}>
-      <TabTitle title={tr('حسابي')} />
+      <TabTitle title={tr('الإعدادات')} />
       <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
         <Pressable onPress={async () => { if (await pickAvatar('/avatar')) refresh(); }} accessibilityRole="button" accessibilityLabel={tr('تغيير الصورة الشخصية')}>
           <Avatar name={me.name} uri={me.avatarUrl} size={80} />
@@ -81,6 +81,7 @@ export default function Account() {
       ) : null}
 
       <Card style={{ paddingVertical: 4 }}>
+        {!feature('progress').hidden ? <SettingsRow icon="stats-chart" color="#2563EB" label={tr('تقدّمي')} onPress={() => router.push('/progress')} /> : null}
         <SettingsRow icon="trophy" color="#FF2D55" label={tr('رحلتي مع عراق فيت')} onPress={() => router.push('/journey')} />
         <SettingsRow icon="folder-open" color="#0E7C66" label={tr('ملفاتي')} onPress={() => router.push('/files')} />
         {fVisible(feature('library')) ? <SettingsRow icon="play-circle" color="#9333EA" label={tr('مكتبة التمارين')} onPress={() => router.push('/library')} /> : null}

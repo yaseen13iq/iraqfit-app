@@ -18,11 +18,12 @@ export function WallArt({ wall, photo, blur, scheme, idSuffix = '' }: { wall: Wa
     return photo ? <Image source={{ uri: wallPath(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={blur ? 24 : 0} />
       : <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bubble }]} />;
   }
-  const pid = 'p' + wall.id + idSuffix;
+  // المعرّف يتغيّر ويه الوضع: react-native-svg يحتفظ بالنقشة والتدرج حسب المعرّف، فبدونه تبقى ألوان الفاتح بالداكن
+  const pid = 'p' + wall.id + scheme + idSuffix;
   if (wall.kind === 'gradient') {
     const [a, b, c] = scheme === 'dark' ? wall.dark : wall.light;
     return (
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+      <Svg key={pid} width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={pid} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={a} /><Stop offset="0.5" stopColor={b} /><Stop offset="1" stopColor={c} />
@@ -34,7 +35,7 @@ export function WallArt({ wall, photo, blur, scheme, idSuffix = '' }: { wall: Wa
   }
   const [bg, ink] = scheme === 'dark' ? wall.dark : wall.light;
   return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+    <Svg key={pid} width="100%" height="100%" style={StyleSheet.absoluteFill}>
       <Defs>
         <Pattern id={pid} patternUnits="userSpaceOnUse" width={TILE} height={TILE}>
           {PLACES.map(([x, y, r, s], i) => (

@@ -83,7 +83,7 @@ function Gate() {
       }
       else if (data.type === 'appeal') refresh();
       else if (me.role === 'member' && data.type === 'schedule') router.push('/member/schedule');
-      else if (me.role === 'member' && data.type === 'progress') router.push('/member/progress');
+      else if (me.role === 'member' && data.type === 'progress') router.push('/progress');
       else if (me.role === 'coach' && (data.type === 'appointment' || data.type === 'followup' || data.type === 'expiring')) router.push('/coach/followup');
     };
     Notifications.getLastNotificationResponseAsync().then((r) => r && open(r.notification.request.content.data)).catch(() => {});
