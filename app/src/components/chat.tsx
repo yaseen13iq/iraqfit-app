@@ -6,6 +6,9 @@ import Reanimated, { FadeInDown, interpolate, useAnimatedStyle, useSharedValue, 
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { BlurView } from 'expo-blur';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEvent } from 'expo';
+import Svg, { Circle } from 'react-native-svg';
 import { useEnter } from '@/lib/motion';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Modal } from '@/components/Modal';
@@ -39,6 +42,54 @@ import { SkeletonBubbles } from '@/components/Skeleton';
 import { FilesView } from '@/components/FilesView';
 
 export const REACTIONS = ['❤️', '👍', '🔥', '😂', '😮', '🙏', '💪'];
+
+// رسالة فيديو دائرية: تشتغل لحالها بدون صوت، وضغطة تشغّلها من البداية بالصوت (مثل تيليجرام)
+const ROUND = 210;
+function RoundVideo({ m, meta, onLong }: { m: Message; meta: React.ReactNode; onLong: () => void }) {
+  useTheme();
+  const player = useVideoPlayer(m.mediaUrl || null, (p) => { p.loop = true; p.muted = true; p.timeUpdateEventInterval = 0.2; p.play(); });
+  const [sound, setSound] = useState(false);
+  const time = useEvent(player, 'timeUpdate', { currentTime: 0 } as any) as any;
+  const total = m.media?.duration || player.duration || 0;
+  const p = sound && total ? Math.min(1, (time?.currentTime || 0) / total) : 0;
+  // expo-video: التحكم بالمشغّل يكون بتغيير خصائصه مباشرة
+  /* eslint-disable react-hooks/immutability */
+  const toggle = () => {
+    haptic.tap();
+    if (!sound) { player.currentTime = 0; player.muted = false; player.loop = false; player.play(); setSound(true); }
+    else { player.muted = true; player.loop = true; player.play(); setSound(false); }
+  };
+  // لما يخلص بالصوت يرجع يلف بدون صوت
+  useEffect(() => {
+    const sub = player.addListener('playToEnd', () => { player.muted = true; player.loop = true; player.play(); setSound(false); });
+    return () => sub.remove();
+  }, [player]);
+  /* eslint-enable react-hooks/immutability */
+  const R = ROUND / 2 - 2, C = 2 * Math.PI * R;
+  return (
+    <Pressable onPress={toggle} onLongPress={onLong} delayLongPress={280} accessibilityRole="button" accessibilityLabel={sound ? tr('كتم الصوت') : tr('تشغيل بالصوت')}
+      style={{ width: ROUND, height: ROUND }}>
+      <View style={{ width: ROUND, height: ROUND, borderRadius: ROUND / 2, overflow: 'hidden', backgroundColor: colors.placeholder }}>
+        {m.media?.coverUrl ? <Image source={{ uri: m.media.coverUrl }} style={{ position: 'absolute', width: ROUND, height: ROUND }} contentFit="cover" /> : null}
+        {m.mediaUrl ? <VideoView player={player} style={{ width: ROUND, height: ROUND }} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} /> : null}
+      </View>
+      <Svg width={ROUND} height={ROUND} style={{ position: 'absolute' }} pointerEvents="none">
+        {sound ? <Circle cx={ROUND / 2} cy={ROUND / 2} r={R} stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`${C * p} ${C}`} transform={`rotate(-90 ${ROUND / 2} ${ROUND / 2})`} /> : null}
+      </Svg>
+      {!sound ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: ROUND / 2 - 16, left: ROUND / 2 - 16, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="volume-mute" size={16} color="#fff" />
+        </View>
+      ) : null}
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: 8, alignSelf: 'center', flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+        <View style={{ backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 }}>
+          <T size={11} color="#fff" style={{ fontVariant: ['tabular-nums'] }}>{fmtDuration(sound ? Math.max(0, total - (time?.currentTime || 0)) : total)}</T>
+        </View>
+        <View style={{ backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
+      </View>
+    </Pressable>
+  );
+}
 
 function VideoThumb({ m, onOpen }: { m: Message; onOpen: (poster: string | null) => void }) {
   useTheme();
@@ -189,6 +240,13 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
     </View>
   );
 
+  const longPress = () => {
+    if (m.pending) return;
+    const node = body.current;
+    if (!node?.measureInWindow) { onLong(m, null); return; }
+    node.measureInWindow((x, y, w, h) => onLong(m, w ? { x, y, w, h } : null));
+  };
+
   let content: React.ReactNode;
   let open: (() => void) | undefined;
   if (m.kind === 'image' && sticker === 'custom') {
@@ -208,6 +266,8 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
         <View style={{ position: 'absolute', bottom: 6, ...(mine ? dir.start(8) : dir.end(8)), backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 1 }}>{meta}</View>
       </View>
     );
+  } else if (m.kind === 'video' && m.media?.round) {
+    content = <RoundVideo m={m} meta={meta} onLong={longPress} />;
   } else if (m.kind === 'video') {
     content = (
       <View>
@@ -238,12 +298,6 @@ function Bubble({ m, mine, quoted, read, receipts, highlight, onLong, onOpen, on
   else if (bare) content = <T size={m.body.trim().length <= 2 ? 64 : 48} style={{ lineHeight: m.body.trim().length <= 2 ? 80 : 62 }}>{m.body.trim()}</T>;
   else content = <T size={fs} color={fg} selectable={Platform.OS === 'web'} style={{ lineHeight: Math.round(fs * 1.45) }}>{m.body}</T>;
 
-  const longPress = () => {
-    if (m.pending) return;
-    const node = body.current;
-    if (!node?.measureInWindow) { onLong(m, null); return; }
-    node.measureInWindow((x, y, w, h) => onLong(m, w ? { x, y, w, h } : null));
-  };
 
   const bubble = (
       <Animated.View ref={body} collapsable={false} style={{ transform: [{ scale: pop }], borderRadius: 22, padding: highlight ? 3 : 0, backgroundColor: highlight ? '#FDE68A' : 'transparent' }}>

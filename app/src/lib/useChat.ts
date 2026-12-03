@@ -9,7 +9,7 @@ import { realtime } from './realtime';
 import { cacheGet, cacheSet } from './cache';
 
 type Mode = 'member' | 'coach';
-export type Outgoing = { clientId?: string; kind: Message['kind']; body?: string; uri?: string; contentType?: string; name?: string; duration?: number; width?: number; height?: number; replyTo?: string | null; lat?: number; lng?: number; label?: string; exerciseId?: string };
+export type Outgoing = { clientId?: string; kind: Message['kind']; body?: string; uri?: string; contentType?: string; name?: string; duration?: number; width?: number; height?: number; round?: boolean; replyTo?: string | null; lat?: number; lng?: number; label?: string; exerciseId?: string };
 
 type Snap = { messages: Message[]; hasMore: boolean; peerReadAt: number; pinnedId: string | null; receipts: boolean };
 type Queued = { tempId: string; o: Outgoing; temp: Message };
@@ -149,7 +149,7 @@ export function useChat(mode: Mode, memberId: string) {
     const temp: Message = {
       id: tempId, memberId, senderId: mode === 'member' ? memberId : 'coach', fromCoach: mode === 'coach', kind: custom ? 'image' : o.kind === 'sticker' ? 'text' : o.kind, body: o.kind === 'sticker' ? '' : o.body || '',
       replyTo: o.replyTo || null, createdAt: Date.now(), mediaUrl: custom ? custom.url : o.uri,
-      media: custom ? { sticker: 'custom', caption: custom.caption, color: custom.color, outline: custom.outline } : o.kind === 'sticker' ? { sticker: o.body } : { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height }, pending: true
+      media: custom ? { sticker: 'custom', caption: custom.caption, color: custom.color, outline: custom.outline } : o.kind === 'sticker' ? { sticker: o.body } : { type: o.contentType, name: o.name, duration: o.duration, width: o.width, height: o.height, round: o.round }, pending: true
     };
     upsert(temp);
     try {
@@ -167,7 +167,7 @@ export function useChat(mode: Mode, memberId: string) {
         mediaKey = (await uploadFile(uploadPath, uri, type, o.name)).key;
         if (uri !== o.uri) releaseLocal(o.uri);
       }
-      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, body: o.body, mediaKey, coverKey, duration: o.duration, width: o.width, height: o.height, replyTo: o.replyTo, clientId: tempId } });
+      const saved = await api<Message>(sendPath, { method: 'POST', body: { kind: o.kind, body: o.body, mediaKey, coverKey, duration: o.duration, width: o.width, height: o.height, round: o.round, replyTo: o.replyTo, clientId: tempId } });
       setMessages((prev) => {
         const withoutTemp = prev.filter((m) => m.id !== tempId && m.id !== saved.id);
         return [...withoutTemp, saved].sort((a, b) => a.createdAt - b.createdAt);

@@ -454,7 +454,7 @@ async function createMessage(c, memberId, sender, b, extra = {}) {
       const cv = await c.env.DB.prepare('SELECT key, member_id, content_type FROM media WHERE key = ?').bind(String(b.coverKey)).first();
       if (cv && cv.member_id === memberId && String(cv.content_type).startsWith('image/')) coverKey = cv.key;
     }
-    meta = JSON.stringify({ type: media.content_type, size: media.size, name: media.name, duration: Number(b.duration) || undefined, width: Number(b.width) || undefined, height: Number(b.height) || undefined, coverKey });
+    meta = JSON.stringify({ type: media.content_type, size: media.size, name: media.name, duration: Number(b.duration) || undefined, width: Number(b.width) || undefined, height: Number(b.height) || undefined, coverKey, round: kind === 'video' && b.round === true ? true : undefined });
   } else if (!body) return { error: [400, 'empty', 'الرسالة فارغة'] };
   let replyTo = null;
   if (b.replyTo) {

@@ -15,12 +15,12 @@ import { tr } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 
 export type PickedMedia = { uri: string; type: 'image' | 'video'; mimeType?: string; width?: number; height?: number; duration?: number; size?: number; name?: string };
-type Tab = 'gallery' | 'file' | 'location' | 'exercise';
+type Tab = 'gallery' | 'file' | 'location' | 'exercise' | 'round';
 
 const MAX_MB = 50;
 
-export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onExercise }: {
-  visible: boolean; onClose: () => void; onMedia: (items: PickedMedia[]) => void; onFile: () => void; onLocation: () => void; onExercise?: () => void;
+export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onExercise, onRound }: {
+  visible: boolean; onClose: () => void; onMedia: (items: PickedMedia[]) => void; onFile: () => void; onLocation: () => void; onExercise?: () => void; onRound?: () => void;
 }) {
   useTheme();
   const insets = useSafeAreaInsets();
@@ -92,9 +92,10 @@ export function AttachSheet({ visible, onClose, onMedia, onFile, onLocation, onE
   const tabs: { key: Tab; icon: any; label: string; run: () => void }[] = useMemo(() => [
     { key: 'gallery', icon: 'images', label: tr('الصور'), run: () => {} },
     { key: 'file', icon: 'document', label: tr('ملف'), run: () => { onClose(); setTimeout(onFile, 250); } },
+    ...(onRound ? [{ key: 'round' as Tab, icon: 'videocam', label: tr('فيديو دائري'), run: () => { onClose(); setTimeout(onRound, 250); } }] : []),
     { key: 'location', icon: 'location', label: tr('الموقع'), run: () => { onClose(); setTimeout(onLocation, 250); } },
     ...(onExercise ? [{ key: 'exercise' as Tab, icon: 'barbell', label: tr('تمرين'), run: () => { onClose(); setTimeout(onExercise, 250); } }] : [])
-  ], [onClose, onFile, onLocation, onExercise]);
+  ], [onClose, onFile, onLocation, onExercise, onRound]);
 
   const sheetH = Math.min(height * 0.72, 620);
   const translateY = slide.interpolate({ inputRange: [0, 1], outputRange: [sheetH, 0] });

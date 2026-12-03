@@ -26,6 +26,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr, isRTL } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { cacheGet, cacheSet } from '@/lib/cache';
+import { RoundRecorder } from './RoundRecorder';
 
 const CANCEL_X = -110;
 const LOCK_Y = -80;
@@ -194,6 +195,14 @@ export function Composer({ draftKey, mode, onSend, onTyping, replyTo, onCancelRe
     else if (rs === 'paused') { try { recorder.record(); } catch {} tap(); setRec('locked'); }
   };
 
+  // ---------- رسالة فيديو دائرية ----------
+  const [round, setRound] = useState(false);
+  const sendRound = (uri: string, duration: number) => {
+    setRound(false);
+    onSend({ kind: 'video', uri, contentType: /\.mov$/i.test(uri) ? 'video/quicktime' : 'video/mp4', duration, width: 1, height: 1, round: true, replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message));
+    onCancelReply();
+  };
+
   // ---------- المرفقات ----------
   const sendMedia = (items: PickedMedia[]) => {
     if (!allow(fm('media'))) return;
@@ -356,7 +365,8 @@ export function Composer({ draftKey, mode, onSend, onTyping, replyTo, onCancelRe
         </View>
       ) : null}
 
-      <AttachSheet visible={attach} onClose={() => setAttach(false)} onMedia={sendMedia} onFile={pickFile} onLocation={sendLocation} onExercise={mode === 'coach' ? () => setPicker(true) : undefined} />
+      <AttachSheet visible={attach} onClose={() => setAttach(false)} onMedia={sendMedia} onFile={pickFile} onLocation={sendLocation} onExercise={mode === 'coach' ? () => setPicker(true) : undefined} onRound={Platform.OS === 'web' ? undefined : () => { if (allow(fm('media'))) setRound(true); }} />
+      {round ? <RoundRecorder onClose={() => setRound(false)} onDone={sendRound} /> : null}
       {mode === 'coach' ? (
         <ExercisePicker visible={picker} onClose={() => setPicker(false)} title={tr('إرسال تمرين')}
           onPick={(ex) => { setPicker(false); onSend({ kind: 'exercise', exerciseId: ex.id, replyTo: replyTo?.id }).catch((e) => notice(tr('تعذّر الإرسال'), e.message)); onCancelReply(); }} />

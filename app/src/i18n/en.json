@@ -1520,5 +1520,15 @@
 "تعذّر التحويل لنص": "Couldn't convert to text",
 "إخفاء النص": "Hide text",
 "تحويل لنص": "Convert to text",
-"ما انسمع كلام واضح بالرسالة.": "No clear speech was heard in this message."
+"ما انسمع كلام واضح بالرسالة.": "No clear speech was heard in this message.",
+"رسالة فيديو دائرية": "Round video message",
+"اسمح للتطبيق بالكاميرا والمايكروفون من الإعدادات": "Allow the camera and microphone in Settings",
+"نحتاج الكاميرا والمايكروفون حتى تسجّل": "The camera and microphone are needed to record",
+"فتح الإعدادات": "Open Settings",
+"اضغط الزر لما تخلص حتى ترسل": "Tap the button when done to send",
+"اضغط للتسجيل · حتى {0} ثانية": "Tap to record · up to {0} seconds",
+"بدء التسجيل": "Start recording",
+"تبديل الكاميرا": "Switch camera",
+"فيديو دائري": "Round video",
+"تشغيل بالصوت": "Play with sound"
 }
