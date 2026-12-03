@@ -1,11 +1,12 @@
 // صفحة المؤسس والمالك: تصميم خاص ما موجود عند أي عضو ثاني
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@/components/Icon';
 import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { T } from '@/components/ui';
 import { BadgeIcon } from '@/components/BadgeIcon';
@@ -14,32 +15,10 @@ import { chev, fmtDate } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 
-type Founder = { name: string; title: string; tagline?: string; bio?: string; foundedAt?: string; achievements?: { title: string; date: string }[]; avatarUrl: string | null; stats?: { members: number; messages: number } };
+type Venture = { name: string; kind: string; kindLabel: string; desc: string; url: string | null };
+type Founder = { name: string; title: string; tagline?: string; kicker?: string; ventures?: Venture[]; sections?: { title: string; body: string }[]; bio?: string; foundedAt?: string; achievements?: { title: string; date: string }[]; avatarUrl: string | null; stats?: { members: number; messages: number } };
 
 const BG = '#0B0C0E', SILVER = '#B9BFC8', MIST = '#EEF0F3', STEEL = '#5F6772', LINE = '#22252B';
-
-// شرارات تطلع لحظة فتح الصفحة
-function Sparks({ size }: { size: number }) {
-  const [anims] = useState(() => Array.from({ length: 14 }, () => new Animated.Value(0)));
-  useEffect(() => {
-    Animated.stagger(45, anims.map((a) => Animated.timing(a, { toValue: 1, duration: 1300, easing: Easing.out(Easing.cubic), useNativeDriver: true }))).start();
-  }, [anims]);
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {anims.map((a, i) => {
-        const ang = (i / anims.length) * Math.PI * 2;
-        const dist = size * (0.55 + (i % 3) * 0.12);
-        return (
-          <Animated.View key={i} style={{
-            position: 'absolute', width: i % 2 ? 4 : 6, height: i % 2 ? 4 : 6, borderRadius: 3, backgroundColor: i % 3 ? '#FFFFFF' : SILVER,
-            opacity: a.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }),
-            transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(ang) * dist] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(ang) * dist] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [1.4, 0.4] }) }]
-          }} />
-        );
-      })}
-    </View>
-  );
-}
 
 // الإطار الملكي المتحرك حول الصورة
 function RoyalFrame({ uri, name, size }: { uri: string | null; name: string; size: number }) {
@@ -100,7 +79,6 @@ export default function FounderScreen() {
         <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: insets.bottom + 40, alignItems: 'stretch' }}>
           <View style={{ alignItems: 'center', paddingTop: 12 }}>
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-              <Sparks size={ring} />
               <RoyalFrame uri={f.avatarUrl} name={f.name} size={ring} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 18 }}>
@@ -108,7 +86,7 @@ export default function FounderScreen() {
               <BadgeIcon type="founder" size={24} ring="#FFFFFF" />
             </View>
             <T w="semibold" size={15} color={SILVER}>{tr(f.title || 'المؤسس والمالك')}</T>
-            <T w="semibold" size={10} color={STEEL} style={{ letterSpacing: 3, marginTop: 4 }}>IRAQFIT FOUNDER</T>
+            {f.kicker ? <T w="semibold" size={10} color={STEEL} style={{ letterSpacing: 3, marginTop: 4 }}>{f.kicker}</T> : null}
             {f.tagline ? <T size={15} color={MIST} style={{ textAlign: 'center', marginTop: 14, lineHeight: 24 }}>{f.tagline}</T> : null}
           </View>
 
@@ -123,6 +101,33 @@ export default function FounderScreen() {
                 ))}
               </View>
             ) : null}
+            {f.ventures && f.ventures.length ? (
+              <View style={{ gap: 10 }}>
+                <T w="semibold" size={13} color={SILVER} style={{ paddingHorizontal: 4 }}>{tr('منصاتي ومواقعي وتطبيقاتي')}</T>
+                {f.ventures.map((v, i) => (
+                  <Pressable key={i} disabled={!v.url} onPress={() => v.url && WebBrowser.openBrowserAsync(v.url).catch(() => {})} accessibilityRole={v.url ? 'link' : undefined}
+                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#1B1E23' : '#15171B', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: LINE })}>
+                    <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={v.kind === 'app' ? 'phone-portrait' : v.kind === 'site' ? 'globe' : v.kind === 'company' ? 'business' : 'layers'} size={20} color={BG} />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <T w="bold" size={16} color="#FFFFFF">{v.name}</T>
+                        {v.kindLabel ? <T size={11} color={STEEL}>{tr(v.kindLabel)}</T> : null}
+                      </View>
+                      {v.desc ? <T size={13} color={SILVER} style={{ lineHeight: 20 }}>{v.desc}</T> : null}
+                    </View>
+                    {v.url ? <Ionicons name={chev.next} size={18} color={STEEL} /> : null}
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {(f.sections || []).map((x, i) => (
+              <View key={'s' + i} style={{ backgroundColor: '#15171B', borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: LINE }}>
+                <T w="semibold" size={13} color={SILVER}>{x.title}</T>
+                <T size={15} color={MIST} style={{ lineHeight: 26 }}>{x.body}</T>
+              </View>
+            ))}
             {f.bio ? (
               <View style={{ backgroundColor: '#15171B', borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: LINE }}>
                 <T w="semibold" size={13} color={SILVER}>{tr('عن المؤسس')}</T>

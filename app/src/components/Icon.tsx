@@ -58,7 +58,7 @@ const SFMAP: Partial<Record<IoName, SF>> = {
   time: 'clock.fill', 'time-outline': 'clock', today: 'calendar.badge.clock', trash: 'trash.fill', 'trash-outline': 'trash',
   trophy: 'trophy.fill', ribbon: 'rosette', 'trophy-outline': 'trophy', videocam: 'video.fill', 'videocam-off': 'video.slash.fill', 'videocam-outline': 'video',
   'volume-high': 'speaker.wave.3.fill', 'volume-low': 'speaker.wave.1.fill', 'volume-mute': 'speaker.slash.fill',
-  walk: 'figure.walk', wifi: 'wifi', 'phone-portrait': 'iphone', globe: 'globe', 'hardware-chip': 'cpu'
+  walk: 'figure.walk', wifi: 'wifi', 'phone-portrait': 'iphone', globe: 'globe', 'hardware-chip': 'cpu', business: 'building.2', layers: 'square.3.layers.3d'
 };
 
 type Props = { name: IoName; size?: number; color?: string; style?: StyleProp<TextStyle>; accessibilityLabel?: string; testID?: string };

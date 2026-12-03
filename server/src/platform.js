@@ -70,7 +70,7 @@ export const BAN_ALLOWED = [/^\/me$/, /^\/me\/ban$/, /^\/appeals$/, /^\/auth\/lo
 
 // ---------- الشارات ----------
 export const BADGES = [
-  { type: 'founder', label: 'المؤسس والمالك', en: 'IRAQFIT FOUNDER', color: '#0B0C0E', ownerOnly: true, rank: 0, desc: 'المؤسس والمالك الرسمي لمنصة عراق فيت' },
+  { type: 'founder', label: 'المؤسس والمالك', en: 'ORVEX FOUNDER', color: '#0B0C0E', ownerOnly: true, rank: 0, desc: 'مؤسس منصة أورفيكس ومالكها، المنصة المالكة لعراق فيت' },
   { type: 'official', label: 'الحساب الرسمي', en: 'Official', color: '#475569', manual: true, rank: 1, desc: 'حساب رسمي تابع لمنصة عراق فيت' },
   { type: 'verified', label: 'شارة التحقق', en: 'Verified', color: '#1D9BF0', rank: 2, desc: 'حساب حقيقي تم التحقق منه' },
   { type: 'professional', label: 'الاعتماد المهني', en: 'Certified pro', color: '#0D9488', rank: 3, desc: 'مدرب أو مختص معتمد مهنياً' },
@@ -157,14 +157,35 @@ export async function announcementFor(env, origin, role) {
 }
 
 // ---------- صفحة المؤسس ----------
+// ملف المؤسس: أورفيكس هي المالكة لعراق فيت، وكل نص وكل قسم قابل للتعديل والإخفاء من اللوحة
+const OLD_TAGLINE = 'مؤسس منصة عراق فيت ومالكها';
 export const FOUNDER_DEFAULT = {
-  name: 'ياسين محمد', title: 'المؤسس والمالك', tagline: 'مؤسس منصة عراق فيت ومالكها', bio: '', foundedAt: '2026-12-01',
-  achievements: [], avatarKey: null, show: { bio: true, achievements: true, founded: true, stats: true }
+  name: 'ياسين محمد', title: 'المؤسس والمالك', tagline: 'مؤسس منصة أورفيكس ومالكها', kicker: 'ORVEX FOUNDER', bio: '', foundedAt: '2026-12-01',
+  achievements: [], avatarKey: null,
+  // المنصات والمواقع والتطبيقات اللي يملكها
+  ventures: [
+    { name: 'أورفيكس', kind: 'company', desc: 'شركة برمجة وتطوير مواقع وتطبيقات، والمنصة المالكة لعراق فيت', url: 'https://orvexhq.cc', hidden: false },
+    { name: 'عراق فيت', kind: 'app', desc: 'تطبيق المتابعة بين المدرب ومشتركيه', url: 'https://iraqfit.com', hidden: false },
+    { name: 'yaseen.cc', kind: 'site', desc: 'معرض الأعمال', url: 'https://yaseen.cc', hidden: false }
+  ],
+  // أقسام حرة يضيفها المالك (موسوعة عن حسابه)
+  sections: [],
+  show: { bio: true, achievements: true, founded: true, stats: true, ventures: true, sections: true }
 };
-export async function founderOut(env, origin) {
-  const f = { ...FOUNDER_DEFAULT, ...((await getSetting(env, 'founder', {})) || {}) };
+export const VENTURE_KINDS = { company: 'شركة', platform: 'منصة', site: 'موقع', app: 'تطبيق' };
+export async function founderConfig(env) {
+  const saved = (await getSetting(env, 'founder', {})) || {};
+  const f = { ...FOUNDER_DEFAULT, ...saved };
+  if (f.tagline === OLD_TAGLINE) f.tagline = FOUNDER_DEFAULT.tagline;
+  if (!Array.isArray(saved.ventures)) f.ventures = FOUNDER_DEFAULT.ventures;
   f.show = { ...FOUNDER_DEFAULT.show, ...(f.show || {}) };
-  const out = { name: f.name, title: f.title, tagline: f.tagline, avatarUrl: f.avatarKey ? await signMedia(env, origin, f.avatarKey, 30 * DAY) : null, badge: { type: 'founder', label: BADGE_MAP.founder.label, en: BADGE_MAP.founder.en } };
+  return f;
+}
+export async function founderOut(env, origin) {
+  const f = await founderConfig(env);
+  const out = { name: f.name, title: f.title, tagline: f.tagline, kicker: f.kicker || '', avatarUrl: f.avatarKey ? await signMedia(env, origin, f.avatarKey, 30 * DAY) : null, badge: { type: 'founder', label: BADGE_MAP.founder.label, en: BADGE_MAP.founder.en } };
+  if (f.show.ventures) out.ventures = (f.ventures || []).filter((v) => !v.hidden).map((v) => ({ name: v.name, kind: v.kind, kindLabel: VENTURE_KINDS[v.kind] || '', desc: v.desc || '', url: v.url || null }));
+  if (f.show.sections) out.sections = (f.sections || []).filter((x) => !x.hidden).map((x) => ({ title: x.title, body: x.body }));
   if (f.show.bio) out.bio = f.bio;
   if (f.show.founded) out.foundedAt = f.foundedAt;
   if (f.show.achievements) out.achievements = (f.achievements || []).slice(0, 20);

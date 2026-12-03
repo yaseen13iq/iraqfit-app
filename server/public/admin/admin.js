@@ -1284,7 +1284,27 @@
   async function viewFounder(main) {
     let f;
     try { f = await api('/founder'); } catch (e) { return main.append(h('div', { class: 'card empty' }, e.message)); }
-    const st = { ...f, achievements: [...(f.achievements || [])] };
+    const st = { ...f, achievements: [...(f.achievements || [])], ventures: (f.ventures || []).map((v) => ({ ...v })), sections: (f.sections || []).map((x) => ({ ...x })) };
+    const KINDS = Object.entries(f.kinds || { company: 'شركة', platform: 'منصة', site: 'موقع', app: 'تطبيق' });
+    const ven = h('div', { class: 'grid' });
+    const secs = h('div', { class: 'grid' });
+    const hideBtn = (o, done) => h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { o.hidden = !o.hidden; done(); paint(); } }, o.hidden ? 'إظهار' : 'إخفاء');
+    function paintVen() {
+      ven.replaceChildren(...st.ventures.map((v, i) => h('div', { class: 'card', style: { padding: '12px', display: 'grid', gap: '8px', opacity: v.hidden ? 0.55 : 1 } },
+        h('div', { class: 'row' }, h('input', { class: 'input', style: { flex: '1 1 160px' }, value: v.name || '', placeholder: 'الاسم', oninput: (e) => { v.name = e.target.value; paint(); } }),
+          h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => { v.kind = e.target.value; paint(); } }, KINDS.map(([k, l]) => h('option', { value: k, selected: v.kind === k ? true : null }, l)))),
+        h('input', { class: 'input', value: v.desc || '', placeholder: 'وصف قصير', oninput: (e) => { v.desc = e.target.value; paint(); } }),
+        h('input', { class: 'input ltr', value: v.url || '', placeholder: 'https://...', oninput: (e) => { v.url = e.target.value; } }),
+        h('div', { class: 'row end' }, i > 0 ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { [st.ventures[i - 1], st.ventures[i]] = [st.ventures[i], st.ventures[i - 1]]; paintVen(); paint(); } }, 'لفوق') : null, hideBtn(v, paintVen), h('button', { class: 'btn soft-danger sm', type: 'button', onclick: () => { st.ventures.splice(i, 1); paintVen(); paint(); } }, 'حذف')))),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { st.ventures.push({ name: '', kind: 'platform', desc: '', url: '' }); paintVen(); } }, ic('plus', 16), 'إضافة منصة أو موقع أو تطبيق'));
+    }
+    function paintSecs() {
+      secs.replaceChildren(...st.sections.map((x, i) => h('div', { class: 'card', style: { padding: '12px', display: 'grid', gap: '8px', opacity: x.hidden ? 0.55 : 1 } },
+        h('input', { class: 'input', value: x.title || '', placeholder: 'عنوان القسم، مثلاً: رحلتي بالبرمجة', oninput: (e) => { x.title = e.target.value; paint(); } }),
+        (() => { const t = h('textarea', { class: 'input', rows: '4', placeholder: 'النص', oninput: (e) => { x.body = e.target.value; paint(); } }); t.value = x.body || ''; return t; })(),
+        h('div', { class: 'row end' }, i > 0 ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { [st.sections[i - 1], st.sections[i]] = [st.sections[i], st.sections[i - 1]]; paintSecs(); paint(); } }, 'لفوق') : null, hideBtn(x, paintSecs), h('button', { class: 'btn soft-danger sm', type: 'button', onclick: () => { st.sections.splice(i, 1); paintSecs(); paint(); } }, 'حذف')))),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { st.sections.push({ title: '', body: '' }); paintSecs(); } }, ic('plus', 16), 'إضافة قسم'));
+    }
     const inp = (k, attrs) => h('input', { class: 'input', value: st[k] || '', oninput: (e) => { st[k] = e.target.value; paint(); }, ...attrs });
     const bio = h('textarea', { class: 'input', rows: '5', oninput: (e) => { st.bio = e.target.value; paint(); } }); bio.value = st.bio || '';
     const ach = h('div', { class: 'grid' });
@@ -1302,20 +1322,24 @@
     function paint() {
       preview.replaceChildren(h('div', { class: 'founder-card' },
         h('div', { class: 'ring' }, h('div', null, st.avatarUrl ? h('img', { src: st.avatarUrl, alt: '' }) : h('span', null, initials(st.name)))),
-        h('h5', null, st.name, badgeIcon({ type: 'founder' }, 20)), h('div', { class: 'ft' }, st.title || 'المؤسس والمالك'), h('div', { class: 'ft ltr', style: { letterSpacing: '2px', fontSize: '10px' } }, 'IRAQFIT FOUNDER'),
+        h('h5', null, st.name, badgeIcon({ type: 'founder' }, 20)), h('div', { class: 'ft' }, st.title || 'المؤسس والمالك'), st.kicker ? h('div', { class: 'ft ltr', style: { letterSpacing: '2px', fontSize: '10px' } }, st.kicker) : null,
         st.tagline ? h('p', { style: { color: '#D5D9E0', margin: '14px 0 0' } }, st.tagline) : null,
         st.show.bio !== false && st.bio ? h('p', { style: { color: '#B9BFC8', fontSize: '13px', whiteSpace: 'pre-wrap', textAlign: 'start' } }, st.bio) : null,
+        st.show.ventures !== false && st.ventures.filter((v) => v.name && !v.hidden).length ? h('div', { style: { display: 'grid', gap: '6px', marginTop: '12px', textAlign: 'start' } }, st.ventures.filter((v) => v.name && !v.hidden).map((v) => h('div', { style: { background: '#15171B', border: '1px solid #26262F', borderRadius: '12px', padding: '8px 10px' } }, h('div', { style: { color: '#fff', fontWeight: 700, fontSize: '13px' } }, v.name, h('span', { style: { color: '#8E95A3', fontWeight: 400, marginInlineStart: '6px', fontSize: '11px' } }, (f.kinds || {})[v.kind] || '')), v.desc ? h('div', { style: { color: '#B9BFC8', fontSize: '12px' } }, v.desc) : null))) : null,
+        st.show.sections !== false ? st.sections.filter((x) => x.title && !x.hidden).map((x) => h('div', { style: { textAlign: 'start', marginTop: '10px' } }, h('div', { style: { color: '#8E95A3', fontSize: '12px', fontWeight: 700 } }, x.title), h('div', { style: { color: '#D5D9E0', fontSize: '13px', whiteSpace: 'pre-wrap' } }, x.body))) : null,
         st.show.founded !== false ? h('p', { class: 'small', style: { color: '#8E95A3' } }, `تأسست عراق فيت ${date(Date.parse(st.foundedAt + 'T12:00:00Z'))}`) : null,
         st.show.achievements !== false && st.achievements.filter((a) => a.title).length ? h('div', { style: { textAlign: 'start', marginTop: '10px' } }, st.achievements.filter((a) => a.title).map((a) => h('div', { style: { padding: '8px 0', borderTop: '1px solid #26262F', fontSize: '13px', color: '#E7E9EE', display: 'flex', gap: '8px' } }, h('span', { style: { flex: 1 } }, a.title), h('span', { class: 'ltr', style: { color: '#8E95A3' } }, a.date)))) : null));
     }
-    paintAch(); paintAv(); paint();
+    paintAch(); paintAv(); paintVen(); paintSecs(); paint();
     const hidden = h('input', { type: 'checkbox', checked: !!st.hidden, onchange: (e) => { st.hidden = e.target.checked; } });
     main.append(h('div', { class: 'grid g2' },
       h('div', { class: 'grid' },
         h('div', { class: 'card' }, h('h3', null, ic('crown'), 'صفحة المؤسس'), h('p', { class: 'hint' }, 'تطلع لما أحد يضغط على اسمك بالتطبيق. شارة «المؤسس والمالك» ما يقدر أي مشرف يمنحها أو يشيلها.'),
-          h('div', { class: 'grid' }, field('الصورة', av), h('div', { class: 'grid g2' }, field('الاسم', inp('name')), field('اللقب', inp('title', { placeholder: 'المؤسس والمالك' }))), field('جملة تعريفية', inp('tagline')), field('عن المؤسس', bio),
+          h('div', { class: 'grid' }, field('الصورة', av), h('div', { class: 'grid g2' }, field('الاسم', inp('name')), field('اللقب', inp('title', { placeholder: 'المؤسس والمالك' }))), field('جملة تعريفية', inp('tagline', { placeholder: 'مؤسس منصة أورفيكس ومالكها' })), field('السطر الصغير تحت اللقب', inp('kicker', { placeholder: 'ORVEX FOUNDER', class: 'input ltr' })), field('عن المؤسس', bio),
             field('تاريخ تأسيس عراق فيت', inp('foundedAt', { type: 'date', class: 'input ltr' })), field('سجل التأسيس والإنجازات', ach))),
-        h('div', { class: 'card' }, h('h3', null, 'شنو يطلع بالصفحة'), h('div', { class: 'list' }, showSw('bio', 'عن المؤسس'), showSw('founded', 'تاريخ التأسيس'), showSw('achievements', 'الإنجازات'), showSw('stats', 'أرقام المنصة (عدد المشتركين والرسائل)'))),
+        h('div', { class: 'card' }, h('h3', null, 'منصاتي ومواقعي وتطبيقاتي'), h('p', { class: 'hint' }, 'تبين بصفحتك كبطاقات، وتنفتح بالضغط عليها. الرابط لازم يبدي بـ https://'), ven),
+        h('div', { class: 'card' }, h('h3', null, 'أقسام إضافية'), h('p', { class: 'hint' }, 'أضف أي قسم تريده (موسوعة عن حسابك)، ورتّبه أو أخفيه بأي وقت.'), secs),
+        h('div', { class: 'card' }, h('h3', null, 'شنو يطلع بالصفحة'), h('div', { class: 'list' }, showSw('ventures', 'منصاتي ومواقعي وتطبيقاتي'), showSw('sections', 'الأقسام الإضافية'), showSw('bio', 'عن المؤسس'), showSw('founded', 'تاريخ التأسيس'), showSw('achievements', 'الإنجازات'), showSw('stats', 'أرقام المنصة (عدد المشتركين والرسائل)'))),
         h('div', { class: 'card' }, h('h3', null, ic('shield'), 'هويتك بالدعم المباشر'), h('p', { class: 'hint' }, 'إذا خفيت هويتك، المستخدم يشوف الاسم اللي تكتبه بدل اسمك وشارتك.'),
           h('label', { class: 'check', style: { marginBottom: '12px' } }, hidden, 'إخفاء اسمي وشارتي بالردود'), field('الاسم البديل', inp('alias', { placeholder: 'فريق الدعم' }))),
         h('div', { class: 'row end' }, h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/founder', { method: 'PUT', body: st }); toast('انحفظت صفحة المؤسس'); } catch (e) { fail(e); } } }, 'حفظ'))),

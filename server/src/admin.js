@@ -12,7 +12,7 @@ import { madarConfig, saveMadarConfig, madarUsage, suggestReply, summarize, CATE
 import { ensureFounder, deletePost, deleteStory, deleteReel, purgeForumAccount, USERNAME_RE, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
   FEATURES, FEATURE_KEYS, globalFeatures, activeBan, BADGES, BADGE_MAP, badgeOut, badgeMap,
-  UPDATE_DEFAULT, ANNOUNCE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX, SUPPORT_DEFAULT
+  UPDATE_DEFAULT, ANNOUNCE_DEFAULT, FOUNDER_DEFAULT, founderConfig, VENTURE_KINDS, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX, SUPPORT_DEFAULT
 } from './platform.js';
 
 export const OWNER_ID = 'owner';
@@ -812,19 +812,22 @@ export function registerAdmin(app, h) {
 
   // ---------- صفحة المؤسس وحساب المالك ----------
   admin.get('/founder', need('owner'), async (c) => {
-    const f = { ...FOUNDER_DEFAULT, ...((await getSetting(c.env, 'founder', {})) || {}) };
+    const f = await founderConfig(c.env);
     const owner = await c.env.DB.prepare('SELECT * FROM staff WHERE id = ?').bind(OWNER_ID).first();
-    return c.json({ ...f, show: { ...FOUNDER_DEFAULT.show, ...(f.show || {}) }, avatarUrl: f.avatarKey ? await signMedia(c.env, origin(c), f.avatarKey, 30 * DAY) : null, preview: await founderOut(c.env, origin(c)), hidden: !!(owner && owner.hidden), alias: owner ? owner.alias || '' : '' });
+    return c.json({ ...f, kinds: VENTURE_KINDS, avatarUrl: f.avatarKey ? await signMedia(c.env, origin(c), f.avatarKey, 30 * DAY) : null, preview: await founderOut(c.env, origin(c)), hidden: !!(owner && owner.hidden), alias: owner ? owner.alias || '' : '' });
   });
   admin.put('/founder', need('owner'), async (c) => {
     const b = await c.req.json().catch(() => ({}));
-    const cur = { ...FOUNDER_DEFAULT, ...((await getSetting(c.env, 'founder', {})) || {}) };
+    const cur = await founderConfig(c.env);
+    const url = (u) => { const v = clip(u, 300); return /^https:\/\/[^\s]+$/.test(v) ? v : null; };
     const next = {
-      name: clip(b.name, 60) || cur.name, title: clip(b.title, 60) || 'المؤسس والمالك', tagline: clip(b.tagline, 120), bio: clip(b.bio, 3000),
+      name: clip(b.name, 60) || cur.name, title: clip(b.title, 60) || 'المؤسس والمالك', tagline: clip(b.tagline, 120), kicker: clip(b.kicker, 40), bio: clip(b.bio, 3000),
+      ventures: Array.isArray(b.ventures) ? b.ventures.slice(0, 30).map((v) => ({ name: clip(v && v.name, 60), kind: VENTURE_KINDS[v && v.kind] ? v.kind : 'platform', desc: clip(v && v.desc, 200), url: url(v && v.url), hidden: !!(v && v.hidden) })).filter((v) => v.name) : cur.ventures,
+      sections: Array.isArray(b.sections) ? b.sections.slice(0, 20).map((x) => ({ title: clip(x && x.title, 80), body: clip(x && x.body, 4000), hidden: !!(x && x.hidden) })).filter((x) => x.title && x.body) : cur.sections || [],
       foundedAt: /^\d{4}-\d{2}-\d{2}$/.test(b.foundedAt || '') ? b.foundedAt : cur.foundedAt,
       achievements: (Array.isArray(b.achievements) ? b.achievements : []).slice(0, 20).map((a) => ({ title: clip(a.title, 120), date: clip(a.date, 20) })).filter((a) => a.title),
       avatarKey: b.avatarKey === null ? null : typeof b.avatarKey === 'string' && /^f\/[a-z0-9]+$/.test(b.avatarKey) ? b.avatarKey : cur.avatarKey,
-      show: { bio: b.show?.bio !== false, achievements: b.show?.achievements !== false, founded: b.show?.founded !== false, stats: b.show?.stats !== false }
+      show: { bio: b.show?.bio !== false, achievements: b.show?.achievements !== false, founded: b.show?.founded !== false, stats: b.show?.stats !== false, ventures: b.show?.ventures !== false, sections: b.show?.sections !== false }
     };
     await setSetting(c.env, 'founder', next);
     await ensureOwner(c.env);
