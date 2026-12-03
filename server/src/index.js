@@ -12,6 +12,7 @@ import { ensureSchema } from './schema.js';
 import { registerChatPlus } from './chatplus.js';
 import { hubPush, isOnline, sendPush, notifyMessage, markDelivered, markRead } from './notify.js';
 import { runCron, audienceIds, sendBroadcast } from './cron.js';
+import { madarConfig, coachSuggest, coachSummary } from './madar.js';
 import { registerPlatform, featuresFor, activeBan, BAN_ALLOWED, touchClient, badgeMap, badgesOf, clientInfo } from './platform.js';
 import { registerAdmin, runBadgeExpiry } from './admin.js';
 import { registerForum, runForumCleanup } from './forum.js';
@@ -1060,6 +1061,23 @@ coach.post('/members/:id/payments', async (c) => {
     .bind(id, m.id, amount, ['IQD', 'USD'].includes(b.currency) ? b.currency : 'IQD', clip(b.method, 40) || null, clip(b.note, 200) || null, Number(b.paidAt) || now(), now()).run();
   await logEvent(c.env, m.id, 'payment', `دفعة ${amount.toLocaleString('en-US')} ${b.currency === 'USD' ? 'دولار' : 'دينار'}`);
   return c.json({ id }, 201);
+});
+
+// مدار للمدرب: مسودة رد وتلخيص المحادثة (ما يرسل شي بنفسه)
+async function madarChatRows(env, memberId) {
+  return (await env.DB.prepare('SELECT * FROM (SELECT sender_id, kind, body, media_meta, created_at FROM messages WHERE member_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 80) ORDER BY created_at ASC').bind(memberId).all()).results;
+}
+coach.post('/members/:id/madar/:what{suggest|summary}', async (c) => {
+  const m = await memberOr404(c);
+  if (!m) return err(c, 404, 'not_found', 'المشترك غير موجود');
+  const cfg = await madarConfig(c.env);
+  if (!cfg.enabled) return err(c, 409, 'off', 'مدار متوقف من لوحة التحكم');
+  const rows = await madarChatRows(c.env, m.id);
+  if (!rows.some((r) => r.sender_id !== COACH_ID)) return err(c, 409, 'empty', 'المشترك ما كتب شي بعد حتى مدار يساعدك');
+  const fn = c.req.param('what') === 'suggest' ? coachSuggest : coachSummary;
+  const text = await fn(c.env, rows, m.name);
+  if (!text) return err(c, 503, 'unavailable', 'مدار ما يكدر هسه (خلصت حصة اليوم المجانية أو ما توصل). حاول بعدين.');
+  return c.json({ text });
 });
 
 coach.get('/members/:id/messages', async (c) => {

@@ -1,5 +1,5 @@
 // محادثة المدرب مع مشترك
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@/components/Icon';
@@ -12,6 +12,7 @@ import { notice } from '@/lib/confirm';
 import { colors, arNum } from '@/lib/theme';
 import { usePresence, presenceText } from '@/lib/presence';
 import { ConvSettingsSheet } from '@/components/ConvSettingsSheet';
+import { MadarSheet } from '@/components/MadarSheet';
 import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 
@@ -21,6 +22,8 @@ export default function CoachChat() {
   const [member, setMember] = useState<any>(null);
   const [settings, setSettings] = useState(false);
   const [chatKey, setChatKey] = useState(0);
+  const [madar, setMadar] = useState(false);
+  const fillRef = useRef<((t: string) => void) | null>(null);
   const presence = usePresence(`/coach/members/${id}/presence`);
   const load = useCallback(() => { api(`/coach/members/${id}`).then(setMember).catch(() => {}); }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -42,6 +45,7 @@ export default function CoachChat() {
       key={chatKey}
       mode="coach"
       memberId={String(id)}
+      fillRef={fillRef}
       onCallBack={call}
       header={({ openSearch, typing }) => (
         <ChatHeader badges={member?.badges} title={title} subtitle={typing ? tr('يكتب الآن…') : subtitle} subtitleColor={typing ? colors.success : subColor} onBack={() => (router.canGoBack() ? router.back() : router.replace('/coach'))}
@@ -49,6 +53,7 @@ export default function CoachChat() {
           avatar={<Avatar name={title} uri={member?.avatarUrl} size={40} online={!!presence?.online} />}
           right={
             <View style={{ flexDirection: 'row' }}>
+              <Pressable onPress={() => setMadar(true)} accessibilityRole="button" accessibilityLabel={tr('مدار')} style={{ width: 38, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={21} color={colors.accent} /></Pressable>
               <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel={tr('بحث في المحادثة')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={22} color={colors.accent} /></Pressable>
               <Pressable onPress={() => call('audio')} accessibilityRole="button" accessibilityLabel={tr('مكالمة صوتية')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="call-outline" size={23} color={colors.accent} /></Pressable>
               <Pressable onPress={() => call('video')} accessibilityRole="button" accessibilityLabel={tr('مكالمة فيديو')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="videocam-outline" size={25} color={colors.accent} /></Pressable>
@@ -64,6 +69,7 @@ export default function CoachChat() {
       ]}
       savedReplies={({ upsert }) => <SavedReplies memberId={String(id)} upsert={upsert} />}
     />
+    <MadarSheet memberId={String(id)} visible={madar} onClose={() => setMadar(false)} onUse={(t) => fillRef.current?.(t)} />
     <ConvSettingsSheet memberId={String(id)} name={title} visible={settings} onClose={() => setSettings(false)} onCleared={() => setChatKey((k) => k + 1)} />
     </>
   );

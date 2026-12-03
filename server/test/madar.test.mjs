@@ -57,6 +57,22 @@ ok(r.status === 200 && r.data.cached, 'الملخص ينحفظ لحد ما تو�
 r = await req('GET', '/admin/api/madar', { cookie: owner });
 ok(r.data.usage && r.data.usage.today > 0 && r.data.usage.cap > 0, 'عدّاد الاستخدام اليومي يشتغل', r.data.usage);
 
+console.log('مدار للمدرب داخل التطبيق');
+const ctok = (await req('POST', '/auth/coach', { body: { password: process.env.COACH_PASSWORD || 'coach-test-pass' } })).data.token;
+const CH = { authorization: 'Bearer ' + ctok };
+r = await req('POST', '/coach/members', { headers: CH, body: { name: 'حسن مدار', plan: 'vip' } });
+const cm = r.data.member.id;
+const mtok = (await req('POST', '/auth/redeem', { body: { code: r.data.invite.code } })).data.token;
+r = await req('POST', `/coach/members/${cm}/madar/suggest`, { headers: CH });
+ok(r.status === 409, 'بدون رسائل من المشترك ما يقترح شي');
+await req('POST', '/messages', { headers: { authorization: 'Bearer ' + mtok }, body: { kind: 'text', body: 'كابتن اليوم ما كدرت أكمل تمرين الرجل، تعبت' } });
+r = await req('POST', `/coach/members/${cm}/madar/suggest`, { headers: CH });
+ok(r.status === 200 && r.data.text && !r.data.text.includes('<think>'), 'المدرب ياخذ مسودة رد', r.data);
+r = await req('POST', `/coach/members/${cm}/madar/summary`, { headers: CH });
+ok(r.status === 200 && r.data.text, 'تلخيص محادثة المشترك للمدرب', r.data);
+r = await req('POST', `/coach/members/${cm}/madar/suggest`, { headers: { authorization: 'Bearer ' + mtok } });
+ok(r.status === 401 || r.status === 403, 'المشترك ما يكدر يستخدم أدوات المدرب');
+
 console.log('الإطفاء');
 await req('PUT', '/admin/api/madar', { cookie: owner, body: { enabled: false } });
 r = await req('POST', '/support/start', { body: { name: 'زائر ثاني' } });
@@ -64,6 +80,8 @@ r = await req('POST', '/support/messages', { headers: { 'x-support-token': r.dat
 ok(r.status === 201 && (!r.data.auto || r.data.auto.kind === 'auto'), 'لما مدار مطفي الدعم يرجع للرد التلقائي العادي');
 r = await req('POST', `/admin/api/support/${th.id}/madar/suggest`, { cookie: owner });
 ok(r.status === 409, 'اقتراح الرد يتوقف لما مدار مطفي');
+r = await req('POST', `/coach/members/${cm}/madar/summary`, { headers: CH });
+ok(r.status === 409, 'ومدار المدرب يتوقف هم');
 await req('PUT', '/admin/api/madar', { cookie: owner, body: { enabled: true } });
 
 console.log(`\n${passed} نجح، ${failed} فشل`);

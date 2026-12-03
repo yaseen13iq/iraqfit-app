@@ -295,6 +295,10 @@ export default function SupportScreen() {
                   <T size={12} color={colors.muted}>{fmtDay(thread.createdAt)}</T>
                 </View>
                 <T size={13} color={colors.muted} style={{ textAlign: 'center', paddingHorizontal: 20 }}>{tr('أهلاً بك في الدعم المباشر 👋 اكتب سؤالك وسنرد عليك هنا، وسيصلك إشعار.')}</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', backgroundColor: colors.accentSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 6 }}>
+                  <Ionicons name="sparkles" size={14} color={colors.accent} />
+                  <T w="semibold" size={12} color={colors.accent}>{tr('مدار، المساعد الذكي، يجاوبك فوراً على الأسئلة البسيطة')}</T>
+                </View>
               </View>
             }
             renderItem={({ item }) => <Bubble m={item} onOpen={setViewer} onHuman={item.id === humanOn ? toHuman : undefined} />}

@@ -43,8 +43,10 @@ function IconBtn({ icon, label, onPress, color = colors.muted, size = 26 }: { ic
   );
 }
 
-export function Composer({ draftKey, mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef, inTabs }: {
+export function Composer({ draftKey, mode, onSend, onTyping, replyTo, onCancelReply, disabled, disabledText, extraTop, editing, onCancelEdit, onSaveEdit, inputRef, inTabs, fillRef }: {
   inTabs?: boolean;
+  // يسمح لشاشة المحادثة تحط نص بالحقل (مثلاً مسودة رد من مدار) والمدرب يعدّله قبل الإرسال
+  fillRef?: React.MutableRefObject<((t: string) => void) | null>;
   draftKey?: string; mode: 'member' | 'coach'; onSend: (o: Outgoing) => Promise<any>; onTyping: () => void; replyTo: Message | null; onCancelReply: () => void; disabled?: boolean; disabledText?: string; extraTop?: React.ReactNode;
   editing: Message | null; onCancelEdit: () => void; onSaveEdit: (m: Message, body: string) => Promise<any>; inputRef?: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
 }) {
@@ -55,6 +57,11 @@ export function Composer({ draftKey, mode, onSend, onTyping, replyTo, onCancelRe
   // المسودة: اللي تكتبه يبقى محفوظ إذا طلعت من المحادثة ورجعت
   const [text, setTextState] = useState(() => (draftKey && cacheGet<string>(draftKey)) || '');
   const setText = (v: string) => { setTextState(v); if (draftKey) cacheSet(draftKey, v); };
+  useEffect(() => {
+    if (!fillRef) return;
+    fillRef.current = (t: string) => { setTextState(t); if (draftKey) cacheSet(draftKey, t); setTimeout(() => inputRef?.current?.focus(), 250); };
+    return () => { fillRef.current = null; };
+  }, [fillRef, draftKey, inputRef]);
   const [attach, setAttach] = useState(false);
   const [stickers, setStickers] = useState(false);
   const [picker, setPicker] = useState(false);

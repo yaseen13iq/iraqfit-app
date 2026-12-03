@@ -1573,5 +1573,13 @@
 "الأجهزة الداخلة لحسابك هسه. إذا شفت جهاز ما تعرفه، أنهِ جلسته.": "Devices signed in to your account right now. If you see one you don't recognise, end its session.",
 "أجهزة ثانية": "Other devices",
 "إنهاء كل الأجهزة الثانية": "Sign out all other devices",
-"ماكو أجهزة ثانية داخلة لحسابك": "No other devices are signed in"
+"ماكو أجهزة ثانية داخلة لحسابك": "No other devices are signed in",
+"مدار": "Madar",
+"مدار، المساعد الذكي، يجاوبك فوراً على الأسئلة البسيطة": "Madar, the smart assistant, answers simple questions instantly",
+"يساعدك بالرد والمتابعة، وما يرسل أي شي بنفسه. القرار دائماً إلك.": "Helps you reply and follow up, and never sends anything by itself. The decision is always yours.",
+"اقتراح رد": "Suggest a reply",
+"مسودة رد على آخر رسائله، تعدّلها قبل الإرسال": "A draft reply to their latest messages, edit it before sending",
+"تلخيص المحادثة": "Summarize the chat",
+"آخر أخباره، وشنو يحتاج منك": "Their latest news, and what they need from you",
+"استخدم الرد": "Use reply"
 }

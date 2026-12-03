@@ -459,8 +459,9 @@ function MessageMenu({ m, mine, rect, clone, actions, reactions, current, onReac
   );
 }
 
-export function ChatView({ mode, memberId, header, extraActions, savedReplies, disabled, disabledText, pinnedLabel, onCallBack, canSave: canSaveProp, inTabs }: {
+export function ChatView({ mode, memberId, header, extraActions, savedReplies, disabled, disabledText, pinnedLabel, onCallBack, canSave: canSaveProp, inTabs, fillRef }: {
   inTabs?: boolean;
+  fillRef?: React.MutableRefObject<((t: string) => void) | null>;
   mode: 'member' | 'coach'; memberId: string; header: React.ReactNode | ((h: { openSearch: () => void; typing: boolean }) => React.ReactNode); onCallBack?: (k: 'audio' | 'video') => void;
   extraActions?: (m: Message, helpers: { setPinned: (id: string | null) => void; markDeleted: (id: string) => void }) => { label: string; danger?: boolean; run: () => void; icon?: any }[];
   savedReplies?: (h: { upsert: (m: Message) => void; replyTo: Message | null; clearReply: () => void }) => React.ReactNode; disabled?: boolean; disabledText?: string; pinnedLabel?: string; canSave?: boolean;
@@ -627,7 +628,7 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
         </Pressable>
       ) : null}
       </View>
-      <Composer inTabs={inTabs} draftKey={'draft:' + mode + ':' + memberId} mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
+      <Composer fillRef={fillRef} inTabs={inTabs} draftKey={'draft:' + mode + ':' + memberId} mode={mode} onSend={chat.send} onTyping={chat.notifyTyping} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={disabled} disabledText={disabledText}
         editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={(m, body) => chat.edit(m.id, body)} inputRef={inputRef}
         extraTop={savedReplies ? savedReplies({ upsert: chat.upsert, replyTo, clearReply: () => setReplyTo(null) }) : null} />
       {menu ? <MessageMenu m={menu} mine={mineOf(menu)} rect={menuAt?.rect ?? null} info={menuInfo} actions={actions} reactions={reactions} current={menu.reactions?.[side]} onReact={(e) => react(menu, e)} onClose={() => setMenuAt(null)}

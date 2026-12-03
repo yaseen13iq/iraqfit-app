@@ -145,5 +145,36 @@ ${guideText(guide)}`;
   return clip(out.answer, 1200);
 }
 
+// ---------- مدار للمدرب داخل التطبيق: محادثة المدرب ويه مشترك ----------
+function chatTranscript(rows, memberName, limit = 40) {
+  const label = { image: '[صورة]', video: '[فيديو]', file: '[ملف]', sticker: '[ملصق]', call: '[مكالمة]' };
+  return rows.slice(-limit).map((m) => {
+    const who = m.sender_id === 'coach' ? 'المدرب' : memberName || 'المشترك';
+    let meta = {};
+    try { meta = JSON.parse(m.media_meta || '{}'); } catch {}
+    const body = m.kind === 'text' ? m.body : m.kind === 'audio' ? (meta.transcript ? `[بصمة] ${meta.transcript}` : '[بصمة]') : label[m.kind] || `[${m.kind}]`;
+    return `${who}: ${clip(body, 600)}`;
+  }).join('\n');
+}
+const COACH_RULES = `- المدرب يتابع مشتركيه بالتمرين والأكل ويرد عليهم بلهجة عراقية مهذبة وقريبة، قصيرة وواضحة.
+- لا تعطي تشخيص طبي ولا جرعات أدوية أو مكملات، ولا تعد بنتائج أو أسعار أو مواعيد.
+- إذا المشترك ذكر ألم أو إصابة أو حالة صحية، الرد ينصحه يراجع طبيب ويطمّنه إن المدرب يتابع.
+- لا تخترع معلومات عن برنامجه أو قياساته إذا مو مكتوبة بالمحادثة.`;
+
+export async function coachSuggest(env, rows, memberName) {
+  const sys = `أنت «مدار»، تكتب مسودة رد للمدرب على آخر رسائل مشتركه. المدرب يراجعها ويعدّلها قبل الإرسال.
+${COACH_RULES}
+- أرجع نص الرد فقط، بدون مقدمات أو توقيع.`;
+  return ask(env, sys, chatTranscript(rows, memberName, 30), 300);
+}
+export async function coachSummary(env, rows, memberName) {
+  const sys = `أنت «مدار». لخّص للمدرب محادثته ويه المشترك بالعربي بثلاث أسطر بالضبط، بهالشكل:
+آخر أخباره: ...
+شنو يحتاج منك: ...
+انتبه: ... (أو «ماكو شي» إذا ماكو شي مهم)
+بدون أي كلام ثاني، ولا تخترع شي مو مكتوب بالمحادثة.`;
+  return ask(env, sys, chatTranscript(rows, memberName, 80), 220);
+}
+
 export function categoryLabel(k) { return CATEGORIES[k] ? CATEGORIES[k].label : null; }
 export { now };
