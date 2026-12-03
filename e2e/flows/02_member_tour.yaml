@@ -31,9 +31,9 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/${MODE}_13_account_scrolled
 - scroll
 - takeScreenshot: shots/${MODE}_14_account_bottom
-- scrollUntilVisible:
-    element: "تقدّمي"
-    direction: UP
+# ضغطة ثانية على التبويب ترجّع الصفحة لأعلى، وبعدها نفتح «تقدّمي» من أول صف
+- tapOn: "الإعدادات"
+- waitForAnimationToEnd
 - tapOn: "تقدّمي"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_22_progress
