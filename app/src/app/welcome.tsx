@@ -137,7 +137,8 @@ export default function Welcome() {
               </Press>
             ) : null}
           </View>
-          <View>
+          {/* غلاف ثابت (مو View عادي): الـ View الفارغ ينضغط بالآيفون ويطيّر التركيز من الحقل بعد أول حرف */}
+          <Animated.View collapsable={false}>
             <Press haptic={false} scale={0.99} accessible={false} onPress={() => input.current?.focus()} style={{ height: 66, borderRadius: 18, backgroundColor: colors.bg, borderWidth: 2, borderColor: error ? colors.danger : focused ? colors.accent : colors.line, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 }}>
               <Ionicons name="key-outline" size={20} color={focused ? colors.accent : colors.faint} />
               <TextInput
@@ -162,7 +163,7 @@ export default function Welcome() {
               />
               <T size={12} color={code.length === 6 ? colors.success : colors.muted}>{`${code.length}/6`}</T>
             </Press>
-          </View>
+          </Animated.View>
           {error ? <Animated.View entering={en(FadeIn)}><T size={14} color={colors.danger}>{error}</T></Animated.View> : null}
         </Animated.View>
 
