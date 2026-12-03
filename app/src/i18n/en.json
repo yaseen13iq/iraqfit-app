@@ -346,7 +346,7 @@
 "ابدأ المحادثة": "Start the chat",
 "أنت: ": "You: ",
 "وزني": "My weight",
-"التمارين": "Exercises",
+"التمارين": "Workouts",
 "تمرين اليوم": "Today's workout",
 "يوم راحة": "Rest day",
 "تمرّنت ✓": "Trained ✓",
@@ -1512,5 +1512,9 @@
 "محطات رحلتي": "Milestones",
 "حصلت عليه {0}": "Earned {0}",
 "رحلتي مع عراق فيت": "My journey with Iraq Fit",
-"إنجازاتك وكل محطة من أول يوم": "Your achievements and every milestone since day one"
+"إنجازاتك وكل محطة من أول يوم": "Your achievements and every milestone since day one",
+"سجل المشترك": "Member's log",
+"الاشتراك": "Subscription",
+"التعديلات": "Changes",
+"لا يوجد شي بالسجل.": "Nothing in the log yet."
 }

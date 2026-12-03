@@ -6,6 +6,7 @@ import { Modal } from '@/components/Modal';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@/components/Icon';
+import { Press } from '@/components/Press';
 import { NameBadge } from '@/components/BadgeIcon';
 import { T, Card, Avatar, Tag, Button, inputStyle } from '@/components/ui';
 import { TagPill } from '@/components/TagPill';
@@ -36,6 +37,17 @@ function Action({ icon, label, onPress }: { icon: any; label: string; onPress: (
   );
 }
 
+// سجل المشترك: تصنيف ولون وأيقونة لكل نوع
+type LogGroup = 'all' | 'sub' | 'workout' | 'checkin' | 'call' | 'edits';
+const LOG_FILTERS: [LogGroup, string][] = [['all', 'الكل'], ['sub', 'الاشتراك'], ['workout', 'التمارين'], ['checkin', 'القياسات'], ['call', 'المكالمات'], ['edits', 'التعديلات']];
+const LOG_GROUP: Record<string, LogGroup> = { subscription: 'sub', payment: 'sub', created: 'sub', invite: 'sub', workout: 'workout', plan: 'workout', checkin: 'checkin', call: 'call', appointment: 'call', edited: 'edits', rating: 'edits', login: 'edits' };
+const LOG_STYLE: Record<string, { icon: any; color: string }> = {
+  created: { icon: 'person-add', color: '#34C759' }, subscription: { icon: 'card', color: '#34C759' }, payment: { icon: 'cash', color: '#34C759' }, invite: { icon: 'key', color: '#8E8E93' },
+  workout: { icon: 'barbell', color: '#5856D6' }, plan: { icon: 'calendar', color: '#5856D6' }, checkin: { icon: 'scale', color: '#30B0C7' },
+  call: { icon: 'call', color: '#FF9500' }, appointment: { icon: 'time', color: '#FF9500' }, rating: { icon: 'star', color: '#F5A524' },
+  login: { icon: 'phone-portrait', color: '#8E8E93' }, edited: { icon: 'create', color: '#007AFF' },
+};
+
 export default function MemberProfile() {
   useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,6 +65,7 @@ export default function MemberProfile() {
   const [rateOpen, setRateOpen] = useState(false);
   const [rate, setRate] = useState({ commitment: 0, results: 0, note: '' });
   const [events, setEvents] = useState<any[] | null>(null);
+  const [logFilter, setLogFilter] = useState<LogGroup>('all');
   const [callLog, setCallLog] = useState<any[] | null>(null);
   const [remOpen, setRemOpen] = useState(false);
   const [apptOpen, setApptOpen] = useState(false);
@@ -142,16 +155,30 @@ export default function MemberProfile() {
         }) : <T size={14} color={colors.muted}>{tr('لا توجد مكالمات بعد.')}</T>}
       </Card>
       <Card style={{ gap: 2 }}>
-        <T w="semibold" size={16} style={{ marginBottom: 4 }}>{tr('سجل التغييرات')}</T>
-        {!events ? <ActivityIndicator color={colors.accent} /> : events.length ? events.map((e: any, i: number) => (
-          <View key={e.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: e.type === 'subscription' || e.type === 'payment' ? colors.success : e.type === 'rating' ? '#F5A524' : colors.accent }} />
-            <View style={{ flex: 1 }}>
-              <T size={14}>{e.detail}</T>
-              <T size={12} color={colors.faint}>{fmtDate(e.createdAt, true)} · {fmtTime(e.createdAt)}</T>
-            </View>
-          </View>
-        )) : <T size={14} color={colors.muted}>{tr('لا توجد تغييرات مسجّلة.')}</T>}
+        <T w="semibold" size={16} style={{ marginBottom: 8 }}>{tr('سجل المشترك')}</T>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 8 }}>
+          {LOG_FILTERS.map(([k, l]) => (
+            <Press key={k} onPress={() => setLogFilter(k)} haptic="select" scale={0.95} accessibilityRole="button"
+              style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: logFilter === k ? colors.accent : colors.field }}>
+              <T w="semibold" size={13} color={logFilter === k ? '#fff' : colors.text}>{tr(l)}</T>
+            </Press>
+          ))}
+        </ScrollView>
+        {!events ? <ActivityIndicator color={colors.accent} /> : (() => {
+          const list = events.filter((e: any) => logFilter === 'all' || (LOG_GROUP[e.type] || 'edits') === logFilter);
+          return list.length ? list.map((e: any, i: number) => {
+            const st = LOG_STYLE[e.type] || LOG_STYLE.edited;
+            return (
+              <View key={e.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.line }}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, marginTop: 2, backgroundColor: st.color, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={st.icon} size={14} color="#fff" /></View>
+                <View style={{ flex: 1 }}>
+                  <T size={14}>{e.detail}</T>
+                  <T size={12} color={colors.faint}>{fmtDate(e.createdAt, true)} · {fmtTime(e.createdAt)}</T>
+                </View>
+              </View>
+            );
+          }) : <T size={14} color={colors.muted}>{tr('لا يوجد شي بالسجل.')}</T>;
+        })()}
       </Card>
     </>
   );

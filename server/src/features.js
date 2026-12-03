@@ -581,9 +581,35 @@ export function registerFeatures(app, coach, h) {
   });
 
   // ---------- سجل التغييرات والمكالمات ----------
+  // سجل المشترك الكامل من يوم تسجيله: التغييرات، الاشتراك، التمارين، القياسات، المكالمات، والدخول — بالدقيقة
   coach.get('/members/:id/events', async (c) => {
-    const { results } = await c.env.DB.prepare('SELECT * FROM events WHERE member_id = ? ORDER BY created_at DESC LIMIT 200').bind(c.req.param('id')).all();
-    return c.json({ items: results.map((e) => ({ id: e.id, type: e.type, detail: e.detail, createdAt: e.created_at })) });
+    const id = c.req.param('id');
+    const [ev, wk, calls, sess, appts, cks] = await Promise.all([
+      c.env.DB.prepare('SELECT * FROM events WHERE member_id = ? ORDER BY created_at DESC LIMIT 300').bind(id).all(),
+      c.env.DB.prepare('SELECT day, at, title, feeling FROM workouts WHERE member_id = ? ORDER BY at DESC LIMIT 300').bind(id).all(),
+      c.env.DB.prepare('SELECT * FROM calls WHERE member_id = ? ORDER BY created_at DESC LIMIT 100').bind(id).all(),
+      c.env.DB.prepare('SELECT device, created_at FROM sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').bind(id).all(),
+      c.env.DB.prepare('SELECT at, kind, status, requested_by, created_at FROM appointments WHERE member_id = ? ORDER BY created_at DESC LIMIT 50').bind(id).all().catch(() => ({ results: [] })),
+      // قياسات سجّلها المشترك بنفسه (اللي يسجّلها المدرب موجودة بالسجل أصلاً)
+      c.env.DB.prepare('SELECT id, weight, waist, created_at FROM checkins WHERE member_id = ? AND added_by = ? ORDER BY created_at DESC LIMIT 200').bind(id, id).all(),
+    ]);
+    const FEEL = ['', 'متعب جداً', 'متعب', 'عادي', 'زين', 'ممتاز'];
+    const items = [
+      ...ev.results.map((e) => ({ id: e.id, type: e.type, detail: e.detail, createdAt: e.created_at })),
+      ...wk.results.map((w) => ({ id: 'w' + w.day, type: 'workout', detail: `سجّل تمرين: ${w.title || 'تمرين'}` + (w.feeling ? ` · الإحساس: ${FEEL[w.feeling] || w.feeling}` : ''), createdAt: w.at })),
+      ...calls.results.map((k) => {
+        const who = k.caller_id === COACH_ID ? 'من المدرب' : 'من المشترك';
+        const kind = k.kind === 'video' ? 'مكالمة فيديو' : 'مكالمة صوتية';
+        const dur = k.answered_at && k.ended_at ? Math.max(1, Math.round((k.ended_at - k.answered_at) / 60000)) : 0;
+        return { id: 'c' + k.id, type: 'call', detail: k.answered_at ? `${kind} ${who} · ${dur} دقيقة` : `${kind} ${who} · ما انرد عليها`, createdAt: k.created_at };
+      }),
+      ...cks.results.map((k) => ({ id: 'k' + k.id, type: 'checkin', detail: 'سجّل قياساته' + (k.weight != null ? ` · الوزن ${k.weight} كغ` : '') + (k.waist != null ? ` · الخصر ${k.waist} سم` : ''), createdAt: k.created_at })),
+      ...sess.results.map((x, i) => ({ id: 's' + x.created_at + i, type: 'login', detail: 'تسجيل دخول' + (x.device ? ` من ${String(x.device).slice(0, 60)}` : ''), createdAt: x.created_at })),
+    ];
+    // الطلبات اللي ما تسجّلت كحدث (القديمة) نخليها بس إذا ماكو حدث موعد بنفس الوقت
+    for (const a of appts.results) if (!items.some((x) => x.type === 'appointment' && Math.abs(x.createdAt - a.created_at) < 5000)) items.push({ id: 'a' + a.created_at, type: 'appointment', detail: `موعد ${a.kind === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو'} · ${fmtWhen(a.at)}`, createdAt: a.created_at });
+    items.sort((x, y) => y.createdAt - x.createdAt);
+    return c.json({ items: items.slice(0, 400) });
   });
   coach.get('/calls', async (c) => {
     const { results } = await c.env.DB.prepare(`SELECT k.*, u.name, u.avatar_key FROM calls k JOIN users u ON u.id = k.member_id WHERE u.deleted_at IS NULL ORDER BY k.created_at DESC LIMIT 150`).all();
