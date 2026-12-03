@@ -37,6 +37,7 @@ export function useChat(mode: Mode, memberId: string) {
   const [hasMore, setHasMore] = useState(init.snap?.hasMore || false);
   const [peerReadAt, setPeerReadAt] = useState(init.snap?.peerReadAt || 0);
   const [pinnedId, setPinnedId] = useState<string | null>(init.snap?.pinnedId || null);
+  const [away, setAway] = useState<{ from: number; to: number } | null>(null);
   const [typing, setTyping] = useState(false);
   const [receipts, setReceipts] = useState(init.snap?.receipts !== false);
   // عند فتح رسالة من البحث: نعرض نافذة حولها ونحدد الرسالة
@@ -65,6 +66,7 @@ export function useChat(mode: Mode, memberId: string) {
       setPeerReadAt(mode === 'member' ? r.coachReadAt : r.memberReadAt);
       setPinnedId(r.pinnedId);
       setReceipts(r.receipts !== false);
+      setAway(r.away || null);
       setDetached(false);
       markRead();
     } catch (e: any) {
@@ -244,5 +246,5 @@ export function useChat(mode: Mode, memberId: string) {
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }, []);
 
-  return { receipts, react, edit, remove, search, jumpTo, detached, highlight, markDeleted, messages, loading, error, hasMore, loadOlder, reload: load, send, retry, typing, notifyTyping, peerReadAt, pinnedId, setPinnedId, upsert };
+  return { away, receipts, react, edit, remove, search, jumpTo, detached, highlight, markDeleted, messages, loading, error, hasMore, loadOlder, reload: load, send, retry, typing, notifyTyping, peerReadAt, pinnedId, setPinnedId, upsert };
 }

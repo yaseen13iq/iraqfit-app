@@ -33,7 +33,7 @@ const SFMAP: Partial<Record<IoName, SF>> = {
   'document-text': 'doc.text.fill', 'document-text-outline': 'doc.text', 'download-outline': 'arrow.down.circle',
   'ellipse-outline': 'circle', 'ellipsis-horizontal': 'ellipsis', expand: 'arrow.up.left.and.arrow.down.right',
   'eye-off-outline': 'eye.slash', 'eye-outline': 'eye', 'film-outline': 'film', flag: 'flag.fill', 'flag-outline': 'flag',
-  flash: 'bolt.fill', flame: 'flame.fill', 'flame-outline': 'flame', 'folder-open': 'folder.fill', 'folder-open-outline': 'folder', 'git-compare-outline': 'arrow.left.arrow.right',
+  flash: 'bolt.fill', flame: 'flame.fill', moon: 'moon.fill', 'flame-outline': 'flame', 'folder-open': 'folder.fill', 'folder-open-outline': 'folder', 'git-compare-outline': 'arrow.left.arrow.right',
   'globe-outline': 'globe', 'grid-outline': 'square.grid.2x2', 'happy-outline': 'face.smiling', headset: 'headphones',
   heart: 'heart.fill', 'heart-outline': 'heart', home: 'house.fill', hourglass: 'hourglass',
   image: 'photo.fill', 'image-outline': 'photo', images: 'photo.on.rectangle.angled', 'images-outline': 'photo.on.rectangle',

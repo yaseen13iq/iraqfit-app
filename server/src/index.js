@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import {
   COACH_ID, DAY, now, newId, newCode, newToken, sha256, safeEqual, getSetting, setSetting,
-  signMedia, verifyMedia, rateLimit, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts
+  signMedia, verifyMedia, rateLimit, coachAway, subStatus, pickSub, PLANS, clip, parseTags, cleanTags, preview, nextWeekly, baghdadParts
 } from './lib.js';
 import { registerFeatures, logEvent, runFeatureCron } from './features.js';
 import { ensureSchema } from './schema.js';
@@ -483,10 +483,7 @@ async function afterMemberMessage(c, member) {
   const s = await getSetting(c.env, 'app', DEFAULT_SETTINGS);
   const wh = s.workHours || DEFAULT_SETTINGS.workHours;
   if (!wh.enabled) return;
-  const { hour, minute } = baghdadParts();
-  const m = hour * 60 + minute;
-  const inside = wh.from <= wh.to ? m >= wh.from && m < wh.to : m >= wh.from || m < wh.to;
-  if (inside) return;
+  if (!coachAway(wh)) return;
   const recent = await c.env.DB.prepare(`SELECT id FROM messages WHERE member_id = ? AND sender_id = ? AND body = ? AND created_at > ?`).bind(member.id, COACH_ID, wh.message, now() - 6 * 3600000).first();
   if (recent) return;
   const r = await createMessage(c, member.id, COACH_ID, { kind: 'text', body: wh.message }, { at: now() + 1 });
@@ -497,7 +494,8 @@ app.get('/messages', auth('member'), async (c) => {
   const u = c.get('user');
   const s = await getSetting(c.env, 'app', DEFAULT_SETTINGS);
   if (s.lockMode === 'lock' && (await subStatus(await latestSub(c.env, u.id))).state !== 'active') return err(c, 403, 'subscription_ended', 'انتهى اشتراكك');
-  return c.json(await listMessages(c, u.id));
+  // المشترك يشوف إن المدرب خارج أوقات الرد، والرد يكون بعدين
+  return c.json({ ...(await listMessages(c, u.id)), away: coachAway(s.workHours || DEFAULT_SETTINGS.workHours) });
 });
 
 app.post('/messages', auth('member'), async (c) => {

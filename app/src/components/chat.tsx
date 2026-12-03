@@ -16,7 +16,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { NameBadge } from '@/components/BadgeIcon';
 import { Empty, T, Avatar, inputStyle } from './ui';
-import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize, chev } from '@/lib/theme';
+import { colors, dir, fmtTime, fmtDay, fmtDuration, fmtSize, fmtMinutes, chev } from '@/lib/theme';
 import { useNow } from '@/lib/useNow';
 import type { Message, Badge } from '@/lib/api';
 import { useChat } from '@/lib/useChat';
@@ -497,6 +497,12 @@ export function ChatView({ mode, memberId, header, extraActions, savedReplies, d
           </View>
           <MaterialCommunityIcons name="pin-outline" size={18} color={colors.faint} />
         </Pressable>
+      ) : null}
+      {mode === 'member' && chat.away ? (
+        <View accessibilityRole="text" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: colors.barBg, borderBottomWidth: 0.5, borderBottomColor: colors.line }}>
+          <Ionicons name="moon" size={16} color={colors.accent} />
+          <T size={13} color={colors.text2} style={{ flex: 1 }}>{tr('المدرب خارج أوقات الرد الآن، ويرد عليك من الساعة {0}', fmtMinutes(chat.away.from))}</T>
+        </View>
       ) : null}
       <View style={{ flex: 1 }}>
       {chat.loading ? (

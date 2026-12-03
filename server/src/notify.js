@@ -1,5 +1,5 @@
 // الإشعارات: لحظياً عبر WebSocket، وللأجهزة عبر خدمة إشعارات Expo
-import { COACH_ID } from './lib.js';
+import { COACH_ID, coachAway, getSetting } from './lib.js';
 import { langOf, tt } from './i18n.js';
 
 export async function hubPush(env, userId, event) {
@@ -81,6 +81,9 @@ export async function notifyMessage(env, msg, memberName) {
     const conv = await env.DB.prepare('SELECT coach_muted_until FROM conversations WHERE member_id = ?').bind(msg.memberId).first().catch(() => null);
     const mu = conv && conv.coach_muted_until;
     if (mu && (mu === -1 || mu > Date.now())) return;
+    // لا تزعجني: خارج أوقات الرد ما يرن تلفون المدرب، والرسالة توصله بالتطبيق عادي
+    const app = await getSetting(env, 'app', null).catch(() => null);
+    if (app && coachAway(app.workHours)) return;
     await sendPush(env, [COACH_ID], { title: memberName || 'مشترك', body, tk: memberName ? { body: bodyK } : { title: ['مشترك'], body: bodyK }, data: { type: 'message', memberId: msg.memberId } });
   }
 }

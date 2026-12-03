@@ -146,6 +146,14 @@ export function fmtTime(t: number) {
   h = h % 12 || 12;
   return `${arNum(h)}:${arNum(String(m).padStart(2, '0'))} ${pm ? tr('م') : tr('ص')}`;
 }
+// وقت من دقائق اليوم (مثل أوقات رد المدرب)
+export function fmtMinutes(min: number) {
+  let h = Math.floor(min / 60) % 24;
+  const m = min % 60;
+  const pm = h >= 12;
+  h = h % 12 || 12;
+  return `${arNum(h)}:${arNum(String(m).padStart(2, '0'))} ${pm ? tr('م') : tr('ص')}`;
+}
 export function fmtDay(t: number) {
   const d = baghdad(t);
   return `${weekdays()[d.getUTCDay()]} ${arNum(d.getUTCDate())} ${months()[d.getUTCMonth()]}`;

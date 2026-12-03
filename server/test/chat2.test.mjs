@@ -236,6 +236,19 @@ cmsg = r.data.messages.find((x) => x.id === cmid);
 ok(cmsg && cmsg.deliveredAt > 0, 'وقت الوصول بعد الاتصال', cmsg);
 mws2.ws.close();
 
+console.log('خارج أوقات الرد');
+{
+  const bh = (Math.floor(Date.now() / 60000) + 180) % 1440; // الدقيقة الحالية بتوقيت بغداد
+  // أوقات رد ما تشمل الوقت الحالي: تبدأ بعد ساعتين وتخلص بعد 3 ساعات
+  await req('PUT', '/coach/settings', { token: coach, body: { workHours: { enabled: true, from: (bh + 120) % 1440, to: (bh + 180) % 1440, message: 'نرد عليك بعدين' } } });
+  r = await req('GET', '/messages', { token: sara });
+  ok(r.data.away && r.data.away.from === (bh + 120) % 1440, 'المشترك يعرف إن المدرب خارج أوقات الرد ومتى يرجع', r.data.away);
+  await req('PUT', '/coach/settings', { token: coach, body: { workHours: { enabled: true, from: (bh + 1440 - 60) % 1440, to: (bh + 60) % 1440, message: 'نرد عليك بعدين' } } });
+  r = await req('GET', '/messages', { token: sara });
+  ok(r.data.away === null, 'داخل أوقات الرد ما يطلع شي', r.data.away);
+  await req('PUT', '/coach/settings', { token: coach, body: { workHours: { enabled: false } } });
+}
+
 cws.ws.close(); mws.ws.close();
 await wait(300);
 r = await req('GET', `/coach/members/${sid}/presence`, { token: coach });

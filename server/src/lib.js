@@ -170,6 +170,14 @@ export function dayStart(day) {
 const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 10) / 10 : null; };
 export { num };
 
+// خارج أوقات رد المدرب؟ يرجع null داخل الأوقات، أو { from, to } بالدقائق من منتصف الليل (بتوقيت بغداد)
+export function coachAway(wh, t = now()) {
+  if (!wh || !wh.enabled) return null;
+  const { hour, minute } = baghdadParts(t);
+  const m = hour * 60 + minute;
+  const inside = wh.from <= wh.to ? m >= wh.from && m < wh.to : m >= wh.from || m < wh.to;
+  return inside ? null : { from: wh.from, to: wh.to };
+}
 export function baghdadParts(t = now()) {
   const d = new Date(t + BAGHDAD_OFFSET);
   return { hour: d.getUTCHours(), minute: d.getUTCMinutes(), weekday: d.getUTCDay() };
