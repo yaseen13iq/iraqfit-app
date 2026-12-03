@@ -1,5 +1,6 @@
 // بطاقة منشور: صاحب المنشور، النص، الصور والفيديو، لايك وتعليقات وخيارات
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { Animated, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
@@ -22,7 +23,15 @@ export function openProfile(a: { id: string | null; kind?: string } | null | und
   if (a.id) router.push({ pathname: '/forum/user/[id]', params: { id: a.id } });
 }
 
-function Media({ post, width, onOpen }: { post: FPost; width: number; onOpen: (v: ViewerItem) => void }) {
+// فيديو المنشور الظاهر يشتغل لحاله بدون صوت ويعيد (مثل ثريدز)، والضغطة تفتحه كامل
+function FeedVideo({ url, width, height }: { url: string; width: number; height: number }) {
+  const player = useVideoPlayer(url, (p) => { p.loop = true; p.muted = true; p.play(); });
+  // بالمتصفح وببعض الأجهزة التشغيل قبل ربط العرض ما يثبت، فنشغّله مرة ثانية بعد الظهور
+  useEffect(() => { const t = setTimeout(() => { try { player.play(); } catch {} }, 60); return () => clearTimeout(t); }, [player]);
+  return <VideoView player={player} style={{ width, height, backgroundColor: '#000' }} contentFit="cover" nativeControls={false} allowsPictureInPicture={false} pointerEvents="none" />;
+}
+
+function Media({ post, width, onOpen, autoplay }: { post: FPost; width: number; onOpen: (v: ViewerItem) => void; autoplay?: boolean }) {
   useTheme();
   const [page, setPage] = useState(0);
   if (!post.media.length) return null;
@@ -34,8 +43,11 @@ function Media({ post, width, onOpen }: { post: FPost; width: number; onOpen: (v
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.round(Math.abs(e.nativeEvent.contentOffset.x) / width))} style={{ width }}>
         {post.media.map((m, i) => (
           <Pressable key={i} onPress={() => onOpen({ type: m.type, url: m.url })} accessibilityRole="imagebutton" accessibilityLabel={m.type === 'video' ? tr('فيديو') : tr('صورة')}>
-            <Image source={{ uri: m.url }} style={{ width, height: h, backgroundColor: colors.field }} contentFit="cover" transition={150} />
-            {m.type === 'video' ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="play-circle" size={58} color="rgba(255,255,255,0.92)" /></View> : null}
+            {m.type === 'video' && autoplay && i === page ? <FeedVideo url={m.url} width={width} height={h} />
+              : m.type === 'video' ? <View style={{ width, height: h, backgroundColor: '#111' }} />
+              : <Image source={{ uri: m.url }} style={{ width, height: h, backgroundColor: colors.field }} contentFit="cover" transition={150} />}
+            {m.type === 'video' && !(autoplay && i === page) ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="play-circle" size={58} color="rgba(255,255,255,0.92)" /></View> : null}
+            {m.type === 'video' && autoplay && i === page ? <View style={{ position: 'absolute', bottom: 10, ...{ end: 10 }, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="volume-mute" size={15} color="#fff" /></View> : null}
           </Pressable>
         ))}
       </ScrollView>
@@ -95,7 +107,7 @@ function Poll({ post, onChange }: { post: FPost; onChange: (p: FPost) => void })
   );
 }
 
-export function PostCard({ post, onChange, onRemoved, full }: { post: FPost; onChange: (p: FPost) => void; onRemoved: (id: string) => void; full?: boolean }) {
+export function PostCard({ post, onChange, onRemoved, full, autoplay }: { post: FPost; onChange: (p: FPost) => void; onRemoved: (id: string) => void; full?: boolean; autoplay?: boolean }) {
   useTheme();
   const { width } = useWindowDimensions();
   const [menu, setMenu] = useState(false);
@@ -136,7 +148,7 @@ export function PostCard({ post, onChange, onRemoved, full }: { post: FPost; onC
       </View>
       <Pressable onPress={doubleTap} disabled={!post.media.length && !post.body}>
         {post.body ? <T size={16} style={{ paddingHorizontal: 14, marginTop: 8, lineHeight: 25 }} numberOfLines={full ? undefined : 8} selectable={full}>{post.body}</T> : null}
-        <Media post={post} width={mediaW} onOpen={setViewer} />
+        <Media post={post} width={mediaW} onOpen={setViewer} autoplay={autoplay && !viewer} />
         <Animated.View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '35%', opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.2] }) }] }}>
           <Ionicons name="heart" size={96} color="#fff" style={{ textShadowColor: 'rgba(0,0,0,0.3)', textShadowRadius: 12 }} />
         </Animated.View>

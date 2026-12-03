@@ -48,6 +48,8 @@ function Welcome({ has }: { has: string | null }) {
   );
 }
 
+const VIEW_CFG = { itemVisiblePercentThreshold: 60 };
+
 export function Community() {
   useTheme();
   const insets = useSafeAreaInsets();
@@ -56,6 +58,12 @@ export function Community() {
   const forumOn = feature('forum').on, reelsOn = feature('reels').on, storiesOn = feature('stories').on;
   const [seg, setSeg] = useState<'forum' | 'reels'>(forumOn ? 'forum' : 'reels');
   const [posts, setPosts] = useState<FPost[]>([]);
+  // أول منشور فيه فيديو وظاهر أغلبه بالشاشة يشتغل لحاله
+  const [playing, setPlaying] = useState<string | null>(null);
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: { item: FPost; isViewable: boolean }[] }) => {
+    const v = viewableItems.find((x) => x.isViewable && x.item.media.some((m) => m.type === 'video'));
+    setPlaying(v ? v.item.id : null);
+  }, []);
   const [next, setNext] = useState<number | null>(null);
   const [stories, setStories] = useState<FStoryGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -154,7 +162,9 @@ export function Community() {
             <T size={14} color={colors.muted} style={{ textAlign: 'center' }}>{tr('كن أول من ينشر في المجتمع!')}</T>
           </View>
         )}
-        renderItem={({ item }) => <PostCard post={item} onChange={(p) => setPosts((all) => all.map((x) => (x.id === p.id ? p : x)))} onRemoved={(id) => setPosts((all) => all.filter((x) => x.id !== id))} />}
+        viewabilityConfig={VIEW_CFG}
+        onViewableItemsChanged={onViewable}
+        renderItem={({ item }) => <PostCard post={item} autoplay={item.id === playing} onChange={(p) => setPosts((all) => all.map((x) => (x.id === p.id ? p : x)))} onRemoved={(id) => setPosts((all) => all.filter((x) => x.id !== id))} />}
       />
     </View>
   );
