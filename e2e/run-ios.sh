@@ -10,6 +10,12 @@ xcrun simctl privacy "$UDID" grant all com.iraqfit.app 2>/dev/null || true
 cd e2e
 maestro --device "$UDID" test -e CODE="$CODE" --test-output-dir "$OUT/m1" flows/01_welcome_login.yaml; echo "flow1=$?" >> "$OUT/result.txt"
 maestro --device "$UDID" test -e MODE=light --test-output-dir "$OUT/m2" flows/02_member_tour.yaml; echo "flow2=$?" >> "$OUT/result.txt"
+# الجولة الثانية بلغة جهاز عربية: نتأكد إن العنوان الأصلي للآيفون يطلع صحيح لما لغة الجهاز عربي
+xcrun simctl shutdown "$UDID"
+xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array ar 2>/dev/null || plutil -replace AppleLanguages -json '["ar"]' ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences.plist
+plutil -replace AppleLanguages -json '["ar"]' ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences.plist 2>/dev/null
+plutil -replace AppleLocale -string ar_IQ ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences.plist 2>/dev/null
+xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
 xcrun simctl ui "$UDID" appearance dark; sleep 2
 maestro --device "$UDID" test -e MODE=dark --test-output-dir "$OUT/m3" flows/02_member_tour.yaml; echo "flow3=$?" >> "$OUT/result.txt"
 cp -r shots/* "$OUT/shots/" 2>/dev/null

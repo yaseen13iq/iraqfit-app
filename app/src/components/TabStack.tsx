@@ -9,8 +9,13 @@ import { Press } from './Press';
 import { LargeTitle, T } from './ui';
 import { colors, fonts } from '@/lib/theme';
 import { useTheme } from '@/lib/appearance';
+import { isRTL } from '@/lib/i18n';
+import { getLocales } from 'expo-localization';
 
-export const NATIVE_TITLES = Platform.OS === 'ios';
+// العنوان الأصلي يطلع معكوس (حروفه بالمقلوب) إذا لغة الآيفون إنكليزي والتطبيق عربي، لأن شريط النظام يتبع لغة الجهاز.
+// فنستخدمه بس لما اتجاه لغة الجهاز يطابق اتجاه التطبيق، وغير هيچ نعرض العنوان داخل الصفحة مثل أندرويد
+const systemRTL = (() => { try { return getLocales()[0]?.textDirection === 'rtl'; } catch { return false; } })();
+export const NATIVE_TITLES = Platform.OS === 'ios' && systemRTL === isRTL();
 
 export function TabStack() {
   const { scheme } = useTheme();

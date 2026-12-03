@@ -1,5 +1,6 @@
 appId: com.iraqfit.app
 ---
+# شريط التبويبات بآيفون 26 يصغر لزر واحد وقت التمرير، فنكبّره قبل كل ضغطة على تبويب
 - launchApp
 - waitForAnimationToEnd:
     timeout: 8000
@@ -15,12 +16,18 @@ appId: com.iraqfit.app
 - scroll
 - takeScreenshot: shots/${MODE}_11_home_scrolled
 - tapOn:
+    text: "Collapsed"
+    optional: true
+- tapOn:
     text: "جدولي"
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_20_schedule
 - scroll
 - takeScreenshot: shots/${MODE}_21_schedule_scrolled
+- tapOn:
+    text: "Collapsed"
+    optional: true
 - tapOn:
     text: "تقدّمي"
     optional: true
@@ -31,6 +38,9 @@ appId: com.iraqfit.app
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
+- tapOn:
+    text: "Collapsed"
+    optional: true
 - tapOn: "حسابي"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_12_account
@@ -43,6 +53,9 @@ appId: com.iraqfit.app
       visible: "isn't responding"
     commands:
       - tapOn: "Wait"
+- tapOn:
+    text: "Collapsed"
+    optional: true
 - tapOn: "المدرب"
 - waitForAnimationToEnd
 - takeScreenshot: shots/${MODE}_15_chat
