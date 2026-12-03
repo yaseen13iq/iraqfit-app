@@ -21,7 +21,7 @@ permissions:
 jobs:
   ipa:
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       EXPO_PUBLIC_API_URL: ${{ inputs.api_url }}
       EXPO_NO_TELEMETRY: '1'
