@@ -31,8 +31,16 @@ appId: com.iraqfit.app
 - takeScreenshot: shots/${MODE}_13_account_scrolled
 - scroll
 - takeScreenshot: shots/${MODE}_14_account_bottom
-# ضغطة ثانية على التبويب ترجّع الصفحة لأعلى، وبعدها نفتح «تقدّمي» من أول صف
-- tapOn: "الإعدادات"
+# نرجع لأعلى الصفحة بالسحب (ضغطة التبويب الثانية ما ترجّع لأعلى على الآيفون)، وبعدها نفتح «تقدّمي» من أول صف
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
 - waitForAnimationToEnd
 - tapOn: "تقدّمي"
 - waitForAnimationToEnd
