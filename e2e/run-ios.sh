@@ -16,7 +16,9 @@ xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array ar 2>/dev/nul
 plutil -replace AppleLanguages -json '["ar"]' ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences.plist 2>/dev/null
 plutil -replace AppleLocale -string ar_IQ ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences.plist 2>/dev/null
 xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-xcrun simctl ui "$UDID" appearance dark; sleep 2
+xcrun simctl ui "$UDID" appearance dark; sleep 20
+# بعد إعادة تشغيل المحاكي يحتاج مشغّل Maestro وقت أطول حتى يقوم
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=360000
 maestro --device "$UDID" test -e MODE=dark --test-output-dir "$OUT/m3" flows/02_member_tour.yaml; echo "flow3=$?" >> "$OUT/result.txt"
 cp -r shots/* "$OUT/shots/" 2>/dev/null
 xcrun simctl spawn "$UDID" log show --last 20m --predicate 'process == "araqfyt"' --style compact 2>/dev/null | grep -v xctest | grep -iE "error|exception|fatal|warn|ReactNativeJS|javascript" | tail -300 > "$OUT/ios-log.txt"
