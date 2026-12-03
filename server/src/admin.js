@@ -9,7 +9,7 @@ import { hubPush, sendPush } from './notify.js';
 import { ensureFounder, deletePost, deleteStory, deleteReel, purgeForumAccount, USERNAME_RE, hashPassword as forumHash, DEFAULT_RULES, KEEP_DAYS } from './forum.js';
 import {
   FEATURES, FEATURE_KEYS, globalFeatures, activeBan, BADGES, BADGE_MAP, badgeOut, badgeMap,
-  UPDATE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX, SUPPORT_DEFAULT
+  UPDATE_DEFAULT, ANNOUNCE_DEFAULT, FOUNDER_DEFAULT, founderOut, supportMsgOut, staffMap, agentOut, notifySupportReply, SUPPORT_MEDIA, SUPPORT_MAX, SUPPORT_DEFAULT
 } from './platform.js';
 
 export const OWNER_ID = 'owner';
@@ -376,6 +376,28 @@ export function registerAdmin(app, h) {
     return c.json({ ...next, imageUrl: next.imageKey ? await signMedia(c.env, origin(c), next.imageKey, 30 * DAY) : null });
   });
   admin.post('/update/image', need('update'), (c) => uploadImage(c, 'u'));
+
+  // ---------- الإعلانات ----------
+  async function announceOut(c, a) { return { ...a, imageUrl: a.imageKey ? await signMedia(c.env, origin(c), a.imageKey, 30 * DAY) : null }; }
+  admin.get('/announcement', need('update'), async (c) => c.json(await announceOut(c, { ...ANNOUNCE_DEFAULT, ...((await getSetting(c.env, 'announcement', {})) || {}) })));
+  admin.put('/announcement', need('update'), async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const cur = { ...ANNOUNCE_DEFAULT, ...((await getSetting(c.env, 'announcement', {})) || {}) };
+    const title = clip(b.title, 80), body = clip(b.body, 1200);
+    if (b.active && !title) return err(c, 400, 'title', 'اكتب عنوان الإعلان');
+    const buttonUrl = clip(b.buttonUrl, 400);
+    if (buttonUrl && !/^https:\/\//.test(buttonUrl) && !/^\/[a-z0-9/_-]*$/i.test(buttonUrl)) return err(c, 400, 'bad_url', 'الرابط لازم يبدأ بـ https:// أو يكون صفحة بالتطبيق مثل /journey');
+    const ts = (v) => (v === null || v === '' || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+    const imageKey = b.imageKey === null ? null : typeof b.imageKey === 'string' && /^a\/[a-z0-9]+$/.test(b.imageKey) ? b.imageKey : cur.imageKey || null;
+    const content = { style: b.style === 'banner' ? 'banner' : 'window', title, body, imageKey, buttonLabel: clip(b.buttonLabel, 30), buttonUrl, audience: ['all', 'members', 'coach'].includes(b.audience) ? b.audience : 'all' };
+    // أي تغيير بالمحتوى = إعلان جديد يطلع حتى للي سكّر السابق
+    const changed = JSON.stringify(content) !== JSON.stringify({ style: cur.style, title: cur.title, body: cur.body, imageKey: cur.imageKey, buttonLabel: cur.buttonLabel, buttonUrl: cur.buttonUrl, audience: cur.audience });
+    const next = { ...content, active: !!b.active, startsAt: ts(b.startsAt), endsAt: ts(b.endsAt), id: changed || !cur.id ? newId() : cur.id, publishedAt: now() };
+    await setSetting(c.env, 'announcement', next);
+    await log(c, 'announcement', null, { active: next.active, style: next.style, title: next.title });
+    return c.json(await announceOut(c, next));
+  });
+  admin.post('/announcement/image', need('update'), (c) => uploadImage(c, 'a'));
 
   async function uploadImage(c, prefix) {
     const ct = (c.req.header('content-type') || '').split(';')[0].trim();

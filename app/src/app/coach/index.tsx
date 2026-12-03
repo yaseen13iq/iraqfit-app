@@ -16,6 +16,8 @@ import { useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
 import { SkeletonList } from '@/components/Skeleton';
 import { cacheGet, cacheSet } from '@/lib/cache';
+import { AnnouncementBanner } from '@/components/Announcement';
+import { useSession } from '@/lib/session';
 
 type Filter = 'needsReply' | 'all' | 'new' | 'expiring' | 'expired';
 const FILTERS = (): [Filter, string][] => ([['all', tr('الكل')], ['needsReply', tr('يحتاج رد')], ['new', tr('جدد')], ['expiring', tr('قريب ينتهي')], ['expired', tr('منتهي')]]);
@@ -23,6 +25,7 @@ const FILTERS = (): [Filter, string][] => ([['all', tr('الكل')], ['needsRepl
 export default function Inbox() {
   useTheme();
   const insets = useSafeAreaInsets();
+  const { config } = useSession();
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [peek, setPeek] = useState<InboxItem | null>(null);
@@ -102,6 +105,7 @@ export default function Inbox() {
                 </Pressable>
               </View>
             </View>
+            {config?.announcement ? <View style={{ marginHorizontal: 18 }}><AnnouncementBanner a={config.announcement} /></View> : null}
             <View style={{ marginHorizontal: 18, height: 42, borderRadius: 13, backgroundColor: colors.field, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
               <Ionicons name="search" size={18} color={colors.faint} />
               <TextInput value={q} onChangeText={setQ} placeholder={tr('ابحث بالاسم أو بالرسائل')} placeholderTextColor={colors.faint} style={[inputStyle, { flex: 1, paddingVertical: 0 }]} accessibilityLabel={tr('بحث')} />

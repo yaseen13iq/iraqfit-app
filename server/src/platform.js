@@ -138,6 +138,21 @@ export async function updateFor(env, origin, role) {
   };
 }
 
+// ---------- الإعلان: شريط أعلى التطبيق أو نافذة تطلع مرة وحدة ----------
+export const ANNOUNCE_DEFAULT = { id: '', active: false, style: 'window', title: '', body: '', imageKey: null, buttonLabel: '', buttonUrl: '', audience: 'all', startsAt: null, endsAt: null };
+export async function announcementFor(env, origin, role) {
+  if (role === 'visitor') return null;
+  const a = { ...ANNOUNCE_DEFAULT, ...((await getSetting(env, 'announcement', {})) || {}) };
+  const t = Date.now();
+  if (!a.active || !a.id || !a.title || !audienceHas(a.audience, role)) return null;
+  if ((a.startsAt && t < a.startsAt) || (a.endsAt && t > a.endsAt)) return null;
+  return {
+    id: a.id, style: a.style, title: a.title, body: a.body,
+    imageUrl: a.imageKey ? await signMedia(env, origin, a.imageKey, 30 * DAY) : null,
+    button: a.buttonLabel && a.buttonUrl ? { label: a.buttonLabel, url: a.buttonUrl } : null
+  };
+}
+
 // ---------- صفحة المؤسس ----------
 export const FOUNDER_DEFAULT = {
   name: 'ياسين محمد', title: 'المؤسس والمالك', tagline: 'مؤسس منصة عراق فيت ومالكها', bio: '', foundedAt: '2026-12-01',
@@ -202,6 +217,7 @@ export function registerPlatform(app, h) {
     const role = u ? u.role : 'visitor';
     return c.json({
       update: await updateFor(c.env, origin(c), role),
+      announcement: await announcementFor(c.env, origin(c), role),
       features: await featuresFor(c.env, u || null),
       ban: u ? activeBan(u) : null
     });

@@ -205,7 +205,8 @@ export type FeatureState = { on: boolean; hidden?: boolean; blocked?: boolean; r
 export type Features = Partial<Record<FeatureKey, FeatureState>>;
 export type Ban = { scope: 'app' | 'forum'; reason: string; until: number | null; at: number | null };
 export type AppUpdate = { version: string; title: string; notes: string; imageUrl: string | null; forced: boolean; iosUrl: string; androidUrl: string; publishedAt: number | null };
-export type AppConfig = { update: AppUpdate | null; features: Features; ban: Ban | null };
+export type Announcement = { id: string; style: 'window' | 'banner'; title: string; body: string; imageUrl: string | null; button: { label: string; url: string } | null };
+export type AppConfig = { update: AppUpdate | null; announcement?: Announcement | null; features: Features; ban: Ban | null };
 export type Me = {
   id: string; role: 'coach' | 'member'; name: string; instagram?: string; createdAt: number;
   subscription?: Subscription | null; coach?: { name: string; online: boolean; avatarUrl?: string | null; badges?: Badge[] }; unread?: number; avatarUrl?: string | null;

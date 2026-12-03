@@ -23,6 +23,7 @@ import { useTheme } from '@/lib/appearance';
 import { tr, weekdaysLetter } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { cacheGet, cacheSet } from '@/lib/cache';
+import { AnnouncementBanner } from '@/components/Announcement';
 
 type Today = {
   today: string; weekday: number; plan: DayPlan | null; hasPlan: boolean; done: boolean;
@@ -191,6 +192,7 @@ export default function MemberHome() {
         <Press onPress={() => router.push('/member/account')} haptic="select" accessibilityRole="button" accessibilityLabel={tr('حسابي')}><Avatar name={me.name} uri={me.avatarUrl} size={44} /></Press>
       </View>
 
+      <AnnouncementBanner a={config?.announcement} />
       {!today ? <SkeletonCards cards={1} /> : <TodayCard today={today} active={active} busy={busy} onTrained={trained} streak={streak} />}
 
       {/* المدرب وآخر رسالة */}

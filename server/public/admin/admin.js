@@ -35,6 +35,7 @@
     scale: 'M12 3v18M5 21h14M6 7h12M6 7l-3 7a3.5 3.5 0 0 0 6 0zM18 7l-3 7a3.5 3.5 0 0 0 6 0z',
     toggle: 'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6zM16 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     update: 'M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5',
+    megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
     disk: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
     crown: 'M3 18h18M4 7l4 4 4-6 4 6 4-4-2 9H6z',
     shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
@@ -286,6 +287,7 @@
     ['features', 'إظهار وإخفاء الميزات', 'toggle', 'features'],
     ['forum', 'المنتدى وومضات', 'forum', 'forum'],
     ['update', 'شاشة التحديث', 'update', 'update'],
+    ['announce', 'الإعلانات', 'megaphone', 'update'],
     ['storage', 'التخزين', 'disk', 'storage'],
     'sep',
     ['founder', 'حساب المؤسس', 'crown', 'owner'],
@@ -348,7 +350,7 @@
       h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'القائمة', onclick: () => side.classList.toggle('open') }, ic('menu')),
       h('div', { class: 'grow' }, h('h2', null, title)));
     main.append(top);
-    const views = { forum: viewForum, home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
+    const views = { forum: viewForum, home: viewHome, users: viewUsers, support: viewSupport, badges: viewBadges, appeals: viewAppeals, features: viewFeatures, update: viewUpdate, announce: viewAnnounce, storage: viewStorage, founder: viewFounder, staff: viewStaff, log: viewLog };
     (views[S.view] || viewHome)(main, top);
     paintCounts();
   }
@@ -938,6 +940,61 @@
       h('div', { class: 'card' }, h('h3', null, 'المعاينة'), preview)));
   }
 
+  // ---------- الإعلانات ----------
+  async function viewAnnounce(main) {
+    let a;
+    try { a = await api('/announcement'); } catch (e) { return main.append(h('div', { class: 'card empty' }, e.message)); }
+    const st = { ...a };
+    const toLocal = (t) => { if (!t) return ''; const d = new Date(t - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+    const fromLocal = (v) => (v ? new Date(v).getTime() : null);
+    const inp = (k, attrs) => h('input', { class: 'input', value: st[k] || '', oninput: (e) => { st[k] = e.target.value; paint(); }, ...attrs });
+    const body = h('textarea', { class: 'input', rows: '4', placeholder: 'تفاصيل الإعلان...', oninput: (e) => { st.body = e.target.value; paint(); } });
+    body.value = st.body || '';
+    const sel = (k, opts) => h('select', { class: 'input', onchange: (e) => { st[k] = e.target.value; paint(); } }, opts.map(([v, l]) => h('option', { value: v, selected: st[k] === v ? true : null }, l)));
+    const dt = (k) => h('input', { class: 'input ltr', type: 'datetime-local', value: toLocal(st[k]), onchange: (e) => { st[k] = fromLocal(e.target.value); } });
+    const img = h('div', { class: 'row' });
+    const preview = h('div');
+    function paintImg() {
+      img.replaceChildren(st.imageUrl ? h('div', { class: 'thumb', style: { width: '96px', height: '54px', borderRadius: '10px' } }, h('img', { src: st.imageUrl, alt: '' })) : null,
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+          const f = await pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
+          try { const r = await api('/announcement/image', { method: 'POST', file: f }); st.imageKey = r.key; st.imageUrl = r.url; paintImg(); paint(); } catch (e) { fail(e); }
+        } }, ic('image', 16), st.imageUrl ? 'تغيير الصورة' : 'إضافة صورة (اختياري)'),
+        st.imageKey ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { st.imageKey = null; st.imageUrl = null; paintImg(); paint(); } }, 'شيل الصورة') : null);
+    }
+    function paint() {
+      const btn = st.buttonLabel ? h('div', { class: 'go' }, st.buttonLabel) : null;
+      preview.replaceChildren(h('div', { class: 'phone' }, st.style === 'banner'
+        ? h('div', { style: { padding: '40px 14px', minHeight: '520px', background: '#F2F2F7' } },
+            h('div', { style: { fontSize: '13px', color: '#7C7C8A', marginBottom: '6px' } }, 'الرئيسية'),
+            h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', background: '#EEEEFF', borderRadius: '18px', padding: '12px' } },
+              st.imageUrl ? h('img', { src: st.imageUrl, alt: '', style: { width: '40px', height: '40px', borderRadius: '10px', objectFit: 'cover' } }) : h('div', { style: { width: '36px', height: '36px', borderRadius: '10px', background: '#4F46E5', display: 'grid', placeItems: 'center', color: '#fff' } }, ic('megaphone', 18)),
+              h('div', { style: { flex: '1', textAlign: 'start' } }, h('div', { style: { fontWeight: 700, fontSize: '14px' } }, st.title || 'عنوان الإعلان'), h('div', { style: { fontSize: '12px', color: '#4A4A57' } }, st.body || ''), st.buttonLabel ? h('div', { style: { fontSize: '12px', color: '#4F46E5', fontWeight: 600, marginTop: '2px' } }, st.buttonLabel) : null)),
+            h('div', { style: { height: '160px', borderRadius: '22px', background: '#4F46E5', marginTop: '14px', opacity: '.85' } }))
+        : h('div', { style: { minHeight: '520px', background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center', padding: '18px' } },
+            h('div', { style: { background: '#fff', borderRadius: '22px', overflow: 'hidden', width: '100%', textAlign: 'start' } },
+              st.imageUrl ? h('img', { src: st.imageUrl, alt: '', style: { width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' } }) : null,
+              h('div', { style: { padding: '16px' } }, h('div', { style: { fontWeight: 700, fontSize: '17px', marginBottom: '6px' } }, st.title || 'عنوان الإعلان'), h('div', { style: { fontSize: '13px', color: '#4A4A57', whiteSpace: 'pre-wrap' } }, st.body || ''),
+                h('div', { class: 'upd', style: { minHeight: '0', padding: '0', background: 'none' } }, btn, h('div', { class: 'later' }, st.buttonLabel ? 'لاحقاً' : 'تمام')))))));
+    }
+    paintImg(); paint();
+    main.append(h('div', { class: 'grid g2' },
+      h('div', { class: 'card' },
+        h('h3', null, 'الإعلان', h('span', { class: 'grow' }), h('span', { class: 'tag ' + (a.active ? 'ok' : '') }, a.active ? 'شغّال' : 'متوقف')),
+        h('p', { class: 'hint' }, 'النافذة تطلع مرة وحدة لكل شخص. الشريط يطلع أعلى الرئيسية لحد ما يسكّره. أي تعديل بالمحتوى يطلع كإعلان جديد حتى للي سكّر السابق.'),
+        h('div', { class: 'grid' },
+          h('div', { class: 'grid g2' }, field('الشكل', sel('style', [['window', 'نافذة بالوسط'], ['banner', 'شريط أعلى الرئيسية']])), field('يطلع لـ', sel('audience', [['all', 'الكل'], ['members', 'المشتركين بس'], ['coach', 'الكابتن بس']]))),
+          field('العنوان', inp('title', { placeholder: 'مثلاً: تحدي ديسمبر بدأ!', maxlength: '80' })),
+          field('التفاصيل', body),
+          field('الصورة', img),
+          h('div', { class: 'grid g2' }, field('نص الزر (اختياري)', inp('buttonLabel', { placeholder: 'مثلاً: شوف رحلتك', maxlength: '30' })), field('رابط الزر', inp('buttonUrl', { placeholder: 'https://... أو /journey', dir: 'ltr', class: 'input ltr' }), 'رابط موقع، أو صفحة بالتطبيق: /journey رحلتي، /files ملفاتي، /member/schedule جدولي')),
+          h('div', { class: 'grid g2' }, field('يبدأ (اختياري)', dt('startsAt')), field('ينتهي (اختياري)', dt('endsAt'))),
+          h('div', { class: 'row end' },
+            a.active ? h('button', { class: 'btn ghost', type: 'button', onclick: async () => { try { await api('/announcement', { method: 'PUT', body: { ...st, active: false } }); toast('توقف الإعلان'); render(); } catch (e) { fail(e); } } }, 'إيقاف') : null,
+            h('button', { class: 'btn', type: 'button', onclick: async () => { try { await api('/announcement', { method: 'PUT', body: { ...st, active: true } }); toast('نزل الإعلان للتطبيق'); render(); } catch (e) { fail(e); } } }, 'حفظ ونشر')))),
+      h('div', { class: 'card' }, h('h3', null, 'المعاينة'), preview)));
+  }
+
   // ---------- التخزين ----------
   const CATS = {
     library: ['مكتبة التمارين', '#4F46E5'], videos: ['فيديوهات المحادثات', '#A855F7'], images: ['صور المحادثات', '#0EA5E9'], voice: ['البصمات', '#F97316'], files: ['ملفات المحادثات', '#10B981'],
@@ -1074,7 +1131,7 @@
   }
 
   // ---------- السجل ----------
-  const ACTIONS = { login: 'دخول', ban: 'حظر', unban: 'رفع حظر', block_feature: 'إخفاء ميزة عن شخص', unblock_feature: 'إرجاع ميزة', features: 'تعديل الميزات', appeal_accept: 'قبول طعن', appeal_reject: 'رفض طعن', update_screen: 'شاشة التحديث', support_open: 'فتح محادثة دعم', support_closed: 'تسكير محادثة دعم', badge_grant: 'منح شارة', badge_active: 'تفعيل شارة', badge_suspended: 'تعليق شارة', badge_revoked: 'إلغاء شارة', badge_approve: 'قبول توثيق', badge_reject: 'رفض توثيق', founder: 'صفحة المؤسس', staff_add: 'إضافة مشرف', staff_edit: 'تعديل مشرف', file_delete: 'حذف ملف', report_dismiss: 'تجاهل بلاغ', report_delete: 'حذف محتوى مبلّغ عنه', report_delete_ban: 'حذف ومنع نشر', forum_delete: 'حذف من المنتدى', forum_user: 'تعديل حساب منتدى', forum_settings: 'إعدادات المنتدى', founder_post: 'منشور المؤسس', founder_story: 'قصة المؤسس', founder_comment: 'تعليق المؤسس' };
+  const ACTIONS = { login: 'دخول', ban: 'حظر', unban: 'رفع حظر', block_feature: 'إخفاء ميزة عن شخص', unblock_feature: 'إرجاع ميزة', features: 'تعديل الميزات', appeal_accept: 'قبول طعن', appeal_reject: 'رفض طعن', update_screen: 'شاشة التحديث', announcement: 'الإعلان', support_open: 'فتح محادثة دعم', support_closed: 'تسكير محادثة دعم', badge_grant: 'منح شارة', badge_active: 'تفعيل شارة', badge_suspended: 'تعليق شارة', badge_revoked: 'إلغاء شارة', badge_approve: 'قبول توثيق', badge_reject: 'رفض توثيق', founder: 'صفحة المؤسس', staff_add: 'إضافة مشرف', staff_edit: 'تعديل مشرف', file_delete: 'حذف ملف', report_dismiss: 'تجاهل بلاغ', report_delete: 'حذف محتوى مبلّغ عنه', report_delete_ban: 'حذف ومنع نشر', forum_delete: 'حذف من المنتدى', forum_user: 'تعديل حساب منتدى', forum_settings: 'إعدادات المنتدى', founder_post: 'منشور المؤسس', founder_story: 'قصة المؤسس', founder_comment: 'تعليق المؤسس' };
   async function viewLog(main) {
     const box = h('div', { class: 'card scroll-x' }, h('div', { class: 'empty' }, '...'));
     main.append(box);

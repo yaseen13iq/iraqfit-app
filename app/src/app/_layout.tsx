@@ -11,11 +11,12 @@ import { useFonts, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IB
 import { SessionProvider, useSession } from '@/lib/session';
 import { realtime } from '@/lib/realtime';
 import { autoCleanup } from '@/lib/cleanup';
-import { api } from '@/lib/api';
+import { api, APP_VERSION } from '@/lib/api';
 import { colors } from '@/lib/theme';
 import { ThemeProvider, useTheme } from '@/lib/appearance';
 import { tr } from '@/lib/i18n';
-import { UpdateGate } from '@/components/UpdateGate';
+import { AnnouncementWindow } from '@/components/Announcement';
+import { UpdateGate, newer } from '@/components/UpdateGate';
 
 function Gate() {
   const { rtl, lang } = useTheme();
@@ -111,6 +112,8 @@ function Gate() {
       <Stack.Screen name="forum/rules" options={{ animation: 'fade', gestureEnabled: false }} />
     </Stack>
     <UpdateGate update={config?.update} />
+    {/* النافذة تنتظر شاشة التحديث وسؤال الجنس الأول حتى ما تطلع نافذتين فوق بعض */}
+    {me && !(config?.update && newer(config.update.version, APP_VERSION)) && !(me.role === 'member' && me.gender === null) ? <AnnouncementWindow a={config?.announcement} /> : null}
     </>
   );
 }
